@@ -37,6 +37,16 @@ Zicond 扩展包含以下两条指令：
 ==== 指令（按字母顺序）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['CZERO.EQZ']},
+    { bits:  5, name: 'rs1', attr: ['value'] },
+    { bits:  5, name: 'rs2', attr: ['condition'] },
+    { bits:  7, name: 0x7, attr: ['CZERO'] },
+]}
+....
 
 如果 _rs2_ 包含值零，则此指令将值零写入 _rd_。否则，此指令将 _rs1_ 的内容复制到 _rd_。
 
@@ -51,6 +61,16 @@ Zicond 扩展包含以下两条指令：
 如果条件 _rs2_ 不等于零，则将零移动到寄存器 _rd_，否则将 _rs1_ 移动到 _rd_。
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x7, attr: ['CZERO.NEZ']},
+    { bits:  5, name: 'rs1', attr: ['value'] },
+    { bits:  5, name: 'rs2', attr: ['condition'] },
+    { bits:  7, name: 0x7, attr: ['CZERO'] },
+]}
+....
 
 描述
 

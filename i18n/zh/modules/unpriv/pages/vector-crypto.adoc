@@ -944,14 +944,47 @@ DIEL 有助于防止侧信道定时攻击，这些攻击通过分析执行时间
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00001'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101000'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00001'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101001'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00000'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101000'},
+]}
+....
 
 保留编码::
 
@@ -1012,14 +1045,47 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00000'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101001'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00011'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101000'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00011'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101001'},
+]}
+....
 
 保留编码::
 
@@ -1080,14 +1146,47 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00010'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101000'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00010'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101001'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'uimm'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '100010'},
+]}
+....
 
 保留编码::
 
@@ -1148,14 +1247,47 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'uimm'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101010'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '00111'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101001'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '000001'},
+]}
+....
 
 保留编码::
 
@@ -1216,10 +1348,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVX'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '000001'},
+]}
+....
 
 编码::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '01010'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010'},
+]}
+....
 
 保留编码::
 
@@ -1288,10 +1442,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '01000'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010'},
+]}
+....
 
 编码::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '001100'},
+]}
+....
 
 保留编码::
 
@@ -1362,10 +1538,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVX'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '001100'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '001101'},
+]}
+....
 
 保留编码::
 
@@ -1432,14 +1630,47 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVX'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '001101'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '01100'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '01110'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010'},
+]}
+....
 
 向量-向量参数::
 
@@ -1510,10 +1741,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '01101'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010'},
+]}
+....
 
 编码 (向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101100'},
+]}
+....
 
 参数::
 
@@ -1554,10 +1807,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '10001'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101000'},
+]}
+....
 
 编码 (向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '01001'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010'},
+]}
+....
 
 参数::
 
@@ -1604,14 +1879,47 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010101'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVX'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010101'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010100'},
+]}
+....
 
 保留编码::
 
@@ -1667,14 +1975,48 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVX'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010100'},
+]}
+....
 
 编码 (向量-向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVI'},
+{bits: 5, name: 'uimm[4:0]'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 1, name: 'i5'},
+{bits: 5, name: '01010'},
+]}
+....
 
 编码 (向量-标量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101110'},
+]}
+....
 
 保留编码::
 
@@ -1722,10 +2064,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101111'},
+]}
+....
 
 编码 (向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101101'},
+]}
+....
 
 参数::
 
@@ -1768,10 +2132,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'uimm'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101011'},
+]}
+....
 
 编码 (向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '100000'},
+]}
+....
 
 参数::
 
@@ -1812,10 +2198,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: 'uimm'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '100001'},
+]}
+....
 
 编码 (向量)::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '10000'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101000'},
+]}
+....
 
 参数::
 
@@ -1856,10 +2264,32 @@ handle_illegal();  // 非法指令异常
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-VE'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPMVV'},
+{bits: 5, name: '10000'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: '1'},
+{bits: 6, name: '101001'},
+]}
+....
 
 编码::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVV'},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '110101'},
+]}
+....
 
 保留编码::
 
@@ -1949,10 +2379,32 @@ NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~..
 助记符::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVX'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '110101'},
+]}
+....
 
 编码::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'OP-V'},
+{bits: 5, name: 'vd'},
+{bits: 3, name: 'OPIVI'},
+{bits: 5, name: 'uimm[4:0]'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '110101'},
+]}
+....
 
 保留编码::
 
@@ -2040,11 +2492,9 @@ NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~..
 
 助记符::
 
-[wavedrom, , svg]
 
 编码 (向量)::
 
-[wavedrom, , svg]
 
 参数::
 
@@ -2092,15 +2542,12 @@ NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~..
 
 助记符::
 
-[wavedrom, , svg]
 
 编码 (向量-向量)::
 
-[wavedrom, , svg]
 
 编码 (向量-标量)::
 
-[wavedrom, , svg]
 
 向量-向量参数::
 
@@ -2166,19 +2613,15 @@ NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~..
 
 助记符::
 
-[wavedrom, , svg]
 
 编码 (向量-向量)::
 
-[wavedrom, , svg]
 
 编码 (向量-标量)::
 
-[wavedrom, , svg]
 
 编码 (向量-立即数)::
 
-[wavedrom, , svg]
 
 向量-向量参数::
 
@@ -2236,15 +2679,12 @@ NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~..
 
 助记符::
 
-[wavedrom, , svg]
 
 编码 (向量-向量) 高部分::
 
-[wavedrom, , svg]
 
 编码 (向量-向量) 低部分::
 
-[wavedrom, , svg]
 
 保留编码::
 
@@ -2346,11 +2786,9 @@ handle_illegal();  // 非法指令异常
 
 助记符::
 
-[wavedrom, , svg]
 
 编码 (向量-向量)::
 
-[wavedrom, , svg]
 
 保留编码::
 
@@ -2438,11 +2876,9 @@ handle_illegal();  // 非法指令异常
 
 助记符::
 
-[wavedrom, , svg]
 
 编码::
 
-[wavedrom, , svg]
 
 保留编码::
 
@@ -2548,11 +2984,9 @@ F = E1;
 
 助记符::
 
-[wavedrom, , svg]
 
 编码::
 
-[wavedrom, , svg]
 
 保留编码::
 
@@ -2636,11 +3070,9 @@ handle_illegal();  // 非法指令异常
 
 助记符::
 
-[wavedrom, , svg]
 
 编码::
 
-[wavedrom, , svg]
 
 保留编码::
 
@@ -2799,15 +3231,12 @@ handle_illegal();  // 非法指令异常
 
 助记符::
 
-[wavedrom, , svg]
 
 编码（向量-向量）::
 
-[wavedrom, , svg]
 
 编码（向量-标量）::
 
-[wavedrom, , svg]
 
 保留编码::
 
@@ -2887,19 +3316,15 @@ handle_illegal();  // 非法指令异常
 
 助记符::
 
-[wavedrom, , svg]
 
 编码（向量-向量）::
 
-[wavedrom, , svg]
 
 编码（向量-标量）::
 
-[wavedrom, , svg]
 
 编码（向量-立即数）::
 
-[wavedrom, , svg]
 
 向量-向量参数::
 

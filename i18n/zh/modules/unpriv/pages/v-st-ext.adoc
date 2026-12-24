@@ -86,6 +86,8 @@ VLEN 的上限使得软件可以知道索引将适用于 16 位（最大的 VLMA
 
 `vtype` 寄存器包含五个字段：`vill`、`vma`、`vta`、`vsew[2:0]` 和 `vlmul[2:0]`。位 `vtype[XLEN-2:8]` 应该被写入零，且该字段中的非零值保留供未来使用。
 
+include::images/wavedrom/vtype-format.edn[]
+
 支持 ELEN=32 的小型实现只需要在 `vtype` 中存储七个位：`ma` 和 `ta` 各两个位，`vsew[1:0]` 两个位，以及 `vlmul[2:0]` 三个位。`vill` 表示的非法值可以使用 `vsew[1:0]` 中的非法 64 位组合进行内部编码，而无需额外的存储位来保存 `vill`。
 
 来的标准和自定义向量扩展可能会扩展这些字段，以支持更多的数据类型。
@@ -414,6 +416,8 @@ NOTE: 掩码存储在向量寄存器中，而不是单独的掩码寄存器文�
 
 ==== 预启动、激活、未激活、主体和尾部元素的定义
 
+include::images/wavedrom/vcfg-format.edn[]
+
 在执行向量指令时，目标元素索引可分为三个不相交的子集：
 
 预启动元素是指索引小于 `vstart` 寄存器初始值的元素。预启动元素不会引发异常，也不会更新目标向量寄存器。
@@ -443,6 +447,9 @@ NOTE: 掩码存储在向量寄存器中，而不是单独的掩码寄存器文�
 下面提供了一组指令用于以快速配置 `vl` 和 `vtype` 的值，使其匹配应用需求。`vset{i}vl{i}` 指令根据其参数设置 `vtype` 和 `vl` 控制状态寄存器，并将 `vl` 的新值写入 `rd`。
 
 ==== `vtype` 编码
+
+include::images/wavedrom/vtype-format.edn[]
+
 
 新的 `vtype` 值在 `vsetvli` 和 `vsetivli` 指令的立即数字段中进行编码，而在 `vsetvl` 指令中则存储在 `rs2` 寄存器中
 
@@ -482,6 +489,8 @@ NOTE: 掩码存储在向量寄存器中，而不是单独的掩码寄存器文�
 
 对于 `vsetivli` 指令，AVL 在 `rs1` 字段中编码为一个 5 位零扩展立即数（范围 0--31）。
 
+include::images/wavedrom/vmem-format.edn[]
+
 `vsetivli` 的 AVL 编码方式与常规控制状态寄存器立即数值的编码方式相同。
 
 当向量的尺寸较小且已知能够适应向量寄存器时，`vsetivli` 指令可以生成更紧凑的代码，在这种情况下，不会有分块处理开销。
@@ -515,6 +524,12 @@ SEW 和 LMUL 设置可以动态更改，以在单个循环中为混合宽度的�
 向量加载和存储用于在向量寄存器和内存之间传输数据。向量加载和存储可以使用掩码，并且仅对激活元素访问内存或触发异常。带掩码的向量加载不会更新目标向量寄存器组中的未激活元素，除非指定了掩码无关模式。所有向量加载和存储指令都可以接受并生成非零的 `vstart` 值。
 
 ==== 向量加载/存储指令编码
+
+include::images/wavedrom/vmem-format.edn[]
+
+include::images/wavedrom/valu-format.edn[]
+
+include::images/wavedrom/vcfg-format.edn[]
 
 向量加载和存储指令编码在标量浮点加载和存储的主操作码范围内。这些指令复用了标量浮点加载/存储指令的 12 位立即数字段的一部分，以提供额外的向量指令编码。其中，第 25 位存储标准向量掩码位。（见 <<sec-vector-mask-encoding>>）。
 
@@ -718,10 +733,36 @@ vlseg<nf>e<eew>ff.v vd, (rs1),  vm    # 单位步长故障只对首个元素生�
 在 LOAD-FP 主要操作码下，向量加载整个寄存器指令的格式
 
 [wavedrom,,svg]
+....
+{reg: [
+  {bits: 7, name: 0x07, attr: 'VL*R*'},
+  {bits: 5, name: 'vd', attr: 'destination of load', type: 2},
+  {bits: 3, name: 'width'},
+  {bits: 5, name: 'rs1', attr: 'base address', type: 4},
+  {bits: 5, name: 8, attr: 'lumop'},
+  {bits: 1, name: 1, attr: 'vm'},
+  {bits: 2, name: 0x10000, attr: 'mop'},
+  {bits: 1, name: 'mew'},
+  {bits: 3, name: 'nf'},
+]}
+....
 
 在 STORE-FP 主要操作码下，向量存储全寄存器指令的格式
 
 [wavedrom,,svg]
+....
+{reg: [
+  {bits: 7, name: 0x27, attr: 'VS*R*'},
+  {bits: 5, name: 'vs3', attr: 'store data', type: 2},
+  {bits: 3, name: 0x1000},
+  {bits: 5, name: 'rs1', attr: 'base address', type: 4},
+  {bits: 5, name: 8, attr: 'sumop'},
+  {bits: 1, name: 1, attr: 'vm'},
+  {bits: 2, name: 0x100, attr: 'mop'},
+  {bits: 1, name: 0x100, attr: 'mew'},
+  {bits: 3, name: 'nf'},
+]}
+....
 
 这些指令用于加载和存储整个向量寄存器组。
 
@@ -752,6 +793,8 @@ vlseg<nf>e<eew>ff.v vd, (rs1),  vm    # 单位步长故障只对首个元素生�
 如果向量内存指令访问的元素没有按元素的自然大小对齐，元素要么成功传输，要么在该元素上触发地址未对齐异常
 
 对未对齐的向量内存访问的支持独立于实现对未对齐标量内存访问的支持。
+
+include::images/wavedrom/valu-format.edn[]
 
 一个实现可以没有、一个，或者两个标量和向量内存访问，硬件支持部分或全部的未对齐访问。应该定义一个单独的 PMA 来确定是否在相关地址范围内支持向量未对齐访问。
 
@@ -1156,6 +1199,8 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 如果输入为次正常数，则归一化的输入尾数由将输入尾数左移 1 减去归一化输入指数的位数，去掉前导的 1 位得到。否则，归一化的输入尾数等于输入尾数。以下表格给出了归一化输出尾数的七个最高有效位（MSB）作为归一化输入尾数的七个最高有效位的函数；归一化输出尾数的其他位为零。
 
 如果归一化输出指数为 0 或 -1，结果为次正常数：输出指数为 0，输出尾数由将 1 位连接到归一化输出尾数的左侧，然后将该值右移 1 减去归一化输出指数得到。否则，输出指数等于归一化输出指数，输出尾数等于归一化输出尾数。输出符号等于输入符号。
+
+include::images/wavedrom/vfrec7.edn[]
 
 例如，当 SEW=32 时，vfrec7(0x00718abc ({approx} 1.043e-38)) = 0x7e900000 ({approx} 9.570e37)，vfrec7(0x7f765432 ({approx} 3.274e38)) = 0x00214000 ({approx} 3.053e-39)。
 
@@ -1836,4 +1881,8 @@ vtype中的LMUL设置可用于指示或计算一个或多个操作数的有效�
 ==== Masking
 
 目前尚无已批准的标准扩展包含掩码元素组指令。未来的扩展可能会扩展元素组方案以支持元素级掩码，或者可能会定义_掩码元素组_的概念（例如，如果掩码元素组中的任何掩码位被设置，则可能会更新目标元素组）
+include::images/wavedrom/vfrsqrt7.edn[]
+
 === Vector Instruction Listing
+
+include::images/wavedrom/v-inst-table.edn[]

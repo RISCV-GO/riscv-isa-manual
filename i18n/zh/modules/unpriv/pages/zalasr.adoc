@@ -1,0 +1,135 @@
+== “Zalasr”原子加载-获取与存储-释放指令，版本 1.0
+
+Zalasr（Load-Acquire and Store-Release，加载-获取与存储-释放）扩展在 RISC-V 中提供加载-获取与存储-释放指令。
+这些指令对高性能设计很重要：通过提供单向栅栏，可实现比仅使用栅栏更细粒度的同步。
+加载-获取与存储-释放在语言级内存模型中被广泛使用：
+Java 与 {cpp} 内存模型都使用获取-释放语义，而 {cpp} 的 `atomic` 提供了旨在直接映射到加载-获取与存储-释放指令的原语。
+
+Zalasr 扩展建立在 Zaamo（Atomic Memory Operations，原子内存操作）、Zalrsc（Load-Reserved and Store-Conditional，加载保留与存储条件）以及 Zabha（Byte and Halfword Atomic Memory Operations，字节与半字原子内存操作）扩展所提供的原子支持之上，并提供额外的原子操作（尽管它可以独立于这些扩展实现）。
+Zaamo（以及 Zabha）中的所有 AMO 操作都是既加载又存储的读-修改-写操作。
+Zalrsc 扩展提供仅为加载或仅为存储的操作。
+然而，由于它被设计为对单个内存字或双字执行原子操作，这些加载与存储被设计为成对出现。
+加载保留意味着随后将跟随一次存储条件，而存储条件则要求此前已有一次加载保留，且其间没有其他插入的加载或存储。
+因此，Zalrsc 扩展并不提供通用的原子且有序的加载或存储。
+
+Zalasr 通过提供真正独立的原子且有序加载与存储来填补这一空白。
+Zalasr 指令是支持排序注释的原子加载与存储。
+结合 Zaamo、Zabha 与 Zalasr，所有 {cpp} 原子操作都可用单条指令支持。
+
+=== 加载-获取与存储-释放指令
+
+Zalasr 指令始终对放入 _rd_ 的值进行符号扩展，并忽略 _rs2_ 值的高位。
+Zalasr 扩展中的指令要求 _rs1_ 中保存的地址按操作数的字节大小（2^width^）自然对齐。
+若地址未自然对齐，将产生地址未对齐异常或访问故障异常。
+若该未对齐访问不应被模拟，则即使该内存访问本来可以完成（仅因未对齐而不能完成），也可以产生访问故障异常。
+
+本手册第二卷中定义的未对齐原子性粒度 PMA，可选择性地放宽这一对齐要求。
+若所有被访问字节都位于同一未对齐原子性粒度内，该指令不会因地址对齐原因引发异常，并且就 RVWMO 而言只会引发一次内存操作——也就是说，它将以原子方式执行。
+
+<<<
+
+[#insns-ldatomic,reftext="Load Acquire"]
+=== 加载获取
+
+简述::
+加载-获取指令从 _rs1_ 中的地址原子地加载一个 2^width^ 字节的值，并将符号扩展后的值放入寄存器 _rd_，同时受指令中指定的排序注释约束。
+
+助记符::
+====
+lb.{aq,aqrl} _rd_, (_rs1_)
+
+lh.{aq,aqrl} _rd_, (_rs1_)
+
+lw.{aq,aqrl} _rd_, (_rs1_)
+
+ld.{aq,aqrl} _rd_, (_rs1_)
+====
+编码::
+[wavedrom, ,svg]
+....
+{reg: [
+  {bits: 7,  name: 'opcode',    attr: ['7', 'AMO'], type: 8},
+  {bits: 5,  name: 'rd',        attr: ['5', 'dest'], type: 2},
+  {bits: 3,  name: 'funct3',    attr: ['3', 'width'], type: 8},
+  {bits: 5,  name: 'rs1',       attr: ['5', 'addr'], type: 4},
+  {bits: 5,  name: 'rs2',       attr: ['5', '0'], type: 4},
+  {bits: 1,  name: 'rl',        attr: ['1', 'ring'], type: 8},
+  {bits: 1,  name: 'aq',        attr: ['1', 'orde', '1'], type: 8},
+  {bits: 5,  name: 'funct5',    attr: ['5', 'Load Acquire', '00110'], type: 8},
+]}
+....
+
+描述::
+
+此指令从 rs1 原子地加载 2^width^ 字节内存，并将结果写入 rd。
+若大小（2^width+3^）小于 XLEN，则将其符号扩展以填满目标寄存器。
+此加载必须具有排序注释 _aq_，并且可以在指令中编码排序注释 _rl_。
+该指令始终具有 “acquire-RCsc” 注释；若 _rl_ 位置位，则该指令还具有 “release-RCsc” 注释。
++
+未置位 _aq_ 的版本为保留（RESERVED）。
+LD.{AQ, AQRL} 仅适用于 RV64。
+
+
+[NOTE]
+====
+_aq_ 位是强制的，因为由此会产生的另外两种编码在当前看来并无用处。
+_aq_ 与 _rl_ 均未置位的版本对应于一条没有排序注释、但保证以原子方式执行的加载。
+通过适当对齐指针，用普通加载指令即可实现这一点。
+仅置位 _rl_ 的版本对应于加载-释放。
+加载-释放在 seqlock 中有理论上的应用，但语言级内存模型并不支持它，因此未纳入。
+====
+
+<<<
+
+[#insns-sdatomic,reftext="Store Release"]
+=== 存储释放
+
+简述::
+存储-释放指令将寄存器 _rs2_ 低位中的 2^width^ 字节值原子地存储到 _rs1_ 中的地址，同时受指令中指定的排序注释约束。
+
+助记符::
+====
+sb.{rl,aqrl} _rs2_, (_rs1_)
+
+sh.{rl,aqrl} _rs2_, (_rs1_)
+
+sw.{rl,aqrl} _rs2_, (_rs1_)
+
+sd.{rl,aqrl} _rs2_, (_rs1_)
+====
+
+编码::
+[wavedrom, ,svg]
+....
+{reg: [
+  {bits: 7,  name: 'opcode',    attr: ['7', 'AMO'], type: 8},
+  {bits: 5,  name: 'rd',        attr: ['5', '0'], type: 2},
+  {bits: 3,  name: 'funct3',    attr: ['3', 'width'], type: 8},
+  {bits: 5,  name: 'rs1',       attr: ['5', 'addr'], type: 4},
+  {bits: 5,  name: 'rs2',       attr: ['5', 'src'], type: 4},
+  {bits: 1,  name: 'rl',        attr: ['1', 'ring', '1'], type: 8},
+  {bits: 1,  name: 'aq',        attr: ['1', 'orde'], type: 8},
+  {bits: 5,  name: 'funct5',    attr: ['5', 'Store Release', '00111'], type: 8},
+]}
+....
+
+描述::
+
+此指令从 rs1 原子地存储 2^width^ 字节内存。
+此存储必须具有排序注释 _rl_，并且可以在指令中编码排序注释 _aq_。
+该指令始终具有 “release-RCsc” 注释；若 _aq_ 位置位，则该指令还具有 “acquire-RCsc” 注释。
++
+未置位 _rl_ 的版本为保留（RESERVED）。
+SD.{RL, AQRL} 仅适用于 RV64。
+
+
+[NOTE]
+====
+_rl_ 位是强制的，因为由此会产生的另外两种编码在当前看来并无用处。
+_aq_ 与 _rl_ 均未置位的版本对应于一条没有排序注释、但保证以原子方式执行的存储。
+通过适当对齐的指针，用普通存储指令即可实现这一点。
+仅置位 _aq_ 的版本对应于存储-获取。
+存储-获取在 seqlock 中有理论上的应用，但语言级内存模型并不支持它，因此未纳入。
+====
+
+<<<

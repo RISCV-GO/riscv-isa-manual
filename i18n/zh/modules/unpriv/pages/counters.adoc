@@ -10,6 +10,8 @@ RISC-V ISA 提供了一组最多 32 个 64 位的性能计数器和定时器，�
 
 Zicntr 标准扩展包括前三个基本计数器（CYCLE、TIME 和 INSTRET），分别用于 CPU 周期计数、实时时钟和已提交指令数。Zicntr 扩展依赖于 Zicsr 扩展。
 
+include::images/wavedrom/counters-diag.edn[]
+
 [NOTE]
 
 ====

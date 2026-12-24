@@ -4,6 +4,8 @@
 
 本章节阐述了标准的整数乘法与除法指令扩展，其被命名为“M”，并包含了用于在两个整数寄存器中存储的值进行乘法或除法运算的指令。
 
+include::images/wavedrom/m-st-ext-for-int-mult.edn[]
+
 [NOTE]
 
 ====
@@ -13,6 +15,9 @@
 === 乘法操作
 
 MUL指令执行一个XLEN位×XLEN位的乘法运算，将_rs1_与_rs2_相乘，并将结果的低XLEN位存入目标寄存器。MULH、MULHU和MULHSU执行相同的乘法运算，但分别返回完整的2×XLEN位乘积的高XLEN位，适用于有符号×有符号、无符号×无符号以及_rs1_×无符号_rs2_的乘法运算。如果需要同一个乘积的高位和低位，推荐的代码序列是：MULH[[S]U] rdh, rs1, rs2; MUL rdl, rs1, rs2（源寄存器指定符必须顺序相同，且_rdh_不能与_rs1_或_rs2_相同）。微架构可以将这些操作融合为单一的乘法操作，而不是执行两次独立的乘法。
+
+
+include::images/wavedrom/division-op.edn[]
 
 [NOTE]
 

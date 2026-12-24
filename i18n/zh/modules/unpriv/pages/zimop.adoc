@@ -24,11 +24,15 @@ Zimop扩展还定义了8个名为MOP.RR.__n__的MOP指令，其中__n__是0到7�
 MOP.R.__n__的推荐汇编语法是MOP.R.__n__ rd、rs1，其中任意的 `x` 寄存器均可用于两个参数。同样，对于MOP.RR.__n__，推荐的语法是MOP.RR.__n__ rd、rs1、rs2。重新定义一个MOP的扩展可能会定义备用汇编助记符。
 ====
 
+include::images/wavedrom/mop-r.edn[]
+
 [NOTE]
 
 ====
 这些MOPs指令被编码在属于SYSTEM操作码类别的主操作码中，部分原因是预计它们的行为将受到特权CSR状态的调制。
 ====
+
+include::images/wavedrom/mop-rr.edn[]
 
 [NOTE]
 
@@ -51,6 +55,8 @@ Zimop扩展中定义的MOPs不具有从 `x[rs1]` 或 `x[rs2]` 到 `x[rd]` 的语
 Zcmop扩展依赖于Zca扩展。
 
 [NOTE]
+
+include::images/wavedrom/c-mop.edn[]
 
 ====
 只有极少数合适的16位编码空间存在。选择这个空间是因为它已经具有与 `rd` / `rs1` 字段相关的异常行为，当字段包含 `x2` 时，它会编码 `c.addi16sp`，因此对于大多数用途来说其值较低。

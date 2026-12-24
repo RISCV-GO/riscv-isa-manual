@@ -171,6 +171,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 添加无符号单词
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x0, attr: ['ADD.UW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x04, attr: ['ADD.UW'] },
+]}
+....
 
 此指令在_rs2_和_rs1_的零扩展最低有效字之间执行XLEN范围的加法。
 
@@ -183,6 +193,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== andn
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x7, attr: ['ANDN']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x20, attr: ['ANDN'] },
+]}
+....
 
 此指令在_rs1_和_rs2_的位反转之间执行位逻辑AND运算。
 
@@ -195,6 +215,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== bclr
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BCLR'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x24, attr: ['BCLR/BEXT'] },
+]}
+....
 
 此指令返回_rs1_，并在_rs2_中指定的索引处清除一个位。索引是从_rs2_的log2（XLEN）低位读取的。
 
@@ -207,6 +237,29 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== bclri
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BCLRI'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x12, attr: ['BCLRI'] },
+]}
+....
+
+
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BCLRI'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x24, attr: ['BCLRI'] },
+]}
+....
 
 此指令返回_rs1_，并在_shamt_中指定的索引处清除一个位。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
@@ -219,6 +272,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== bext
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['BEXT'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x24, attr: ['BCLR/BEXT'] },
+]}
+....
 
 此指令在_rs2_中指定的索引处返回从_rs1_中提取的单个比特。索引是从_rs2_的log2（XLEN）低位读取的。
 
@@ -231,6 +294,29 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== bexti
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['BEXTI'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x12, attr: ['BEXTI/BCLRI'] },
+]}
+....
+
+
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['BEXTI'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x24, attr: ['BEXTI/BCLRI'] },
+]}
+....
 
 此指令在_rs2_中指定的索引处返回从_rs1_中提取的单个比特。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
@@ -243,6 +329,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== binv
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BINV'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x34, attr: ['BINV'] },
+]}
+....
 
 此指令返回_rs1_，在_rs2_中指定的索引处反转一个比特。索引是从_rs2_的log2（XLEN）低位读取的。
 
@@ -255,6 +351,29 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== binvi
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BINV'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x1a, attr: ['BINVI'] },
+]}
+....
+
+
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BINV'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x34, attr: ['BINVI'] },
+]}
+....
 
 此指令返回_rs1_，在_shamt_中指定的索引处反转一个比特。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
@@ -267,6 +386,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== bset
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BSET'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x14, attr: ['BSET'] },
+]}
+....
 
 此指令返回_rs1_，并在_rs2_中指定的索引处设置一个位。索引是从_rs2_的log2（XLEN）低位读取的。
 
@@ -279,6 +408,29 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== bseti
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BSETI'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x0a, attr: ['BSETI'] },
+]}
+....
+
+
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['BSETI'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x14, attr: ['BSETI'] },
+]}
+....
 
 此指令返回_rs1_，在_shamt_中指定的索引处设置一个位。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
@@ -291,6 +443,16 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 ==== clmul
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CLMUL'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x5, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 clmul生产的下半部分2·XLEN携带较少的产品。
 
@@ -303,6 +465,16 @@ clmul生产的下半部分2·XLEN携带较少的产品。
 ==== clmulh
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x3, attr: ['CLMULH'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x5, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 clmulh生产2·XLEN上半部分携带较少的产品。
 
@@ -315,6 +487,16 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 ==== clmulr
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x2, attr: ['CLMULR'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x5, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 *clmulr*产生位2·XLEN−2:2·XLEN-1的乘积较少。
 
@@ -334,6 +516,16 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 计数前导零位
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CLZ']  },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x0, attr: ['CLZ'] },
+    { bits:  7, name: 0x30, attr: ['CLZ']  },
+]}
+....
 
 此指令对第一个1之前的0进行计数，从最高有效位（即XLEN-1）开始，一直到位0。因此，如果输入是0，则输出是XLEN，如果输入的最高有效位是1，则输出为0。
 
@@ -348,6 +540,16 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 计算单词中的前导零位
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x1b, attr: ['OP-IMM-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CLZW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x0, attr: ['CLZW'] },
+    { bits:  7, name: 0x30, attr: ['CLZW'] },
+]}
+....
 
 此指令对从第31位开始并前进到第0位的第一个1之前的0的数量进行计数。因此，如果最低有效字是0，则输出是32，如果字的最高有效位（即位31）是1，则输出为0。
 
@@ -360,6 +562,16 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 ==== cpop
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CPOP'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x2, attr: ['CPOP'] },
+    { bits:  7, name: 0x30, attr: ['CPOP'] },
+]}
+....
 
 此指令对源寄存器中的1（即设置位）的数量进行计数。
 
@@ -381,6 +593,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 计算单词中的设置位
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x1b, attr: ['OP-IMM-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CPOPW'] },
+    { bits:  5, name: 'rs' },
+    { bits:  5, name: 0x2, attr: ['CPOPW'] },
+    { bits:  7, name: 0x30, attr: ['CPOPW'] },
+]}
+....
 
 此指令对源寄存器最低有效字中的1（即设置位）的数量进行计数。
 
@@ -395,6 +617,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 计数尾随零
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CTZ/CTZW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x1, attr: ['CTZ/CTZW'] },
+    { bits:  7, name: 0x30, attr: ['CTZ/CTZW'] },
+]}
+....
 
 此指令对第一个1之前的0进行计数，从最低有效位（即0）开始，一直到最高有效位（例如XLEN-1）。因此，如果输入是0，则输出是XLEN，如果输入的最低有效位是1，则输出为0。
 
@@ -409,6 +641,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 计数单词中的尾随零位
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x1b, attr: ['OP-IMM-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CTZ/CTZW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x1, attr: ['CTZ/CTZW'] },
+    { bits:  7, name: 0x30, attr: ['CTZ/CTZW'] },
+]}
+....
 
 此指令对第一个1之前的0进行计数，从最低有效位（即0）开始，一直到最低有效字的最高有效位（例如31）。因此，如果最低有效字是0，则输出是32，如果输入的最低有效位是1，则输出为0。
 
@@ -425,6 +667,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 最大限度
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x6, attr: ['MAX']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x05, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 此指令返回两个带符号整数中的较大值。
 
@@ -444,6 +696,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 无符号最大值
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x7, attr: ['MAXU']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x05, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 此指令返回两个无符号整数中的较大值。
 
@@ -458,6 +720,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 最小限度
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['MIN']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x05, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 此指令返回两个带符号整数中较小的一个。
 
@@ -472,6 +744,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 无符号最小值
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['MINU']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x05, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 此指令返回两个无符号整数中较小的一个。
 
@@ -486,6 +768,15 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 逐位或组合，字节粒度
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x287 }
+]}
+....
 
 使用位逻辑OR组合每个字节内的位。如果_rs_的相应字节内没有设置比特，则将结果_rd_中每个字节的比特设置为全零，如果_rs_s的相应字节中设置了任何比特，则设置为全1。
 
@@ -500,6 +791,16 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 OR（带反转操作数）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x6, attr: ['ORN']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x20, attr: ['ORN'] },
+]}
+....
 
 此指令在_rs1_和_rs2_的位反转之间执行位逻辑OR运算。
 
@@ -514,6 +815,16 @@ OR（带反转操作数）
 将_rs1_和_rs2_的下半部分打包成_rd_。
 
 [wavedrom, , svg]
+....
+{reg:[
+    {bits:  7, name: 0x33, attr: ['OP'] },
+    {bits: 5, name: 'rd'},
+    {bits: 3, name: 0x4, attr:['PACK']},
+    {bits: 5, name: 'rs1'},
+    {bits: 5, name: 'rs2'},
+    {bits: 7, name: 0x4, attr:['PACK']},
+]}
+....
 
 pack指令将_rs1_和_rs2_的XLEN/2位下半部分打包成_rd_，其中_rs1_在下半部分，_rs2_在上半部分。
 
@@ -531,6 +842,16 @@ pack指令将_rs1_和_rs2_的XLEN/2位下半部分打包成_rd_，其中_rs1_在
 将_rs1_和_rs2_的低字节打包到_rd_中。
 
 [wavedrom, , svg]
+....
+{reg:[
+    {bits:  7, name: 0x33, attr: ['OP'] },
+    {bits: 5, name: 'rd'},
+    {bits: 3, name: 0x7, attr: ['PACKH']},
+    {bits: 5, name: 'rs1'},
+    {bits: 5, name: 'rs2'},
+    {bits: 7, name: 0x4, attr: ['PACKH']},
+]}
+....
 
 packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有效位中，零扩展_rd_其余部分。
 
@@ -547,6 +868,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 包_rd_、_rs1_、_rs2_
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x3b, attr: ['OP-32']},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x4},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 7, name: 0x4},
+]}
+....
 
 此指令将_rs1_和_rs2_的低16位打包到_rd_的32个最低有效位中，符号将32位结果扩展到_rd_的其余部分。此指令仅存在于基于RV64的系统上。
 
@@ -560,9 +891,30 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 
 ==== rev8
 
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x6b8 }
+]}
+....
+
+
 字节反向寄存器
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x698 }
+]}
+....
 
 此指令反转_rs_中字节的顺序。
 
@@ -587,6 +939,15 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 反转源寄存器每个字节中的位。
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x687 }
+]}
+....
 
 此指令反转寄存器每个字节中的位顺序。
 
@@ -601,6 +962,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向左旋转（注册）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['ROL']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['ROL'] },
+]}
+....
 
 此指令将_rs1_向左旋转_rs2_的最低有效log2（XLEN）位。
 
@@ -615,6 +986,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向左旋转单词（注册）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['ROLW']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['ROLW'] },
+]}
+....
 
 此指令在_rs1_的最低有效字上向左旋转_rs2_的最低5位。通过将位31复制到所有更重要的位，对得到的字值进行符号扩展。
 
@@ -629,6 +1010,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向右旋转
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['ROR']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['ROR'] },
+]}
+....
 
 此指令执行_rs1_的向右旋转，旋转量为_rs2_的最低有效log2（XLEN）位。
 
@@ -640,9 +1031,32 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 
 ==== rori
 
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORI']},
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x18, attr: ['RORI'] },
+]}
+....
+
+
 向右旋转（立即）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORI']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x30, attr: ['RORI'] },
+]}
+....
 
 此指令将_rs1_向右旋转_shamt_的最低有效log2（XLEN）位。对于RV32，保留了与shamt[5]＝1对应的编码。
 
@@ -657,6 +1071,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 立即向右旋转单词
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x1b, attr: ['OP-IMM-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORIW']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x30, attr: ['RORIW'] },
+]}
+....
 
 此指令对_rs1_的最低有效字执行向右旋转，旋转量为_shamt_的最低有效log2（XLEN）位。通过将第31位复制到所有更重要的位，对得到的字值进行符号扩展。
 
@@ -671,6 +1095,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向右旋转单词（注册）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORW']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['RORW'] },
+]}
+....
 
 此指令对_rs1_的最低有效字执行向右旋转，旋转量为_rs2_的最低5位。通过将位31复制到所有更重要的位，对得到的字进行符号扩展。
 
@@ -683,6 +1117,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 ==== sext.b
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['SEXT.B/SEXT.H'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x04, attr: ['SEXT.B'] },
+    { bits:  7, name: 0x30 },
+]}
+....
 
 此指令符号通过将字节中的最高有效位（即位7）复制到所有较高有效位，将源中的最低有效位扩展到XLEN。
 
@@ -697,6 +1141,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 标志延伸半字
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['SEXT.B/SEXT.H'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 0x05, attr: ['SEXT.H'] },
+    { bits:  7, name: 0x30 },
+]}
+....
 
 此指令符号通过将半字中的最高有效位（即位15）复制到所有较高有效位，将_rs_中的最低有效半字扩展到XLEN。
 
@@ -711,6 +1165,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向左移动1并添加
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x2, attr: ['SH1ADD'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x10, attr: ['SH1ADD'] },
+]}
+....
 
 此指令将_rs1_向左移动1位，并将其添加到_rs2_中。
 
@@ -725,6 +1189,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 将无符号单词向左移动1并添加
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x2, attr: ['SH1ADD.UW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x10, attr: ['SH1ADD.UW']  },
+]}
+....
 
 此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动1位而形成的无符号值。
 
@@ -739,6 +1213,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向左移动2并添加
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['SH2ADD'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x10, attr: ['SH2ADD'] },
+]}
+....
 
 此指令将_rs1_向左移动2位，并将其添加到_rs2_中。
 
@@ -753,6 +1237,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 将无符号单词向左移动2并添加
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['SH2ADD.UW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x10, attr: ['SH2ADD.UW'] },
+]}
+....
 
 此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动2位而形成的无符号值。
 
@@ -767,6 +1261,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 向左移动3并添加
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x6, attr: ['SH3ADD'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x10, attr: ['SH3ADD'] },
+]}
+....
 
 此指令将_rs1_向左移动3位，并将其添加到_rs2_中。
 
@@ -781,6 +1285,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 将无符号单词向左移动3并添加
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x6, attr: ['SH3ADD.UW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x10, attr: ['SH3ADD.UW'] },
+]}
+....
 
 此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动3位而形成的无符号值。
 
@@ -795,6 +1309,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 左移无符号单词（立即）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x1b, attr: ['OP-IMM-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['SLLI.UW'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x02, attr: ['SLLI.UW'] },
+]}
+....
 
 此指令获取_rs1_中最不重要的单词，将其扩展为零，并将其从立即向左移动。
 
@@ -814,6 +1338,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 将源寄存器的奇数位和偶数位分别放入目标寄存器的上半部分和下半部分。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13, attr: ['OP-IMM']},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x5},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0xf},
+{bits: 7, name: 0x4},
+]}
+....
 
 此指令将源字的所有奇数位和偶数位分散到目标字的高半部分和低半部分。它与<<insns zip sc，zip>>指令相反。此说明仅适用于RV32。
 
@@ -831,6 +1365,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 ==== xnor
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['XNOR']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x20, attr: ['XNOR'] },
+]}
+....
 
 此指令对_rs1_和_rs2_执行逐位异或运算。
 
@@ -845,6 +1389,16 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 在寄存器中逐字节查找向量中的索引。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33, attr: ['OP'] },
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x4},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 7, name: 0x14},
+]}
+....
 
 xperm8指令对字节进行操作。_rs1_寄存器包含XLEN/8个8位元素的向量。_rs2_寄存器包含一个XLEN/8位索引的向量。结果是_rs2_中的每个元素都被_rs1_中的索引元素替换，如果_rs2_的索引超出界限，则为零。
 
@@ -859,6 +1413,16 @@ xperm8指令对字节进行操作。_rs1_寄存器包含XLEN/8个8位元素的�
 在向量中逐点查找索引。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33, attr: ['OP'] },
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x2},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 7, name: 0x14},
+]}
+....
 
 xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的向量。_rs2_寄存器包含一个XLEN/4 4位索引的向量。结果是_rs2_中的每个元素都被_rs1_中的索引元素替换，如果_rs2_的索引超出界限，则为零。
 
@@ -870,9 +1434,32 @@ xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的�
 
 ==== zext.h
 
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['ZEXT.H']},
+    { bits:  5, name: 'rs' },
+    { bits:  5, name: 0x00 },
+    { bits:  7, name: 0x04 },
+]}
+....
+
+
 零扩展半字
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['ZEXT.H']},
+    { bits:  5, name: 'rs' },
+    { bits:  5, name: 0x00 },
+    { bits:  7, name: 0x04 },
+]}
+....
 
 此指令零通过在所有高于15的位中插入0，将源的最低有效半字扩展到XLEN。
 
@@ -892,6 +1479,16 @@ xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的�
 将源寄存器的上半部分和下半部分分别交错到目标寄存器的奇数位和偶数位。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13, attr: ['OP-IMM']},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0xf},
+{bits: 7, name: 0x4},
+]}
+....
 
 此指令将源字的高半部分和低半部分的位收集到目标字中的奇数/偶数位位置。它与<<insns unzip sc，unzip>>指令相反。此说明仅适用于RV32。
 

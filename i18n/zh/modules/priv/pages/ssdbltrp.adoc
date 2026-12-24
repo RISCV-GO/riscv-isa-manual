@@ -1,0 +1,9 @@
+[[ssdbltrp]]
+== “Ssdbltrp”双重陷阱扩展，版本 1.0
+
+Ssdbltrp 扩展针对低于 M 的特权模式中的双重陷阱（参见 xref:machine.adoc#machine-double-trap[`mstatus` 寄存器中的双重陷阱控制]）。[#norm:HS-mode_invoke_error]#它使 HS 模式能够在 VS 模式发生双重陷阱时，在虚拟机中调用关键错误处理程序。# [#norm:M-mode_invoke_error]#它也允许 M 模式在 S/HS 模式发生双重陷阱时，在操作系统/虚拟机管理程序中调用关键错误处理程序。#
+
+[#norm:menvcfg_DTE]#Ssdbltrp 扩展增加了 `menvcfg`.DTE（参见 xref:machine.adoc#sec:menvcfg[机器环境配置（`menvcfg`）寄存器]）# [#norm:sstatus_SDT]#以及 `sstatus`.SDT 字段（参见 xref:supervisor.adoc#sstatus[监管状态（`sstatus`）寄存器]）。# [#norm:henvcfg_DTE]#如果还实现了虚拟机管理程序扩展，则该扩展还会增加 `henvcfg`.DTE（参见
+xref:hypervisor.adoc#sec:henvcfg[虚拟机管理程序环境配置寄存器（`henvcfg`）]）# [#norm:vsstatus_SDT]#以及 `vsstatus`.SDT 字段（参见 xref:hypervisor.adoc#vsstatus[虚拟监管状态（`vsstatus`）寄存器]）。#
+
+操作细节参见 xref:supervisor.adoc#supv-double-trap[`sstatus` 寄存器中的双重陷阱控制]。

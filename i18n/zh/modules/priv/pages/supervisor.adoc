@@ -29,10 +29,58 @@ sstatus 寄存器是一个 SXLEN 位读/写寄存器，格式如图所示：当 
 [[sstatusreg-rv32]]
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'SIE'},
+  {bits:  3, name: 'WPRI'},
+  {bits:  1, name: 'SPIE'},
+  {bits:  1, name: 'UBE'},
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'SPP'},
+  {bits:  2, name: 'VS[1:0]'},
+  {bits:  2, name: 'WPRI'},
+  {bits:  2, name: 'FS[1:0]'},
+  {bits:  2, name: 'XS[1:0]'},
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'SUM'},
+  {bits:  1, name: 'MXR'},
+  {bits:  3, name: 'WPRI'},
+  {bits:  1, name: 'SPELP'},
+  {bits:  1, name: 'SDT'},
+  {bits:  6, name: 'WPRI'},
+  {bits:  1, name: 'SD'},
+], config:{lanes: 2, hspace:1024}}
+....
 
 [[sstatusreg]]
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'SIE'},
+  {bits:  3, name: 'WPRI'},
+  {bits:  1, name: 'SPIE'},
+  {bits:  1, name: 'UBE'},
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'SPP'},
+  {bits:  2, name: 'VS[1:0]'},
+  {bits:  2, name: 'WPRI'},
+  {bits:  2, name: 'FS[1:0]'},
+  {bits:  2, name: 'XS[1:0]'},
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'SUM'},
+  {bits:  1, name: 'MXR'},
+  {bits:  3, name: 'WPRI'},
+  {bits:  1, name: 'SPELP'},
+  {bits:  1, name: 'SDT'},
+  {bits:  7, name: 'WPRI'},
+  {bits:  2, name: 'UXL[1:0]'},
+  {bits: 29, name: 'WPRI'},
+  {bits:  1, name: 'SD'},
+], config:{lanes: 4, hspace:1024}}
+....
 
 SPP 位指示进入监控模式前执行陷阱的权限级别。捕获陷阱时，如果陷阱来自用户模式，则 SPP 设为 0，否则设为 1。当执行 SRET 指令（参见 [otherpriv]）从陷阱处理程序返回时，如果 SPP 位为 0，则特权级别被设置为用户模式；如果 SPP 位为 1，则特权级别被设置为监管模式；然后 SPP 被设置为 0。
 
@@ -310,7 +358,36 @@ senvcfg CSR 是一个 SXLEN 位读/写寄存器，格式如 RV64 的监控器环
 
 [[senvcfg]]
 
+
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  1, name: 'FIOM'},
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'LPE'},
+  {bits:  1, name: 'SSE'},
+  {bits:  2, name: 'CBIE'},
+  {bits:  1, name: 'CBCFE'},
+  {bits:  1, name: 'CBZE'},
+  {bits: 24, name: 'WPRI'},
+], config:{lanes: 2, hspace:1024}}
+....
+
+[wavedrom, ,svg]
+....
+{reg: [
+  {bits:  1, name: 'FIOM'},
+  {bits:  1, name: 'WPRI'},
+  {bits:  1, name: 'LPE'},
+  {bits:  1, name: 'SSE'},
+  {bits:  2, name: 'CBIE'},
+  {bits:  1, name: 'CBCFE'},
+  {bits:  1, name: 'CBZE'},
+  {bits: 24, name: 'WPRI'},
+  {bits:  2, name: 'PMM'},
+  {bits: 30, name: 'WPRI'},
+], config:{lanes: 4, hspace:1024}}
+....
 
 如果在 Senvcfg 中将位 FIOM（I/O 意味着内存）设为 1，在 U 模式下执行的 FENCE 指令将被修改，因此设备 I/O 访问顺序的要求也意味着主存访问顺序的要求。详细说明了 FIOM=1 时 U 模式下 FENCE 指令位 PI、PO、SI 和 SO 的修改解释。
 
@@ -930,12 +1007,14 @@ SINVAL.VMA、HINVAL.VVMA 和 HINVAL.GVMA 分别需要与 SFENCE.VMA、HFENCE.VVM
 
 高性能实现将能够以流水线方式进行地址转换缓存失效操作，并将任何流水线停滞或其他内存排序执行推迟到 SFENCE.W.INVAL、SFENCE.INVAL.IR、SFENCE.VMA、HFENCE.GVMA 或 HFENCE.VVMA 指令执行时。
 
+
 较简单的实现可分别与 SFENCE.VMA、HFENCE.VVMA 和 HFENCE.GVMA 相同地实现 SINVAL.VMA、HINVAL.VVMA 和 HINVAL.GVMA，同时将 SFENCE.W.INVAL 和 SFENCE.INVAL.IR 指令作为无操作执行。
 ====
 
 [[sec:svadu]]
 
 == 用于硬件更新 A/D 位的 "Svadu "扩展程序，1.0 版
+
 
 Svadu 扩展增加了对 PTE A/D 位硬件更新的支持和 CSR 控制。
 
@@ -956,3 +1035,33 @@ Svvptc 使操作系统无需执行某些内存管理指令，如 SFENCE.VMA 或 
 
 根据微体系结构的不同，促进 Svvptc 实现的一些可能方法包括：不使用任何地址转换缓存，不在地址转换缓存中存储无效 PTE，使用有界定时器自动驱逐无效 PTE，或使地址转换缓存与修改 PTE 的存储指令一致。
 ====
+
+[[sec:ssqosid]]
+== “Ssqosid”扩展：服务质量标识符，版本 1.0
+
+监管者资源管理配置寄存器（`srmcfg`）用于配置资源控制标识（`RCID`）和监测计数器标识（`MCID`）。
+
+[[SRMCFG64]]
+.SXLEN=64 时的监管者资源管理配置寄存器（`srmcfg`）
+[wavedrom, , ]
+....
+{reg: [
+  {bits: 12, name: 'RCID'},
+  {bits:  4, name: 'WPRI'},
+  {bits: 12, name: 'MCID'},
+  {bits: 36, name: 'WPRI'},
+], config:{lanes: 2, hspace:1024}}
+....
+
+[[SRMCFG32]]
+.SXLEN=32 时的监管者资源管理配置寄存器（`srmcfg`）
+[wavedrom, , ]
+....
+{reg: [
+  {bits: 12, name: 'RCID'},
+  {bits:  4, name: 'WPRI'},
+  {bits: 12, name: 'MCID'},
+  {bits:  4, name: 'WPRI'},
+], config:{lanes: 1, hspace:1024}}
+....
+

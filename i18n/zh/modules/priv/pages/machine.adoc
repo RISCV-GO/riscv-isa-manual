@@ -80,7 +80,7 @@ misa CSR向机器模式代码暴露了一个基本的CPU功能目录。更广泛
 
 mvendorid CSR 是一个32位的只读寄存器，用于提供核心供应商的JEDEC制造商ID。在任何实现中，该寄存器必须可读，但可以返回0值以表示该字段未实现或这是一个非商业实现。
 
-include::images/bytefield/mvendorid.adoc[]
+include::images/bytefield/mvendorid.edn[]
 
 JEDEC制造商ID通常编码为一个字节的延续码序列0x7f，以一个不等于0x7f的单字节ID终止，每个字节的最高有效位包含一个奇校验位。mvendorid在Bank字段中编码单字节延续码的数量，并在Offset字段中编码最后一个字节，丢弃校验位。例如，JEDEC制造商ID 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x7f 0x8a（十二个延续码后跟0x8a）将在mvendorid CSR中编码为0x60a。
 
@@ -93,7 +93,7 @@ JEDEC制造商ID通常编码为一个字节的延续码序列0x7f，以一个不
 
 marchid CSR 是一个MXLEN位的只读寄存器，用于编码hart的基本微架构。在任何实现中，该寄存器必须可读，但可以返回0值以表示该字段未实现。mvendorid和marchid的组合应唯一标识所实现的hart微架构类型。
 
-include::images/bytefield/marchid.adoc[]
+include::images/bytefield/marchid.edn[]
 
 开源项目架构ID由RISC-V国际全局分配，具有非零架构ID且最高有效位（MSB）为零。商业架构ID由每个商业供应商独立分配，但必须设置MSB，并且不能在剩余的MXLEN-1位中包含零。
 
@@ -107,7 +107,7 @@ include::images/bytefield/marchid.adoc[]
 
 mimpid CSR 提供了处理器实现版本的唯一编码。在任何实现中，该寄存器必须可读，但可以返回0值以表示该字段未实现。实现值应反映RISC-V处理器本身的设计，而不是任何周围系统。
 
-include::images/bytefield/mimpid.adoc[]
+include::images/bytefield/mimpid.edn[]
 
 [NOTE]
 
@@ -117,7 +117,7 @@ Hart ID (mhartid) 寄存器
 
 mhartid CSR 是一个MXLEN位的只读寄存器，包含运行代码的硬件线程的整数ID。在任何实现中，该寄存器必须可读。在多处理器系统中，Hart ID不一定连续编号，但至少必须有一个hart的ID为零。Hart ID在执行环境中必须是唯一的。
 
-include::images/bytefield/mhartid.adoc[]
+include::images/bytefield/mhartid.edn[]
 
 [NOTE]
 ====
@@ -456,7 +456,7 @@ Zicfilp 扩展添加了 SPELP 和 MPELP 字段，用于保存先前的 ELP，并
 
 mtvec 寄存器是一个 MXLEN 位的 WARL 读/写寄存器，用于保存陷阱向量配置，包括向量基地址（BASE）和向量模式（MODE）。
 
-include::images/bytefield/mtvec.adoc[]
+include::images/bytefield/mtvec.edn[]
 
 mtvec 寄存器必须始终实现，但可以包含一个只读值。如果 mtvec 是可写的，则寄存器可能保存的值集可能因实现而异。BASE 字段中的值必须始终对齐到 4 字节边界，并且 MODE 设置可能会对 BASE 字段中的值施加额外的对齐约束。
 
@@ -507,13 +507,13 @@ MODE 字段的编码如 <<mtvec-mode>> 所示。当 MODE=Direct 时，所有进�
 
 委托的中断会导致中断在委托者特权级别被屏蔽。例如，如果通过设置 mideleg[5] 将监管定时器中断（STI）委托给 S 模式，则在 M 模式中执行时不会处理 STI。相比之下，如果 mideleg[5] 被清除，则 STI 可以在任何模式中处理，并且无论当前模式如何，都会将控制权转移到 M 模式。
 
-include::images/bytefield/medeleg.adoc[]
+include::images/bytefield/medeleg.edn[]
 
 medeleg 为 <<mcauses>> 中显示的每个同步异常分配了一个位位置，位位置的索引等于 mcause 寄存器中返回的值（即，设置位 8 允许将用户模式环境调用委托给较低特权的陷阱处理程序）。
 
 当 XLEN=32 时，medelegh 是一个 32 位的读/写寄存器，它别名为 medeleg 的位 63:32。当 XLEN=64 时，medelegh 寄存器不存在。
 
-include::images/bytefield/mideleg.adoc[]
+include::images/bytefield/mideleg.edn[]
 
 mideleg 保存了各个中断的陷阱委托位，其位的布局与 mip 寄存器中的位相匹配（即，STIP 中断委托控制位于位 5）。
 
@@ -527,7 +527,9 @@ mip 寄存器是一个 MXLEN 位的读/写寄存器，包含有关挂起中断�
 
 指定供平台使用的中断可以根据平台的判断指定为自定义用途。
 
-include::images/bytefield/mideleg.adoc[]
+include::images/bytefield/mideleg.edn[]
+
+include::images/bytefield/mideleg.edn[]
 
 如果满足以下所有条件，中断 i 将陷入 M 模式（导致特权模式更改为 M 模式）：(a) 当前特权模式为 M 且 mstatus 寄存器中的 MIE 位被设置，或者当前特权模式的特权低于 M 模式；(b) 位 i 在 mip 和 mie 中均被设置；以及 (c) 如果寄存器 mideleg 存在，则位 i 未在 mideleg 中设置。
 
@@ -543,11 +545,11 @@ mip 和 mie 寄存器的标准部分（位 15:0）的格式分别如 <<mipreg-st
 
 [[mipreg-standard]]
 
-include::images/bytefield/mipreg-standard.adoc[]
+include::images/bytefield/mipreg-standard.edn[]
 
 [[miereg-standard]]
 
-include::images/bytefield/miereg-standard.adoc[]
+include::images/bytefield/miereg-standard.edn[]
 
 [NOTE]
 ====
@@ -607,7 +609,7 @@ M 模式包括一个基本的硬件性能监控设施。mcycle CSR 计算运行 
 
 硬件性能监控器包括 29 个额外的 64 位事件计数器，mhpmcounter3-mhpmcounter31。事件选择器 CSR，mhpmevent3-mhpmevent31，是 64 位 WARL 寄存器，控制哪个事件导致相应的计数器递增。这些事件的含义由平台定义，但事件 0 定义为“无事件”。所有计数器都应实现，但合法的实现是使计数器及其相应的事件选择器均为只读零。
 
-include::images/bytefield/hpmevents.adoc[]
+include::images/bytefield/hpmevents.edn[]
 
 mhpmcounters 是 WARL 寄存器，支持在 RV32 和 RV64 上最多 64 位的精度。
 
@@ -620,7 +622,7 @@ mhpmcounters 是 WARL 寄存器，支持在 RV32 和 RV64 上最多 64 位的精
 
 计数器使能 mcounteren 寄存器是一个 32 位寄存器，用于控制硬件性能监控计数器对下一个较低特权模式的可用性。
 
-include::images/bytefield/counteren.adoc[]
+include::images/bytefield/counteren.edn[]
 
 此寄存器中的设置仅控制可访问性。读取或写入此寄存器的操作不会影响底层计数器，即使不可访问时计数器仍会继续递增。
 
@@ -644,7 +646,7 @@ cycle、instret 和 hpmcountern CSR 分别是 mcycle、minstret 和 mhpmcounter 
 
 ==== 机器计数器禁止（mcountinhibit）寄存器
 
-include::images/bytefield/counterinh.adoc[]
+include::images/bytefield/counterinh.edn[]
 
 计数器禁止寄存器 mcountinhibit 是一个 32 位 WARL 寄存器，用于控制哪些硬件性能监控计数器递增。此寄存器中的设置仅控制计数器是否递增；它们的可访问性不受此寄存器设置的影响。
 
@@ -664,7 +666,7 @@ mcycle CSR 可以在同一核心上的 hart 之间共享，在这种情况下，
 
 mscratch 寄存器是一个 MXLEN 位的读/写寄存器，专供机器模式使用。通常，它用于保存指向机器模式 hart 本地上下文空间的指针，并在进入 M 模式陷阱处理程序时与用户寄存器交换。
 
-include::images/bytefield/mscratch.adoc[]
+include::images/bytefield/mscratch.edn[]
 
 [NOTE]
 
@@ -690,7 +692,7 @@ mepc 是一个 WARL 寄存器，必须能够保存所有有效的虚拟地址。
 
 [[mepcreg]]
 
-include::images/bytefield/mepcreg.adoc[]
+include::images/bytefield/mepcreg.edn[]
 
 [[mcause]]
 
@@ -702,7 +704,7 @@ mcause 寄存器是一个 MXLEN 位的读/写寄存器，其格式如 <<mcausere
 
 [[mcausereg]]
 
-include::images/bytefield/mcausereg.adoc[]
+include::images/bytefield/mcausereg.edn[]
 
 请注意，加载（load）和加载保留（load-reserved）指令会生成加载异常，而存储（store）、条件存储（store-conditional）以及原子内存操作（AMO）指令会生成存储/AMO异常。
 
@@ -754,7 +756,7 @@ mtval 寄存器是一个 MXLEN 位的读/写寄存器，其格式如 <<mtvalreg>
 
 [[mtvalreg]]
 
-include::images/bytefield/mtvalreg.adoc[]
+include::images/bytefield/mtvalreg.edn[]
 
 如果 mtval 在未对齐的加载或存储导致访问错误（access-fault）或页面错误（page-fault）异常时被写入非零值，则 mtval 将包含导致错误的访问部分的虚拟地址。
 
@@ -796,7 +798,7 @@ mconfigptr 寄存器是一个 MXLEN 位的只读 CSR，其格式如 <<mconfigptr
 
 [[mconfigptrreg]]
 
-include::images/bytefield/mconfigptrreg.adoc[]
+include::images/bytefield/mconfigptrreg.edn[]
 
 mconfigptr 寄存器必须实现，但它可能为零，以表示配置数据结构不存在或必须使用其他机制来定位它。
 
@@ -898,9 +900,9 @@ LPAD 指令作为空操作（no-op）执行。
 
 在所有 RV32 和 RV64 系统中，mtime 寄存器具有 64 位精度。平台提供一个 64 位内存映射的机器模式定时器比较寄存器（mtimecmp）。当 mtime 的值大于或等于 mtimecmp 时（将值视为无符号整数），机器定时器中断将挂起。该中断将一直保持挂起状态，直到 mtimecmp 的值大于 mtime（通常是由于写入了 mtimecmp）。只有在中断启用且 mie 寄存器中的 MTIE 位被设置时，才会触发该中断。
 
-include::images/bytefield/mtime.adoc[]
+include::images/bytefield/mtime.edn[]
 
-include::images/bytefield/mtimecmp.adoc[]
+include::images/bytefield/mtimecmp.edn[]
 
 [NOTE]
 
@@ -1019,7 +1021,7 @@ WFI 的定义使得实现可以陷入更高特权模式，例如在遇到 WFI �
 
 [[customsys]]
 
-include::images/bytefield/cust-sys-instr.adoc[]
+include::images/bytefield/cust-sys-instr.edn[]
 
 [[reset]]
 
@@ -1241,11 +1243,11 @@ RV64 hart 使用 pmpcfg2 而不是 pmpcfg1 来保存 PMP 条目 8-15 的配置�
 ====
 [[pmpcfg-rv32]]
 
-include::images/bytefield/pmp-rv32.adoc[]
+include::images/bytefield/pmp-rv32.edn[]
 
 [[pmpcfg-rv64]]
 
-include::images/bytefield/pmp-rv64.adoc[]
+include::images/bytefield/pmp-rv64.edn[]
 
 PMP 地址寄存器是名为 pmpaddr0-pmpaddr63 的 CSR。每个 PMP 地址寄存器编码 RV32 的 34 位物理地址的第 33-2 位，如 <<pmpaddr-rv32>> 所示。对于 RV64，每个 PMP 地址寄存器编码 56 位物理地址的第 55-2 位，如 <<pmpaddr-rv64>> 所示。并非所有物理地址位都必须实现，因此 pmpaddr 寄存器是 WARL。
 
@@ -1257,17 +1259,17 @@ PMP 地址寄存器是名为 pmpaddr0-pmpaddr63 的 CSR。每个 PMP 地址寄�
 ====
 [[pmpaddr-rv32]]
 
-include::images/bytefield/pmpaddr-rv32.adoc[]
+include::images/bytefield/pmpaddr-rv32.edn[]
 
 [[pmpaddr-rv64]]
 
-include::images/bytefield/pmpaddr-rv64.adoc[]
+include::images/bytefield/pmpaddr-rv64.edn[]
 
 <<pmpcfg>> 展示了 PMP 配置寄存器的布局。R、W 和 X 位在被设置时，分别表示 PMP 条目允许读取、写入和指令执行。当这些位中的某一位被清除时，相应的访问类型将被拒绝。R、W 和 X 字段共同构成一个 WARL 字段，其中 R=0 且 W=1 的组合被保留。其余两个字段 A 和 L 将在以下部分中描述。
 
 [[pmpcfg]]
 
-include::images/bytefield/pmpcfg.adoc[]
+include::images/bytefield/pmpcfg.edn[]
 
 尝试从没有执行权限的 PMP 区域取指会引发指令访问错误异常。
 尝试执行加载或加载保留指令，访问没有读取权限的 PMP 区域内的物理地址会引发加载访问错误异常。

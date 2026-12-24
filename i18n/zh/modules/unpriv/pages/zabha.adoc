@@ -19,6 +19,18 @@ Zabha扩展通过向RISC-V非特权指令集架构（Unprivileged ISA）添加�
 Zabha扩展提供了AMO[ADD|AND|OR|XOR|SWAP|MIN[U]|MAX[U]].[B|H]指令。如果同时实现了Zacas扩展，Zabha还会进一步提供AMOCAS.[B|H]指令。
 
 [wavedrom, zabha-ext-wavedrom-reg,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:['AMO','AMO','AMO','AMO','AMO','AMO','AMO','AMO']},
+  {bits:  5, name: 'rd', attr:['dest','dest','dest','dest','dest','dest','dest','dest']},
+  {bits:  3, name: 'funct3', attr:['width=0/1','width=0/1','width=0/1','width=0/1','width=0/1','width=0/1','width=0/1','width=0/1']},
+  {bits:  5, name: 'rs1', attr:['addr','addr','addr','addr','addr','addr','addr','addr']},
+  {bits:  5, name: 'rs2', attr:['src','src','src','src','src','src','src','src']},
+  {bits:  1, name: 'rl'},
+  {bits:  1, name: 'aq', attr:['ordering','ordering','ordering','ordering','ordering','ordering','ordering','ordering']},
+  {bits:  5, name: 'funct5', attr:['AMOSWAP.B/H','AMOADD.B/H','AMOAND.B/H','AMOOR.B/H','AMOXOR.B/H','AMOMAX[U].B/H','AMOMIN[U].B/H','AMOCAS.B/H']},
+], config:{lanes: 1, hspace:1024}}
+....
 
 字节和半字的原子内存操作（AMO）总是会对放入rd中的值进行符号扩展，并忽略rs2中原始值的stem:[XLEN-1:2^{(width + 3)}]位。AMOCAS.[B|H]指令同样会忽略rd中原始值的stem:[XLEN-1:2^{(width + 3)}]位。
 

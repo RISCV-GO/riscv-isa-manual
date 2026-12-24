@@ -1,0 +1,736 @@
+[[smctr]]
+== “Smctr”控制转移记录扩展，版本 1.0
+
+记录控制流转移历史的方法不仅对性能剖析有价值，对调试也同样有价值。控制流转移指跳转指令（包括函数调用与返回）、被采取的分支指令、陷阱以及陷阱返回。诸如 Linux perf 这样的剖析工具会在对软件执行进行采样时收集控制转移历史，从而使 AutoFDO 一类工具能够识别热点路径以进行优化。
+
+控制流跟踪能力可以提供很深的转移历史，但所产生的数据量可能因内存带宽消耗、缓冲区管理以及译码开销而带来显著的性能开销。控制转移记录（CTR）扩展提供一种方法，把有限的历史记录在可通过寄存器访问的芯片内部存储中，目的是大幅降低收集转移历史的性能开销与复杂度。
+
+CTR 定义了一个循环（FIFO）缓冲区。每个缓冲区条目保存一条已记录控制流转移的记录。[#norm:CTR_DEPTH]#缓冲区可容纳的记录数既取决于实现（所支持的最大深度），也取决于 CTR 配置（软件选定的深度）。#
+
+[#norm:Smctr_recording_criteria]#只有合格的转移才会被记录。合格转移是满足过滤条件的转移，这些条件包括特权模式与转移类型。#
+
+[#norm:Smctr_transfer_steps]#已记录的转移被插入到写指针处，随后写指针递增；缓冲区满后，较旧的已记录转移可能被覆盖。用户也可以启用 RAS（返回地址栈）模拟模式：此时只记录函数调用，函数返回则弹出最近一次调用记录。对每条已记录转移，都会保存源 PC、目标 PC，以及一些可选元数据（转移类型、经过的周期数）。#
+
+[#norm:Smctr_CTR_CSR_interface]#CTR 缓冲区通过间接 CSR 接口访问，软件可以指定希望读写缓冲区中的哪一个逻辑条目。逻辑条目 0 始终对应最新记录的转移，其后条目 1 为次新，依此类推。#
+
+[#norm:Smctr_scope]#机器级扩展 *Smctr* 涵盖为硬件线程在所有特权级上新增加的全部控制与状态寄存器（CSR）、指令以及行为修改。# [#norm:Ssctr_transfer_steps]#对应的监管级扩展 *Ssctr* 与 Smctr 基本相同，只是排除了并不打算让监管级直接访问的机器级 CSR 与行为。#
+
+[#norm:Smctr_Ssctr_depend]#Smctr 与 Ssctr 同时依赖于 S 模式的实现以及 Sscsrind 扩展。#
+
+[[CSRs]]
+=== CSR
+
+==== 机器控制转移记录控制寄存器（`mctrctl`）
+
+[#norm:Ssctr_mctrctl-sz_acc_op]#`mctrctl` 寄存器是一个 64 位读写寄存器，用于使能并配置 CTR 能力。#
+
+.机器控制转移记录控制寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  1, name: 'U'},
+    {bits:  1, name: 'S'},
+    {bits:  1, name: 'M'},
+    {bits:  4, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'RASEMU'},
+    {bits:  1, name: 'STE'},
+    {bits:  1, name: 'MTE'},
+    {bits:  1, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'BPFRZ'},
+    {bits:  1, name: 'LCOFIFRZ'},
+    {bits:  20, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'EXCINH'},
+    {bits:  1, name: 'INTRINH'},
+    {bits:  1, name: 'TRETINH'},
+    {bits:  1, name: 'NTBREN'},
+    {bits:  1, name: 'TKBRINH'},
+    {bits:  2, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'INDCALLINH'},
+    {bits:  1, name: 'DIRCALLINH'},
+    {bits:  1, name: 'INDJMPINH'},
+    {bits:  1, name: 'DIRJMPINH'},
+    {bits:  1, name: 'CORSWAPINH'},
+    {bits:  1, name: 'RETINH'},
+    {bits:  1, name: 'INDLJMPINH'},
+    {bits:  1, name: 'DIRLJMPINH'},
+    {bits:  12, name: '<i>WPRI</i>'},
+    {bits:  4, name: 'Custom'},
+], config:{lanes: 8, hspace:1024}}
+....
+
+.机器控制转移记录控制寄存器字段定义
+[%unbreakable]
+[width="100%",cols="20%,80%",options="header",]
+|===
+|字段 |描述
+|M, S, U |[#norm:mctrctl-mode_op]#在所选特权模式中启用转移记录。#
+
+|RASEMU |[#norm:mctrctl-rasemu_op]#启用 RAS（返回地址栈）模拟模式。# 参见 xref:ras-emulation-mode[RAS（返回地址栈）模拟模式]。
+
+|MTE |[#norm:mctrctl-mte_op]#当 M=0 时，启用对陷入 M 模式的陷阱进行记录。# 参见 xref:external-traps[外部陷阱]。
+
+|STE |[#norm:mctrctl-ste_op]#当 S=0 时，启用对陷入 S 模式的陷阱进行记录。# 参见 xref:external-traps[外部陷阱]。
+
+|BPFRZ |[#norm:mctrctl-bpfrz_op]#在陷入 M 模式或 S 模式的断点例外上设置 `sctrstatus`.FROZEN。# 参见 xref:freeze[冻结]。
+
+|LCOFIFRZ |[#norm:mctrctl-lcofifrz_op]#在陷入 M 模式或 S 模式的本地计数器溢出中断（LCOFI）上设置 `sctrstatus`.FROZEN。# 参见 xref:freeze[冻结]。
+
+|EXCINH |[#norm:mctrctl-excinh_op]#禁止记录例外。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|INTRINH |[#norm:mctrctl-intrinh_op]#禁止记录中断。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|TRETINH |[#norm:mctrctl-tretinh_op]#禁止记录陷阱返回。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|NTBREN |[#norm:mctrctl-ntbren_op]#启用对未采取分支的记录。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|TKBRINH |[#norm:mctrctl-tkbrinh_op]#禁止记录已采取分支。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|INDCALLINH |[#norm:mctrctl-indcallinh_op]#禁止记录间接调用。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|DIRCALLINH |[#norm:mctrctl-dircallinh_op]#禁止记录直接调用。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|INDJMPINH |[#norm:mctrctl-indjmpinh_op]#禁止记录间接跳转（无链接）。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|DIRJMPINH |[#norm:mctrctl-dirjmpinh_op]#禁止记录直接跳转（无链接）。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|CORSWAPINH |[#norm:mctrctl-corswapinh_op]#禁止记录协程切换。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|RETINH |[#norm:mctrctl-retinh_op]#禁止记录函数返回。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|INDLJMPINH |[#norm:mctrctl-indljmpinh_op]#禁止记录其他间接跳转（有链接）。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+
+|DIRLJMPINH |[#norm:mctrctl-dirljmpinh_op]#禁止记录其他直接跳转（有链接）。# 参见 xref:transfer-type-filtering[转移类型过滤]。
+|Custom[3:0] | [#norm:mctrctl-custom_op]#指定供自定义使用的 WARL 位。# 值 0 必须对应标准行为。参见 xref:custom-extensions[自定义扩展]。
+|===
+
+[%unbreakable]
+--
+[#norm:mctrctl-impl]#除 M、S、U 与 BPFRZ 外，所有字段都是可选的。所有未实现字段为只读 0，所有已实现字段可写。若实现了 Sscofpmf 扩展，则 LCOFIFRZ 必须可写。#
+--
+
+[NOTE]
+====
+_由于 CTR 对 RV32 实现的投资回报被认为较低，CTR 并不完整支持 RV32。虽然可以记录 RV32 中的控制流转移，但 RV32 无法访问_ `x__ctrctl__` _的 63:32 位。将来的扩展可以通过增加 3 个新 CSR（`mctrctlh`、`sctrctlh` 与 `vsctrctlh`）来提供这种访问，从而支持 RV32。_
+====
+
+==== 监管控制转移记录控制寄存器（`sctrctl`）
+
+[#norm:Ssctr_sctrctl_op]#`sctrctl` 寄存器向监管模式提供对 `mctrctl` 子集的访问。#
+
+[#norm:Ssctr_sctrctl_acc]#`sctrctl` 中的第 2 位与第 9 位为只读 0。因此，`mctrctl` 中的 M 与 MTE 字段不能通过 `sctrctl` 访问。`mctrctl` 的所有其他字段都可以通过 `sctrctl` 访问。#
+
+==== 虚拟监管控制转移记录控制寄存器（`vsctrctl`）
+
+[#norm:Ssctr_vsctrctl_sz_acc_op]#若实现了 H 扩展，则 `vsctrctl` 寄存器是一个 64 位读写寄存器，是 VS 模式下监管寄存器 `sctrctl` 的版本。当 V=1 时，`vsctrctl` 替代通常的 `sctrctl`，因此通常读写或修改 `sctrctl` 的指令实际上访问的是 `vsctrctl`。#
+
+.虚拟监管控制转移记录控制寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  1, name: 'U'},
+    {bits:  1, name: 'S'},
+    {bits:  5, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'RASEMU'},
+    {bits:  1, name: 'STE'},
+    {bits:  2, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'BPFRZ'},
+    {bits:  1, name: 'LCOFIFRZ'},
+    {bits:  20, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'EXCINH'},
+    {bits:  1, name: 'INTRINH'},
+    {bits:  1, name: 'TRETINH'},
+    {bits:  1, name: 'NTBREN'},
+    {bits:  1, name: 'TKBRINH'},
+    {bits:  2, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'INDCALLINH'},
+    {bits:  1, name: 'DIRCALLINH'},
+    {bits:  1, name: 'INDJMPINH'},
+    {bits:  1, name: 'DIRJMPINH'},
+    {bits:  1, name: 'CORSWAPINH'},
+    {bits:  1, name: 'RETINH'},
+    {bits:  1, name: 'INDLJMPINH'},
+    {bits:  1, name: 'DIRLJMPINH'},
+    {bits:  12, name: '<i>WPRI</i>'},
+    {bits:  4, name: 'Custom'},
+], config:{lanes: 8, hspace:1024}}
+....
+
+.虚拟监管控制转移记录控制寄存器字段定义
+[%unbreakable]
+[width="100%",cols="20%,80%",options="header",]
+|===
+|字段 |描述
+|S |[#norm:vsctr-s_op]#在 VS 模式启用转移记录。#
+|U |[#norm:vsctrctl-u_op]#在 VU 模式启用转移记录。#
+|STE |[#norm:vsctrctl-ste_op]#当 S=0 时，启用对陷入 VS 模式的陷阱进行记录。# 参见 xref:external-traps[外部陷阱]。
+|BPFRZ |[#norm:vsctrctl-bpfrz_op]#在陷入 VS 模式的断点例外上设置 `sctrstatus`.FROZEN。# 参见 xref:freeze[冻结]。
+|LCOFIFRZ |[#norm:vsctrctl-lcofifrz_op]#在陷入 VS 模式的本地计数器溢出中断（LCOFI）上设置 `sctrstatus`.FROZEN。# 参见 xref:freeze[冻结]。
+2+|其他字段定义与 `sctrctl` 相同。`vsctrctl` 中实现的可选字段应与 `sctrctl` 中实现的字段一致。
+|===
+
+[NOTE]
+[%unbreakable]
+====
+_与 CTR 状态寄存器或 CTR 条目寄存器不同，CTR 控制寄存器具有 VS 模式版本。这使得客户机可以直接管理 CTR 配置，而无需陷入 HS 模式，同时确保客户机配置（尤其是特权模式使能位）不会影响 V=0 时的 CTR 行为。_
+====
+
+==== 监管控制转移记录深度寄存器（`sctrdepth`）
+
+[#norm:sctrdepth]
+32 位 `sctrdepth` 寄存器指定 CTR 缓冲区的深度。
+
+.监管控制转移记录深度寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  3, name: 'DEPTH'},
+    {bits:  29, name: '<i>WPRI</i>'},
+], config:{lanes: 1, hspace:1024}}
+....
+
+.监管控制转移记录深度寄存器字段定义
+[%unbreakable]
+[width="100%",cols="15%,85%",options="header",]
+|===
+|字段 |描述
+|DEPTH |[#norm:sctrdepth-depth_op0]#用于选择 CTR 缓冲区深度的 WARL 字段。# 编码：
+
+‘000 - 16
+
+‘001 - 32
+
+‘010 - 64
+
+‘011 - 128
+
+‘100 - 256
+
+'11x - 保留
+
+[#norm:sctrdepth-depth_op1]#CTR 缓冲区的深度决定硬件向哪些条目记录转移。对于深度 N，硬件向条目 0..N-1 记录转移。当所选条目位于 N 到 255 范围内时，所有 xref:entry-registers[条目寄存器] 读出为 '0' 且为只读。当深度增大时，新可访问的条目包含未指定但合法的值。#
+
+[#norm:sctrdepth-depth_param]#支持哪些 DEPTH 值由实现决定。#
+|===
+
+[#norm:sctrdepth_mode]#除非适用 CTR 状态使能访问限制，否则从 VS 模式或 VU 模式访问 `sctrdepth` 会引发虚拟指令例外。# 参见 xref:state-enable-access-control[状态使能访问控制]。
+
+[NOTE]
+[%unbreakable]
+====
+_预期操作系统（OS）只在启动时访问 `sctrdepth`，以选择所支持的最大深度值。更频繁的访问可能因 VS 模式陷入而导致虚拟化场景下性能下降。_
+
+_在某些场景中，软件可能选择只操作条目的一个子集以降低开销。此时工具可以只读取较低条目，操作系统也可以只保存/恢复较低条目，并用 SCTRCLR 清除其余条目。_
+
+_可配置深度的价值在于支持虚拟机迁移。预期平台规范会规定必须支持一个或多个 CTR 深度值。虚拟机管理程序可能希望把客户机限制为使用这些必需深度之一，以确保此类客户机可以迁移到符合该平台规范的任何系统。为 VS 模式访问 `sctrdepth` 所规定的陷入行为，确保虚拟机管理程序能够施加此类限制。_
+====
+
+==== 监管控制转移记录状态寄存器（`sctrstatus`）
+
+[#norm:sctrstatus]#32 位 `sctrstatus` 寄存器提供对 CTR 状态信息的访问，并在 CTR 处于活动状态时由硬件更新。当当前特权模式已启用记录且 CTR 未被冻结时，CTR 处于活动状态。#
+
+.监管控制转移记录状态寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  8, name: 'WRPTR'},
+    {bits:  23, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'FROZEN'},
+], config:{lanes: 2, hspace:1024}}
+....
+
+.监管控制转移记录状态寄存器字段定义
+[%unbreakable]
+[width="100%",cols="15%,85%",options="header",]
+|===
+|字段 |描述
+|WRPTR |[#norm:sctrstatus-wrptr]#WARL 字段，指示下一个要写入的物理 CTR 缓冲区条目。记录新转移后它会递增（见 xref:behavior[行为]），但当 `__x__ctrctl`.RASEMU=1 时存在例外，见 xref:ras-emulation-mode[RAS（返回地址栈）模拟模式]。对给定的 CTR 深度（其中 depth = 2^(DEPTH+4)^），当 WRPTR 的值等于 depth-1 时，递增后回绕到 0；当其值为 0 时，递减后回绕到 depth-1。高于表示 depth-1 所需的位（例如深度为 16 时的 7:4 位）为只读 0。深度变化时，WRPTR 保持未指定但合法的值。#
+|FROZEN |[#norm:sctrstatus-frozen_op]#禁止转移记录。# 参见 xref:freeze[冻结]。
+|===
+
+[#norm:Ssctr_sctrstatus_acc]#`sctrstatus` 中未定义的位为 WPRI。将来的扩展可能增加状态字段，软件应忽略但不丢弃它不认识的任何字段。未定义位必须实现为只读 0，除非实现并启用了自定义扩展#（见 xref:custom-extensions[自定义扩展]）。
+
+[NOTE]
+[%unbreakable]
+====
+_当 `siselect`=0x200 时，通过 `sireg*` 访问的逻辑条目 0，始终是 WRPTR 条目之前的那个物理缓冲区条目。更一般地，与逻辑条目 X（X < depth）关联的物理缓冲区条目 Y，可用公式 Y = (WRPTR - X - 1) % depth 确定，其中 depth = 2^(DEPTH+4)^。逻辑条目 >= depth 为只读 0。_
+====
+[NOTE]
+[%unbreakable]
+====
+_由于 `sctrstatus` 寄存器由硬件更新，写入应谨慎进行。若在 CTR 活动时对 `sctrstatus` 执行多指令读-改-写，并且在读与写之间完成了一次合格转移或导致 CTR 冻结的陷阱，则可能丢失一次硬件更新。软件可能希望在执行读-改-写之前确保 CTR 处于非活动状态：要么保证 `sctrstatus`.FROZEN=1，要么保证当前特权模式未启用记录。_
+
+_恢复 CTR 状态时，应先写入 `sctrstatus`，再恢复 CTR 条目状态。这确保软件对逻辑 CTR 条目的写入修改的是正确的物理条目。_
+====
+
+[NOTE]
+[%unbreakable]
+====
+_暴露 WRPTR 提供了一种更高效的合成 CTR 条目的手段。若模拟了一次合格控制转移，模拟器可以简单地递增 WRPTR，再把合成记录写入逻辑条目 0。若在 RASEMU=1 时模拟了一次合格函数返回，模拟器可以清除逻辑条目 0 的 `ctrsource`.V，然后递减 WRPTR。_
+
+_暴露 WRPTR 也可能支持 Linux perf 的 https://lwn.net/Articles/802821[[.underline]#stack stitching#] 能力。_
+====
+
+[NOTE]
+[%unbreakable]
+====
+_Smctr/Ssctr 依赖于 S 模式的实现，因为大部分 CTR 状态只能通过 S 模式 CSR 访问。若将来希望去掉这一依赖，某个扩展可以增加反映与 `sctrdepth`、`sctrstatus` 相同状态的 `mctrdepth` 与 `mctrstatus` CSR。此外，该扩展应使 CTR 条目可通过 `miselect`/`mireg*` 访问。见 xref:entry-registers[条目寄存器]。_
+====
+
+[[entry-registers]]
+=== 条目寄存器
+
+控制转移记录保存在 CTR 缓冲区中，每个缓冲区条目保存一次转移的信息。CTR 缓冲区条目通过 Sscsrind 扩展定义的间接寄存器访问机制进行逻辑访问。[#norm:siselect_acc_op]#`siselect` 索引范围 0x200 到 0x2FF 保留给 CTR 逻辑条目 0 到 255。当 `siselect` 持有该范围内的值时，`sireg` 提供对 `ctrsource` 的访问，`sireg2` 提供对 `ctrtarget` 的访问，`sireg3` 提供对 `ctrdata` 的访问。`sireg4`、`sireg5` 与 `sireg6` 为只读 0。#
+
+[#norm:vsiselect_op]#当 `vsiselect` 持有 0x200..0x2FF 范围内的值时，`vsireg*` 寄存器提供与对应 `sireg*` 寄存器相同的 CTR 条目寄存器状态访问。V=1 时并不存在另一组独立的条目寄存器。#
+
+有关 S 模式与 VS 模式对 CTR 的访问可能受到限制的情形，见 xref:state-enable-access-control[状态使能访问控制]。
+
+==== 控制转移记录源寄存器（`ctrsource`）
+
+[#norm:ctrsource_op]#`ctrsource` 寄存器包含源程序计数器，即已记录控制转移指令的 `pc`，或已记录陷阱的 epc。# [#norm:ctrsource_ctrtartget_ctrdata_Vbit]#当在所选 CTR 缓冲区条目中记录一次转移时，硬件会置位有效（V）位，这意味着该条目中 `ctrsource`、`ctrtarget` 与 `ctrdata` 的数据有效。#
+
+[#norm:Ssctr_ctrsource_sz_acc_op]#`ctrsource` 是一个 MXLEN 位 WARL 寄存器，必须能够保存所有可作为 `pc` 的合法虚拟或物理地址。它不必能够保存任何非法地址；实现可以把非法地址转换成该寄存器能够保存的合法地址。当 XLEN < MXLEN 时，显式写入（由软件）与隐式写入（为已记录转移）都会进行零扩展。#
+
+.MXLEN=64 时的控制转移记录源寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  1, name: 'V'},
+    {bits:  63, name: 'PC[63:1]'},
+], config:{lanes: 1, hspace: 1024}}
+....
+
+[NOTE]
+[%unbreakable]
+====
+_尽管用于访问它们的_ `x__ireg*__` _CSR 是 XLEN 宽度，CTR 条目寄存器仍定义为 MXLEN，以确保在 RV64 中记录的条目不会因 CSR 宽度调制而在切换到 RV32 时被截断。_
+====
+
+==== 控制转移记录目标寄存器（`ctrtarget`）
+
+[#norm:ctrtarget_op]#`ctrtarget` 寄存器包含已记录转移的目标（目的）程序计数器。#
+[#norm:ctrtarget_pc_next_br]#对于未采取的分支，`ctrtarget` 保存该分支之后下一条顺序指令的 PC。#
+[#norm:ctrtarget_misp]#可选的 MISP 位由硬件在已记录转移是分支预测器对其目标或采取/未采取方向预测错误的指令时置位。未实现时 MISP 为只读 0。#
+
+[#norm:ctrtarget_sz_acc]#`ctrtarget` 是一个 MXLEN 位 WARL 寄存器，必须能够保存所有可作为 `pc` 的合法虚拟或物理地址。它不必能够保存任何非法地址；实现可以把非法地址转换成该寄存器能够保存的合法地址。当 XLEN < MXLEN 时，显式写入（由软件）与隐式写入（由已记录转移）都会进行零扩展。#
+
+.MXLEN=64 时的控制转移记录目标寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  1, name: 'MISP'},
+    {bits:  31, name: 'PC[31:1]'},
+    {bits:  32, name: 'PC[63:32]'},
+], config:{lanes: 2, hspace: 1024}}
+....
+
+==== 控制转移记录元数据寄存器（`ctrdata`）
+
+[#norm:ctrdata_sz_acc]#`ctrdata` 寄存器包含已记录转移的元数据。该寄存器必须实现，但其内部所有字段都是可选的。未实现字段为只读 0。`ctrdata` 是 64 位寄存器。#
+
+.控制转移记录元数据寄存器格式
+[%unbreakable]
+[wavedrom, , svg]
+....
+{reg: [
+    {bits:  4, name: 'TYPE'},
+    {bits:  11, name: '<i>WPRI</i>'},
+    {bits:  1, name: 'CCV'},
+    {bits:  16, name: 'CC'},
+    {bits:  32, name: '<i>WPRI</i>'},
+], config:{lanes: 2, hspace: 1024}}
+....
+
+.控制转移记录元数据寄存器字段定义
+[%unbreakable]
+[width="100%",cols="15%,75%,10%",options="header",]
+|===
+|字段 |描述 |访问
+|TYPE[3:0] a|
+[#norm:ctrdata-type]#用 xref:transfer-type-defs[xrefstyle=short] 中列出的编码标识该条目所记录控制流转移的类型。不支持该字段的实现将报告 0。#
+|WARL
+
+|CCV |[#norm:ctrdata-ccv]#周期计数有效。# 参见 xref:cycle-counting[周期计数]。 |WARL
+
+|CC[15:0] |[#norm:ctrdata-cc]#周期计数，由周期计数指数（CCE，位于 CC[15:12]）与周期计数尾数（CCM，位于 CC[11:0]）组成。# 参见
+xref:cycle-counting[周期计数]。 |WARL
+|===
+
+[#norm:ctrdata_undef]#`ctrdata` 中未定义的位为 WPRI。未定义位必须实现为只读 0，除非实现并启用了 xref:custom-extensions[自定义扩展]。#
+
+[NOTE]
+[%unbreakable]
+====
+_与 `mctrctl` 中的 xref:transfer-type-filtering[转移类型过滤] 位类似，`ctrdata`.TYPE 位利用了 E-trace 的 itype 编码。_
+====
+
+=== 指令
+
+[[supervisor-ctr-clear-instruction]]
+==== 监管 CTR 清除指令
+
+[wavedrom, ,svg]
+....
+{reg: [
+  {bits: 7,  name: 'opcode',    attr: ['7', 'SYSTEM'], type: 8},
+  {bits: 5,  name: 'rd',    attr: ['5', '0'], type: 2},
+  {bits: 3,  name: 'funct3', attr: ['3', '0'], type: 8},
+  {bits: 5,  name: 'rs1',   attr: ['5', '0'], type: 4},
+  {bits: 12, name: 'func12', attr: ['12', 'SCTRCLR (0x104)'], type: 8},
+]}
+....
+
+SCTRCLR 指令执行以下操作：
+
+* [#norm:sctrclr_op1]#对所有 DEPTH 值，将全部 CTR xref:entry-registers[条目寄存器] 清零#
+* [#norm:sctrclr_op2]#将 CTR 周期计数器与 CCV 清零#（见 xref:cycle-counting[周期计数]）
+
+[#norm:sctrclr_acc]#在 SCTRCLR 之后、下一次合格控制转移之前，对 `ctrsource`、`ctrtarget` 或 `ctrdata` 的任何读取都将返回值 0。此外，SCTRCLR 之后第一条被记录的转移将具有 `ctrdata`.CCV=0。#
+
+[#norm:sctrclr_exceptions]#除非适用 CTR 状态使能访问限制，否则 SCTRCLR 在 U 模式引发非法指令例外，在 VU 模式引发虚拟指令例外。# 参见 xref:state-enable-access-control[状态使能访问控制]。
+
+[[state-enable-access-control]]
+=== 状态使能访问控制
+
+当实现 Smstateen 时，`mstateen0`.CTR 位控制低于 M 模式的特权模式对 CTR 寄存器状态的访问。[#norm:mstateen_ctr1]#当 `mstateen0`.CTR=1 时，对 CTR 寄存器状态的访问按上文 xref:CSRs[CSR] 与 xref:entry-registers[条目寄存器] 所述进行，SCTRCLR 则按 xref:supervisor-ctr-clear-instruction[监管 CTR 清除指令] 所述进行。# [#norm:mstateen_ctr0]#当 `mstateen0`.CTR=0 且特权模式低于 M 模式时，下列操作引发非法指令例外：#
+
+* [#norm:mstateen_ctr0_execpt1]#试图访问 `sctrctl`、`vsctrctl`、`sctrdepth` 或 `sctrstatus`#
+* [#norm:mstateen_ctr0_execpt2]#当 `siselect` 位于 0x200..0x2FF 时试图访问 `sireg*`，或当 `vsiselect` 位于 0x200..0x2FF 时试图访问 `vsireg*`#
+* [#norm:mstateen_ctr0_execpt3]#执行 SCTRCLR 指令#
+
+[#norm:mstateen_ctr0_qualified_transfer]#当 `mstateen0`.CTR=0 时，在低于 M 模式的特权模式中执行的合格控制转移仍会隐式更新条目寄存器与 `sctrstatus`。#
+
+[#norm:hstateen_ctr]#若实现了 H 扩展且 `mstateen0`.CTR=1，则 `hstateen0`.CTR 位控制 V=1 时对监管 CTR 状态的访问。该状态包括 `sctrctl`（实际为 `vsctrctl`）、`sctrstatus`，以及当 `siselect`（实际为 `vsiselect`）位于 0x200..0x2FF 时的 `sireg*`（实际为 `vsireg*`）。当 `mstateen0`.CTR=0 时，`hstateen0`.CTR 为只读 0。#
+
+[#norm:hstateen_vs]#当 `mstateen0`.CTR=1 且 `hstateen0`.CTR=1 时，VS 模式对监管 CTR 状态的访问按上文 xref:CSRs[CSR] 与 xref:entry-registers[条目寄存器] 所述进行，SCTRCLR 则按 xref:supervisor-ctr-clear-instruction[监管 CTR 清除指令] 所述进行。当 `mstateen0`.CTR=1 且 `hstateen0`.CTR=0 时，VS 模式对监管 CTR 状态的访问以及 VS 模式执行 SCTRCLR 都会引发虚拟指令例外。#
+
+[NOTE]
+[%unbreakable]
+====
+`__sctrdepth__` _未包含在上述由 `hstateen0`.CTR 控制的监管 CTR 状态列表中，因为无论 `hstateen0`.CTR 取何值，从 VS 模式访问 `sctrdepth` 都会引发虚拟指令例外。_
+====
+
+[#norm:hstateen0_CTR0-V1_op]#当 `hstateen0`.CTR=0 时，在 V=1 期间执行的合格控制转移仍会隐式更新条目寄存器与 `sctrstatus`。#
+
+[NOTE]
+[%unbreakable]
+====
+_有关 `mstateen0` 与 `hstateen0` 中的第 60 位如何也能限制低于 M 模式的特权模式对 `sireg*`/`siselect` 与 `vsireg*`/`vsiselect` 的访问，见 xref:indirect-csr.adoc[间接 CSR]。_
+====
+
+[NOTE]
+[%unbreakable]
+====
+_支持 Smctr/Ssctr 但不支持 Smstateen/Ssstateen 的实现可能观察到性能下降。由于 Smctr/Ssctr 引入了大量新 CSR，希望尽可能避免保存/恢复 CTR 状态。虚拟机管理程序很可能利用状态使能，在客户机首次访问 CTR 状态时陷入，并且仅在客户机开始使用 CTR 之后才委托 CTR 并启用客户机 CTR 状态的保存/恢复。若没有 Smstateen/Ssstateen，虚拟机管理程序就必须在每次上下文切换时保存/恢复客户机 CTR 状态。_
+====
+
+[[behavior]]
+=== 行为
+
+[#norm:ctr_behavior]#CTR 记录合格的控制转移。若控制转移满足下列条件，则其为合格：#
+
+* [#norm:ctr_behavior_criteria0]#当前特权模式已启用#
+* [#norm:ctr_behavior_criteri1]#该转移类型未被禁止#
+* [#norm:ctr_behavior_criteria2]#`sctrstatus`.FROZEN 未置位#
+* [#norm:ctr_behavior_criteria3]#该转移完成/退休#
+
+[#norm:ctr_stack]#这类合格转移更新逻辑条目 0 处的 xref:entry-registers[条目寄存器]。因此，较旧的条目被向下压栈：原先位于逻辑条目 0 的记录移到逻辑条目 1，逻辑条目 1 的记录移到逻辑条目 2，依此类推。若 CTR 缓冲区已满，则最旧的已记录条目（原先位于条目 depth-1）丢失。#
+
+[#norm:ctr_validbit]#已记录转移会把 `ctrsource`.V 位置为 1，并更新所有已实现的记录字段。#
+
+[NOTE]
+[%unbreakable]
+====
+_为了在使用 CTR 时收集准确且有代表性的性能剖面，建议硬件记录控制转移不引入额外性能开销，例如 CTR 未活动时并不存在的退休或指令执行限制。_
+====
+
+==== 特权模式转换
+
+改变特权模式的转移是一种特殊情况。是否记录以及记录什么，取决于源特权模式和/或目标特权模式是否已启用记录，以及转移类型（陷阱或陷阱返回）。
+
+[#norm:trap_enabled]#已启用特权模式之间的陷阱按通常方式记录。# [#norm:trap_disabled_src]#从已禁用特权模式陷入已启用特权模式的陷阱会被部分记录，此时 `ctrsource`.PC 为 0。# [#norm:trap_disabled_tgt]#从已启用模式陷入已禁用模式的陷阱称为外部陷阱，默认不被记录。# 有关如何记录它们，见 xref:external-traps[外部陷阱]。
+
+陷阱返回的处理类似。[#norm:trapret_enabled]#已启用特权模式之间的陷阱返回按通常方式记录。# [#norm:trapret_to_disabled]#从已启用模式返回到已禁用模式的陷阱返回会被部分记录，此时 `ctrtarget`.PC 为 0。# [#norm:trapret_from_disabled]#从已禁用模式返回到已启用模式的陷阱返回不被记录。#
+
+[NOTE]
+====
+_若特权软件代表较低特权软件配置 CTR，则应在向较低特权模式进行陷阱返回之前，确保其自身特权模式使能位（例如监管软件的 `sctrctl`.S）已被清除。否则该陷阱返回会被记录，从而泄漏特权源 `pc`。_
+====
+
+[#norm:debug_recording_inhibited]#调试模式中的记录始终被禁止。进入与离开调试模式的转移从不被记录。#
+
+下表给出特权模式转换的记录细节。对 FROZEN 以及转移类型禁止的标准依赖同样适用，但表中未覆盖。
+
+.陷阱与陷阱返回的记录
+[%unbreakable]
+[width="100%",cols="18%,17%,30%,35%",]
+|===
+.2+|*转移类型* .2+| *源模式* 2+|*目标模式*
+|*已启用* |*已禁用*
+.2+|*陷阱* |*已启用* |[#norm:trap_ee]#被记录。# | [#norm:trap_ed]#外部陷阱。默认不被记录，# 但见 xref:external-traps[外部陷阱]。
+
+|*已禁用* |[#norm:trap_de]#被记录，`ctrsource`.PC 为 0。# |[#norm:trap_dd]#不被记录。#
+
+.2+|*陷阱返回* |*已启用* |[#norm:trapret_ee]#被记录。# |[#norm:trapret_ed]#被记录，`ctrtarget`.PC 为 0。#
+
+|*已禁用* |[#norm:trapret_de]#不被记录。# |[#norm:trapret_dd]#不被记录。#
+|===
+
+===== 虚拟化模式转换
+
+VS/VU 模式与 M/HS 模式之间的转换是独特的，因为它们会改变当前活动的 CTR 控制寄存器，从而改变 CTR 配置。在这些虚拟化模式转换上是否记录以及记录什么，取决于 `[ms]ctrctl` 与 `vsctrctl` 双方的字段。
+
+* `mctrctl`.M、`sctrctl`.S 与 `vsctrctl`.{S,U} 用于判定源模式与目标模式是否已启用；
+* `mctrctl`.MTE、`sctrctl`.STE 与 `vsctrctl`.STE 用于判定是否记录外部陷阱（见 xref:external-traps[外部陷阱]）；
+* `sctrctl`.LCOFIFRZ 与 `sctrctl`.BPFRZ 决定 CTR 是否进入冻结（见 xref:freeze[冻结]）
+* 对所有其他 `__x__ctrctl` 字段，使用 `vsctrctl` 中的值。
+
+[NOTE]
+====
+_考虑一次从 VU 模式陷入 HS 模式的例外，且 `vsctrctl`.U=1、`sctrctl`.S=1。由于源模式与目标模式都已启用记录，该陷阱是否被记录随后取决于 `vsctrctl` 中的 CTR 配置（例如 xref:transfer-type-filtering[转移类型过滤] 位），而不是 `sctrctl`。_
+====
+
+[[external-traps]]
+===== 外部陷阱
+
+[#norm:exttrap_def]#外部陷阱是从已启用 CTR 记录的特权模式，陷入未启用 CTR 记录的特权模式。默认情况下外部陷阱不被记录，但运行在陷阱目标模式中的特权软件可以选择允许 CTR 把进入该模式的外部陷阱记录下来。`__x__ctrctl`.__x__TE 位允许 M 模式、S 模式与 VS 模式分别选择启用。#
+
+[#norm:exttrap_requirements]#外部陷阱记录不仅取决于目标模式，还取决于任何中间模式，即比源模式特权更高、但比目标模式特权更低的模式。不仅必须设置目标模式的外部陷阱使能位，还必须设置任何中间模式的外部陷阱使能位。# 详见下表。
+
+[NOTE]
+[%unbreakable]
+====
+_要求中间模式也为外部陷阱启用，可以简化软件对 CTR 的管理。考虑如下场景：S 模式软件为 U 模式上下文 A 与 B 配置 CTR，使得对 A 启用外部陷阱（到任何模式），而对 B 不启用。在两个上下文之间切换时，S 模式只需翻转 `sctrctl`.STE，而不必再陷入 M 模式去额外翻转 `mctrctl`.MTE。_
+
+_这种方法并不能提供“记录到更高特权模式、但不记录到所有中间模式”的灵活性。由于预期剖析工具通常希望观察全部外部陷阱或全部不观察，这并不被视为有意义的限制。_
+====
+
+.外部陷阱使能要求
+[%unbreakable]
+[options="header", width="85%", cols="23%,23%,54%"]
+|===
+|源模式 |目标模式 |所需的外部陷阱使能
+.2+|U 模式 | S 模式 | [#norm:exttrap_us]#`sctrctl`.STE#
+|M 模式 | [#norm:exttrap_um]#`mctrctl`.MTE, `sctrctl`.STE#
+|S 模式 | M 模式 | [#norm:exttrap_sm]#`mctrctl`.MTE#
+.3+|VU 模式 | VS 模式 | [#norm:exttrap_vuvs]#`vsctrctl`.STE#
+| HS 模式 | [#norm:exttrap_vuhs]#`sctrctl`.STE, `vsctrctl`.STE#
+| M 模式 | [#norm:exttrap_vum]#`mctrctl`.MTE, `sctrctl`.STE, `vsctrctl`.STE#
+.2+| VS 模式 | HS 模式 | [#norm:exttrap_vshs]#`sctrctl`.STE#
+| M 模式 | [#norm:exttrap_vsm]#`mctrctl`.MTE, `sctrctl`.STE#
+|===
+
+[#norm:exttrap_ctrtarget0]#在外部陷阱的记录中，`ctrtarget`.PC 为 0。#
+
+[NOTE]
+[%unbreakable]
+====
+_不存在记录外部陷阱返回的机制，因为外部陷阱记录已包含全部相关信息，并使陷阱处理程序（例如模拟器）有机会修改该记录。_
+====
+
+[NOTE]
+[%unbreakable]
+====
+_注意，外部陷阱记录并不依赖于 EXCINH/INTRINH。因此，当启用外部陷阱时，外部中断与外部例外都会被记录。_
+
+_STE 允许记录从 U 模式到 S 模式以及从 VS/VU 模式到 HS 模式的陷阱。若虚拟机管理程序希望 U 到 S 与 VS/VU 到 HS 具有不同行为，可以在进入客户机之前翻转 `sctrctl`.STE。_
+====
+
+[#norm:exttrap_implreq]#若实现了外部陷阱记录，则必须实现 `mctrctl`.MTE 与 `sctrctl`.STE；若实现了 H 扩展，则还必须实现 `vsctrctl`.STE。#
+
+[[transfer-type-filtering]]
+==== 转移类型过滤
+
+[#norm:ttf_default]#当所有转移类型过滤位（`__x__ctrctl`[47:32]）未实现或为 0 时，CTR 的默认行为是记录已启用特权模式内的全部控制转移。通过设置转移类型过滤位，软件可以选择不记录某些转移类型，或选择记录非默认操作。所有转移类型过滤位都是可选的。#
+
+[NOTE]
+[%unbreakable]
+====
+_由于默认不记录未采取分支，对应使能位（NTBREN）的极性与其他转移类型过滤相关位（TKBRINH、RETINH 等）相反。非默认操作需要选择启用，而不是选择禁用。_
+====
+
+转移类型过滤位利用了
+https://github.com/riscv-non-isa/riscv-trace-spec/releases/download/v2.0rc2/riscv-trace-spec.pdf[[.underline]#RISC-V Efficient Trace Spec v2.0#]
+（表 4.4 与第 4.1.1 节）中规定的类型定义。为完整起见，下面复述这些定义。
+
+[NOTE]
+====
+_此处 “indirect” 与跟踪规范中使用的 “uninferrable” 可互换。二者都表示跳转目标未编码在操作码中。_
+====
+
+.控制转移类型定义
+[#transfer-type-defs]
+[%unbreakable]
+[width="60%", cols="22%,78%", options="header",]
+|===
+| 编码 | 转移类型名称
+| 0 | [#norm:ttype0]#_CTR 不使用_#
+| 1 | [#norm:ttype1]#例外#
+| 2 | [#norm:ttype2]#中断#
+| 3 | [#norm:ttype3]#陷阱返回#
+| 4 | [#norm:ttype4]#未采取分支#
+| 5 | [#norm:ttype5]#已采取分支#
+| 6 | _保留_
+| 7 | _保留_
+| 8 | [#norm:ttype8]#间接调用#
+| 9 | [#norm:ttype9]#直接调用#
+| 10 | [#norm:ttype10]#间接跳转（无链接）#
+| 11 | [#norm:ttype11]#直接跳转（无链接）#
+| 12 | [#norm:ttype12]#协程切换#
+| 13 | [#norm:ttype13]#函数返回#
+| 14 | [#norm:ttype14]#其他间接跳转（有链接）#
+| 15 | [#norm:ttype15]#其他直接跳转（有链接）#
+|===
+
+[#norm:various_jump_enc]#编码 8 到 15 对应跳转指令的各种编码。这些类型按如下方式区分。#
+
+.控制转移类型定义
+[%unbreakable]
+[cols="37%,63%", options="header",]
+|===
+| 转移类型名称 | 相关操作码
+.3+| 间接调用 | JALR _x1_, _rs_，其中 _rs_ != _x5_
+| JALR _x5_, _rs_，其中 _rs_ != _x1_
+| C.JALR _rs1_，其中 _rs1_ != _x5_
+.4+| 直接调用 | JAL _x1_
+| JAL _x5_
+| C.JAL
+| CM.JALT _index_
+.2+| 间接跳转（无链接） | JALR _x0_, _rs_，其中 _rs_ != (_x1_ 或 _x5_)
+| C.JR _rs1_，其中 _rs1_ != (_x1_ 或 _x5_)
+.3+| 直接跳转（无链接） | JAL _x0_
+| C.J
+| CM.JT _index_
+.3+| 协程切换 | JALR _x1_, _x5_
+| JALR _x5_, _x1_
+| C.JALR _x5_
+.3+| 函数返回 | JALR _rd_, _rs_，其中 _rs_ == (_x1_ 或 _x5_) 且 _rd_ != (_x1_ 或 _x5_)
+| C.JR _rs1_，其中 _rs1_ == (_x1_ 或 _x5_)
+| CM.POPRET(Z)
+| 其他间接跳转（有链接） | JALR _rd_, _rs_，其中 _rs_ != (_x1_ 或 _x5_) 且 _rd_ != (_x0_、_x1_ 或 _x5_)
+| 其他直接跳转（有链接） | JAL _rd_，其中 _rd_ != (_x0_、_x1_ 或 _x5_)
+|===
+
+
+[NOTE]
+[%unbreakable]
+====
+_若实现任何转移类型过滤位会导致软件性能下降，例如因为额外的退休限制，则强烈建议这种性能下降仅在该位置位时出现。或者可以省略对该位的支持。建议在所有转移类型位都清零的默认 CTR 配置下保持软件性能。_
+====
+
+[[cycle-counting]]
+==== 周期计数
+
+[#norm:ctrdata_cc_supported_param]#`ctrdata` 寄存器可选地包含自上一条 CTR 记录以来经过的 CPU 周期数。经过的周期计数值由 CC 字段表示，它有一个 12 位尾数分量（周期计数尾数，CCM）和一个 4 位指数分量（周期计数指数，CCE）。#
+
+[#norm:ccounter_inc]#经过周期计数器（CtrCycleCounter）以与 `mcycle` 计数器相同的速率递增。只统计 CTR 活动期间的周期，其中活动意味着当前特权模式已启用记录且 CTR 未被冻结。CC 字段的编码方式为：若 CtrCycleCounter 值小于 4096，则 CCE 为 0；否则 CCE 保存 CtrCycleCounter 值中最高有效 1 位的下标减 11。CCM 保存 CtrCycleCounter 的 CCE+10:CCE-1 位。#
+
+软件随后可用下列公式计算经过的周期数：
+
+[subs="specialchars,quotes"]
+[%unbreakable]
+----
+if (CCE==0):
+    return CCM
+else:
+    return (2^12^ + CCM) << CCE-1
+endif
+----
+
+[#norm:ccounter_reset]#在写入 `__x__ctrctl` 以及执行 SCTRCLR 时，CtrCycleCounter 会被复位，以确保任何累积的周期计数不会跨越上下文切换而持续存在。#
+
+[#norm:ccounter_impl]#支持周期计数的实现必须实现 CCV 以及全部 CCM 位，但可以在 CCE 中实现 0..4 个指数位。未实现的 CCE 位为只读 0。对于支持转移类型过滤的实现，建议至少实现 3 个指数位。这样在只记录调用与返回时，可以捕获大多数函数的完整时延。#
+
+支持每种 CCE 宽度所需的 CtrCycleCounter 大小如下表所示。
+
+.周期计数器大小选项
+[%unbreakable]
+[width="70%", cols="20%,38%,42%", options="header",]
+|===
+| CCE 位数 | CtrCycleCounter 位数 | 最大经过周期值
+| 0 | 12 | [#norm:ccsize0]#4095#
+| 1 | 13 | [#norm:ccsize1]#8191#
+| 2 | 15 | [#norm:ccsize2]#32764#
+| 3 | 19 | [#norm:ccsize3]#524224#
+| 4 | 27 | [#norm:ccsize4]#134201344#
+|===
+
+[NOTE]
+[%unbreakable]
+====
+_当 CCE>1 时，所报告周期计数的粒度会降低。例如，当 CCE=3 时，周期计数器的最低 2 位不被报告，因此所报告值每 4 个周期才递增一次。结果是，在大多数情况下（未报告位非零时），所报告值会低估经过的周期数。平均而言，低估量为 (2^CCE-1^-1)/2。当 CCE>1 时，软件可以给每个计算出的周期计数值加上 (2^CCE-1^-1)/2，把平均低估量降为 0。_
+
+_尽管这种压缩表示会对较大的周期计数值带来一定不精确，但它能显著节省面积，把每个条目的存储从 27 位降到 16 位。_
+====
+
+[#norm:ccounter_sat]#当 CCM 与 CCE 中所有已实现位都为 1 时，CC 值饱和。#
+
+[#norm:ccounter_ccv]#仅当周期计数有效（CCV）位置位时，CC 值才有效。若 CCV=0，CC 值可能并不保存自上一次已记录转移以来经过的活动周期的正确计数。在写入 `__x__ctrctl` 或执行 SCTRCLR 之后，由于 CtrCycleCounter 被复位，下一条记录将具有 CCV=0。在任何其他实现特定、活动周期可能未被计入 CtrCycleCounter 的场景之后，也应额外清除 CCV。#
+
+[[ras-emulation-mode]]
+==== RAS（返回地址栈）模拟模式
+
+[#norm:ctrctl_rasemu_op]#当实现了可选的 `__x__ctrctl`.RASEMU 位并且将其置为 1 时，转移记录行为被改变，以模拟返回地址栈（RAS）的行为。#
+
+* 间接调用与直接调用按通常方式记录
+* 函数返回通过递减 WRPTR、然后将 WRPTR 条目无效化（把 ctrsource.V 设为 0）来弹出最近一次调用。因此，逻辑条目 0 被无效化并移到逻辑条目 depth-1，而逻辑条目 1..depth-1 移到 0..depth-2。
+* 协程切换同时影响一次返回与一次调用。逻辑条目 0 被覆盖，WRPTR 不被修改。
+* 其他转移类型被禁止
+* 转移类型过滤位（`__x__ctrctl`[47:32]）与外部陷阱使能位（`__x__ctrctl`.__x__TE）被忽略
+
+[NOTE]
+[%unbreakable]
+====
+_剖析工具常常随每个样本一起收集调用栈。然而，栈回溯是一个复杂且往往缓慢的过程，可能需要重新编译（例如 -fno-omit-frame-pointer）才能可靠工作。借助 RAS 模拟，工具可以要求 CTR 硬件即便对未修改的代码也保存调用栈。_
+
+_CTR 的 RAS 模拟存在局限。当调用栈深度大于 CTR 深度、CTR 记录是在调用栈中低于 main() 的位置才启用，或自 main() 以来 CTR 缓冲区曾被清除时，CTR 缓冲区只会包含部分栈。_
+
+_当调用与返回不对称时，CTR 栈可能被破坏，例如栈展开（如 setjmp/longjmp、C++ 例外），此时过期的调用条目可能留在 CTR 栈上；或者用户栈切换，此时来自多个栈的调用可能交织在一起。_
+====
+
+[NOTE]
+[%unbreakable]
+====
+_如 xref:cycle-counting[周期计数] 所述，当 CCV=1 时，CC 字段给出自上一条 CTR 条目被记录以来经过的周期数。当 RASEMU=1 时，这会带来实现挑战：对每一次已记录调用，自上一次仍保留的调用条目被记录以来，可能已经发生过若干次已记录调用（以及把它们“弹出”的返回）（见 xref:ras-emulation-mode[RAS（返回地址栈）模拟模式]）。这意味着，弹出某个调用条目的返回不仅不复位周期计数器，反而会把被弹出条目的 CC 字段加到计数器上。为简单起见，实现可以选择在 RASEMU=1 时对所有调用，或对其父调用已被弹出的那些调用，记录 CCV=0。_
+====
+
+[[freeze]]
+==== 冻结
+
+当 `sctrstatus`.FROZEN=1 时，转移记录被禁止。该位可由硬件按下文所述设置，也可由软件设置。
+
+[#norm:sctrstatus-frozen_set]#当 `sctrctl`.LCOFIFRZ=1，并且本地计数器溢出中断
+（LCOFI）因 HPM 计数器溢出而陷入 M 模式或 S 模式时，硬件会设置 `sctrstatus`.FROZEN。这会禁止 CTR 记录，直到软件清除 FROZEN。LCOFI 陷阱本身不被记录。#
+[NOTE]
+[%unbreakable]
+====
+_在 LCOFI 上冻结，确保通向被采样指令（`__x__epc`）的执行路径得以保留，并且本地计数器溢出中断（LCOFI）及其相关中断服务例程（ISR）不会挤掉任何已记录的转移历史状态。若希望继续记录控制转移，则由 ISR 负责在 __x__RET 之前清除 FROZEN。_
+
+_LCOFI 仅指由本地计数器溢出直接引起的体系结构陷阱。若在没有陷阱的情况下识别到本地计数器溢出中断，则不会自动设置 FROZEN。例如，若在中断被屏蔽时 LCOFI 处于挂起，而软件识别到该 LCOFI（或许通过读取 `stopi` 或 `sip`）并在陷阱被引发之前清除了 `sip`.LCOFIP，则不会发生冻结。结果是，在处理该 LCOFI 期间，部分或全部 CTR 历史可能被覆盖。这类情况预期极为罕见；对大多数用途（例如应用剖析），特权模式过滤已足以确保在更高特权模式处理中断期间禁止 CTR 更新。_
+====
+[#norm:freeze_bp]#类似地，当 `sctrctl`.BPFRZ=1 且断点例外陷入 M 模式或 S 模式时，硬件会设置 FROZEN。该断点例外本身不被记录。#
+
+[NOTE]
+[%unbreakable]
+====
+_断点例外指原因值为 Breakpoint（3）的同步例外，无论其来源（ebreak、c.ebreak、Sdtrig）；它不包括进入调试模式，即便在某些核上这被实现为例外。_
+====
+
+[#norm:freeze_vs]#若实现了 H 扩展，则陷入 VS 模式的 LCOFI 与断点例外的冻结行为，分别由 `vsctrctl` 中的 LCOFIFRZ 与 BPFRZ 值决定。这包括由虚拟机管理程序挂起的虚拟 LCOFI。#
+
+[NOTE]
+[%unbreakable]
+====
+_当客户机使用 SBI 监管软件事件（SSE）扩展时，LCOFI 会陷入 HS 模式，随后由 HS 模式调用已登记的 VS 模式 LCOFI 处理例程。若 `vsctrctl`.LCOFIFRZ=1，HS 模式处理程序需要在调用已登记处理例程之前，通过设置 `sctrstatus`.FROZEN=1 来模拟冻结。_
+====
+
+[[custom-extensions]]
+=== 自定义扩展
+
+[#norm:custom_bits]#任何自定义 CTR 扩展都必须与 `__x__ctrctl` 中指定自定义位里的某个非零值相关联。当自定义位持有启用某个自定义扩展的非零值时，该扩展可以改变标准 CTR 行为，并可以在 `sctrstatus` 或 CTR xref:entry-registers[条目寄存器] 中定义新的自定义状态字段。当自定义位为零时，所有自定义状态字段，以及其行为被该自定义扩展改变的标准状态字段，都必须恢复为标准行为。这包括对任何已实现标准扩展都未定义的位保持只读 0 行为。#

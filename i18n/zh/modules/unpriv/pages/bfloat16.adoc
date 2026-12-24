@@ -49,6 +49,13 @@
 ==== BF16操作码格式
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 'frac'},
+{bits: 8, name: 'expo'},
+{bits: 1, name: 'S'},
+]}
+....
 
 IEEE合规性：虽然BF16（也称为BFloat16）不是IEEE-754_standard_格式，但它是IEEE-754定义的有效浮点格式。有三个参数指定格式：基数（b）、有效位数（p）和最大指数（emax）。
 
@@ -238,6 +245,17 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 将FP32值转换为BF16值
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: '1010011', attr: ['OP-FP']},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 'rm'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: '01000', attr: ['bf16.s']},
+{bits: 2, name: '10', attr: ['h']},
+{bits: 5, name: '01000', attr: 'fcvt'},
+]}
+....
 ====
 
 虽然此指令的助记符与其他RISC-V浮点转换指令的助记符一致，但在位24:20中使用了新的编码。
@@ -262,6 +280,17 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 将BF16值转换为FP32值
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: '1010011', attr: ['OP-FP']},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 'rm'},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: '00110', attr: ['bf16']},
+{bits: 2, name: '00', attr: ['s']},
+{bits: 5, name: '01000', attr: 'fcvt'},
+]}
+....
 ====
 
 虽然此指令的助记符与其他RISC-V浮点转换指令的助记符一致，但在第24:20位中使用了新的编码来指示源是BF16。
@@ -290,6 +319,17 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 矢量转换FP32到BF16
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: '1010111', attr:['OP-V']},
+{bits: 5, name: 'vd'},
+{bits: 3, name: '001', attr:['OPFVV']},
+{bits: 5, name: '11101', attr:['vfncvtbf16']},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010', attr:['VFUNARY0']},
+]}
+....
 
 预留编码
 
@@ -314,6 +354,17 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 矢量转换BF16到FP32
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: '1010111', attr:['OP-V']},
+{bits: 5, name: 'vd'},
+{bits: 3, name: '001', attr:['OPFVV']},
+{bits: 5, name: '01101', attr:['vfwcvtbf16']},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '010010', attr:['VFUNARY0']},
+]}
+....
 
 预留编码
 
@@ -341,11 +392,36 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 
 ==== vfwmaccbf16
 
+[wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: '1010111', attr:['OP-V']},
+{bits: 5, name: 'vd'},
+{bits: 3, name: '101', attr:['OPFVF']},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '111011', attr:['vfwmaccbf16']},
+]}
+....
+
+
 简介
 
 矢量BF16加宽乘法累加
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: '1010111', attr:['OP-V']},
+{bits: 5, name: 'vd'},
+{bits: 3, name: '001', attr:['OPFVV']},
+{bits: 5, name: 'vs1'},
+{bits: 5, name: 'vs2'},
+{bits: 1, name: 'vm'},
+{bits: 6, name: '111011', attr:['vfwmaccbf16']},
+]}
+....
 
 *“SEW”是除16以外的任何值
 

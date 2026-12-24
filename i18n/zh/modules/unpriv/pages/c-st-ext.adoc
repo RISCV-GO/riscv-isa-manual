@@ -132,7 +132,11 @@ RVC 提供了两种加载和存储变体。一种使用 ABI 堆栈指针 `x2` �
 
 ==== 基于堆栈指针的加载和存储
 
+include::images/wavedrom/c-sp-load-store.edn[]
+
 这些指令使用 CI 格式。
+
+include::images/wavedrom/c-sp-load-store-css.edn[]
 
 C.LWSP 从内存加载一个 32 位值到寄存器 _rd_。它通过将乘 4 之后的零扩展偏移量与堆栈指针 `x2` 相加来计算有效地址。它扩展为 `lw rd, offset(x2)`。当 _rd_&#x2260;x0 时，C.LWSP 才有效，_rd_=x0 的代码点保留。
 
@@ -162,6 +166,8 @@ C.FSDSP 是 RV32DC/RV64DC 专用指令，将浮点寄存器 _rs2_ 中的双精�
 在函数入口/出口处，寄存器保存/恢复代码占静态代码大小的很大一部分。RVC 中基于堆栈指针的压缩加载和存储操作在减少保存/恢复静态代码大小方面非常有效，能够减少代码大小到原来的二分之一，同时通过减少动态指令带宽来提高性能。
 ====
 
+include::images/wavedrom/reg-based-ldnstr.edn[]
+
 其他 ISA 中常用的一种机制是并行加载指令和并行存储指令，以进一步减少保存/恢复代码大小。我们考虑过将这些指令用于 RISC-V，但注意到以下缺点：
 
 * 这些指令使处理器实现复杂化。
@@ -172,6 +178,8 @@ C.FSDSP 是 RV32DC/RV64DC 专用指令，将浮点寄存器 _rs2_ 中的双精�
 * 顺序寄存器分配的需求可能与 CIW、CL、CS、CA 和 CB 格式中选择的特征寄存器冲突。
 
 此外，通过用子程序调用常见的序言和尾声代码替换序言和尾声代码，可以在软件中实现大部分收益，这种技术在 cite:[waterman-phd] 的第 5.6 节中描述。
+
+include::images/wavedrom/c-cs-format-ls.edn[]
 
 ====
 虽然架构师完全有理由得出不同的结论，但我们决定省略并行加载指令和并行存储指令，而是使用调用保存/恢复微代码例程的软件方法，以实现最大化的代码尺寸缩减。
@@ -187,6 +195,8 @@ C.LQ 是 RV128C 专用指令，从内存加载一个 128 位值到寄存器 `_rd
 
 C.FLW 是 RV32FC 专用指令，从内存加载一个单精度浮点值到浮点寄存器 `_rd′_`。它通过将乘 4 之后的零扩展偏移量与寄存器 `_rs1′_` 中的基地址相加来计算有效地址。它扩展为 `flw rd′, offset(rs1′)`。
 
+include::images/wavedrom/c-cj-format-ls.edn[]
+
 C.FLD 是 RV32DC/RV64DC 专用指令，从内存加载一个双精度浮点值到浮点寄存器 `_rd′_`。它通过将乘 8 之后的零扩展偏移量与寄存器 `_rs1′_` 中的基地址相加来计算有效地址。它扩展为 `fld rd′, offset(rs1′)`。
 
 这些指令使用 CS 格式。
@@ -194,6 +204,8 @@ C.FLD 是 RV32DC/RV64DC 专用指令，从内存加载一个双精度浮点值�
 C.SW 将寄存器 `_rs2′_` 中的 32 位值存储到内存中。它通过将乘 4 之后的零扩展偏移量与寄存器 `_rs1′_` 中的基地址相加来计算有效地址。它扩展为 `sw rs2′, offset(rs1′)`。
 
 C.SD 是 RV64C/RV128C 专用指令，将寄存器 `_rs2′_` 中的 64 位值存储到内存中。它通过将乘 8 之后的零扩展偏移量与寄存器 `_rs1′_` 中的基地址相加来计算有效地址。它扩展为 `sd rs2′, offset(rs1′)`。
+
+include::images/wavedrom/c-cr-format-ls.edn[]
 
 C.SQ 是 RV128C 专用指令，将寄存器 `_rs2′_` 中的 128 位值存储到内存中。它通过将乘 16 之后的零扩展偏移量与寄存器 `_rs1′_` 中的基地址相加来计算有效地址。它扩展为 `sq rs2′, offset(rs1′)`。
 
@@ -204,6 +216,8 @@ C.FSD 是 RV32DC/RV64DC 专用指令，将浮点寄存器 `_rs2′_` 中的双�
 === 控制转移指令
 
 RVC 提供无条件跳转指令和条件分支指令。与基本 RVI 指令一样，所有 RVC 控制转移指令的偏移量都是 2 字节的倍数。
+
+include::images/wavedrom/c-cb-format-ls.edn[]
 
 这些指令使用 CJ 格式。
 
@@ -217,6 +231,8 @@ C.JR（跳转寄存器）执行无条件控制转移到寄存器 _rs1_ 中的地
 
 C.JALR（跳转并链接寄存器）执行与 C.JR 相同的操作，但另外将跳转后指令的地址（`pc`+2）写入链接寄存器 `x1`。C.JALR 扩展为 `jalr x1, 0(rs1)`。当 latexmath:[$\textit{rs1}{\neq}\texttt{x0}$] 时，C.JALR 才有效；代码点 latexmath:[$\textit{rs1}{=}\texttt{x0}$] 对应于 C.EBREAK 指令。
 
+include::images/wavedrom/c-integer-const-gen.edn[]
+
 [NOTE]
 ====
 
@@ -226,6 +242,8 @@ C.JALR（跳转并链接寄存器）执行与 C.JR 相同的操作，但另外�
 这些指令使用 CB 格式。
 
 C.BEQZ 执行条件控制转移。偏移量是符号扩展的，并添加到 `pc` 以形成分支目标地址。因此，C.BEQZ 可以定位 &#177;256 B 范围。如果寄存器 _rs1′_ 中的值为零，则 C.BEQZ 进行分支。它扩展为 `beq rs1′, x0, offset`。
+
+include::images/wavedrom/c-int-reg-immed.edn[]
 
 C.BNEZ 的定义类似，但如果 _rs1′_ 包含非零值，则进行分支。它扩展为 `bne rs1′, x0, offset`。
 
@@ -243,9 +261,13 @@ C.LUI 将非零 6 位立即数字段加载到目标寄存器的第 17-12 位，�
 
 ==== 整数寄存器-立即数操作
 
+include::images/wavedrom/c-ciw.edn[]
+
 这些整数寄存器-立即数操作在 CI 格式中编码，并对整数寄存器和 6 位立即数执行操作。
 
 C.ADDI 将非零符号扩展的 6 位立即数添加到寄存器 _rd_ 中的值，然后将结果写入 _rd_。C.ADDI 扩展为 `addi rd, rd, imm`。当 `_rd_≠x0` 且 `_imm_≠0` 时，C.ADDI 才有效。_rd_=x0 的代码点编码为 C.NOP 指令；_imm_=0 的剩余代码点编码为 HINTs。
+
+include::images/wavedrom/c-ci.edn[]
 
 C.ADDIW 是 RV64C/RV128C 专用指令，执行相同的计算，但生成 32 位结果，然后将结果符号扩展到 64 位。C.ADDIW 扩展为 `addiw rd, rd, imm`。对于 C.ADDIW，立即数可以为零，此时对应于 `sext.w rd`。C.ADDIW 仅在 `_rd_≠x0` 时有效；_rd_=x0 的代码点保留。
 
@@ -253,6 +275,8 @@ C.ADDI16SP 与 C.LUI 共享操作码，但目标字段为 `x2`。C.ADDI16SP 将�
 
 [NOTE]
 ====
+
+include::images/wavedrom/c-srli-srai.edn[]
 
 在标准 RISC-V 调用约定中，堆栈指针 `sp` 始终是 16 字节对齐的。
 
@@ -265,9 +289,13 @@ C.SLLI 是 CI 格式指令，对寄存器 _rd_ 中的值执行逻辑左移，然
 
 C.SRLI 是 CB 格式指令，对寄存器 _rd′_ 中的值执行逻辑右移，然后将结果写入 _rd′_。移位量编码在 _shamt_ 字段中。对于 RV128C，移位量为零用于编码 64 的移位。此外，移位量对于 RV128C 是符号扩展的，因此合法的移位量为 1-31、64 和 96-127。C.SRLI 扩展为 `srli rd′, rd′, shamt`，除了 RV128C 中 `shamt=0`，扩展为 `srli rd′, rd′, 64`。
 
+include::images/wavedrom/c-andi.edn[]
+
 对于 RV32C，_shamt[5]_ 必须为零；_shamt[5]_ =1 的代码点指定用于自定义扩展。对于 RV32C 和 RV64C，移位量必须为非零；_shamt_=0 的代码点为 HINTs。
 
 C.SRAI 的定义类似于 C.SRLI，但执行算术右移。C.SRAI 扩展为 `srai rd′, rd′, shamt`。
+
+include::images/wavedrom/c-int-reg-to-reg-cr-format.edn[]
 
 [NOTE]
 ====
@@ -280,6 +308,8 @@ C.ANDI 是 CB 格式指令，计算寄存器 _rd′_ 中的值与符号扩展的
 ==== 整数寄存器-寄存器操作
 
 这些指令使用 CR 格式。
+
+include::images/wavedrom/c-int-reg-to-reg-ca-format.edn[]
 
 C.MV 将寄存器 _rs2_ 中的值复制到寄存器 _rd_ 中。C.MV 扩展为 `add rd, x0, rs2`。当 `rs2≠x0` 时，C.MV 才有效；`rs2=x0` 的代码点对应于 C.JR 指令。`rs2≠x0` 且 `rd=x0` 的代码点为 HINTs。
 
@@ -303,6 +333,8 @@ C.ADD 将寄存器 _rd_ 和 _rs2_ 中的值相加，并将结果写入寄存器 
 
 `C.ADDW` 是 RV64C/RV128C 专用指令，将寄存器 _rd′_ 和 _rs2′_ 中的值相加，然后将和的低 32 位符号扩展后写入寄存器 _rd′_。`C.ADDW` 扩展为 *`_addw rd′, rd′, rs2′_`*。
 
+include::images/wavedrom/c-def-illegal-inst.edn[]
+
 `C.SUBW` 是 RV64C/RV128C 专用指令，将寄存器 _rs2′_ 中的值从寄存器 _rd′_ 中的值中减去，然后将差的低 32 位符号扩展后写入寄存器 _rd′_。`C.SUBW` 扩展为 *`_subw rd′, rd′, rs2′_`*。
 
 [NOTE]
@@ -311,9 +343,13 @@ C.ADD 将寄存器 _rd_ 和 _rs2_ 中的值相加，并将结果写入寄存器 
 这组六条指令单独提供的节省不大，但占用的编码空间不多，且实现简单，作为一个整体在静态和动态压缩方面提供了有价值的改进。
 定义的非法指令
 
+include::images/wavedrom/c-nop-instr.edn[]
+
 所有位都为零的 16 位指令永久保留为非法指令。
 
 [NOTE]
+
+include::images/wavedrom/c-breakpoint-instr.edn[]
 
 ====
 我们保留所有全零指令作为非法指令，以帮助捕获尝试执行全零或不存在的内存空间部分的操作。全零值不应在任何非标准扩展中重新定义。同样，我们保留所有位都设置为 1 的指令（对应于 RISC-V 可变长度编码方案中的非常长的指令）作为非法指令，以捕获在不存在的内存区域中看到的另一种常见值。
@@ -366,6 +402,13 @@ RVC HINTs 不一定扩展为其 RVI HINT 对应物。例如，`C.ADD` _x0_, _a0_
 [cols="<,<,>,<",options="header",]
 
 === RVC 指令集列表
+
+include::images/bytefield/rvc-instr-quad0.edn[]
+
+include::images/bytefield/rvc-instr-quad1.edn[]
+
+include::images/bytefield/rvc-instr-quad2.edn[]
+
 
 <<rvcopcodemap>> 显示了 RVC 的主操作码映射。表的每一行对应于编码空间的一个象限。最后一个象限具有两个最低有效位设置，对应于宽于 16 位的指令，包括基本 ISA 中的指令。某些指令仅对某些操作数有效；当无效时，它们标记为 _RES_，表示该操作码保留用于未来的标准扩展；_Custom_ 表示该操作码指定用于自定义扩展；或 _HINT_ 表示该操作码保留用于微架构提示（见 <<rvc-hints, 第 18.7 节>>）。
 

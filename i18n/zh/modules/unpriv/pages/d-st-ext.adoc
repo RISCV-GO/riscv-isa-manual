@@ -42,11 +42,16 @@ FLEN 可以是 32、64 或 128，具体取决于支持的 F、D 和 Q 扩展。�
 
 [[fld_fsd]]
 
+
+include::images/wavedrom/double-ls.edn[]
+
 === 双精度加载和存储指令
 
 [[fld_fsd]]
 
 FLD 指令将双精度浮点值从内存加载到浮点寄存器 _rd_ 中。FSD 指令将浮点寄存器中的双精度值存储到内存。
+
+include::images/wavedrom/double-fl-compute.edn[]
 
 [NOTE]
 
@@ -56,19 +61,27 @@ FLD 指令将双精度浮点值从内存加载到浮点寄存器 _rd_ 中。FSD 
 
 只有当有效地址自然对齐且 XLEN&#8805;64 时，FLD 和 FSD 才能保证原子性执行。
 
+include::images/wavedrom/double-fl-convert-mv.edn[]
+
 FLD 和 FSD 不会修改被传输的位；特别地，非正规 NaN 的有效载荷会被保留。
 
 === 双精度浮点计算指令
 
 双精度浮点数计算指令的定义与其单精度对应指令类似，但它们操作的是双精度操作数，并生成双精度结果。
 
+include::images/wavedrom/fcvt-sd-ds.edn[]
+
 === 双精度浮点转换与移动指令
 
 浮点数到整数和整数到浮点数的转换指令被编码在 OP-FP 主操作码空间中。FCVT.W.D 或 FCVT.L.D 分别将浮点寄存器 _rs1_ 中的双精度浮点数转换为有符号 32 位或 64 位整数，并存储在整数寄存器 _rd_ 中。FCVT.D.W 或 FCVT.D.L 分别将整数寄存器 rs1 中的 32 位或 64 位有符号整数转换为双精度浮点数，并存储在浮点寄存器 _rd_ 中。FCVT.WU.D、FCVT.LU.D、FCVT.D.WU 和 FCVT.D.LU 变体用于在无符号整数值之间进行转换。对于 RV64，FCVT.W[U].D 对 32 位结果进行符号扩展。FCVT.L[U].D 和 FCVT.D.L[U] 是 RV64 专用指令。FCVT._int_.D 的有效输入范围和无效输入的行为与 FCVT._int_.S 相同。
 
+include::images/wavedrom/fsjgnjnx-d.edn[]
+
 所有浮点数到整数和整数到浮点数的转换指令都根据 _rm_ 字段进行舍入。请注意，FCVT.D.W[U] 总是产生精确结果，不受舍入模式的影响。
 
 双精度到单精度和单精度到双精度的转换指令，FCVT.S.D 和 FCVT.D.S，编码在 OP-FP 主操作码空间中，源操作数和目标操作数都是浮点寄存器。_rs2_ 字段编码源操作数的数据类型，_fmt_ 字段编码目标操作数的数据类型。FCVT.S.D 根据 RM 字段进行舍入；FCVT.D.S 则从不进行舍入。
+
+include::images/wavedrom/d-xwwx.edn[]
 
 浮点数到浮点数的符号注入指令，FSGNJ.D、FSGNJN.D 和 FSGNJX.D，定义方式类似于单精度符号注入指令。
 //FSGNJ.D、FSGNJN.D 和 FSGNJX.D
@@ -87,8 +100,12 @@ FMV.X.D 和 FMV.D.X 不会修改被传输的位；特别地，非标准 NaN 的�
 
 === 双精度浮点比较指令
 
+include::images/wavedrom/double-fl-compare.edn[]
+
 双精度浮点数比较指令的定义与其单精度对应指令类似，但它们操作的是双精度操作数。
 
 === 双精度浮点分类指令
 
 双精度浮点数分类指令 FCLASS.D 的定义与其单精度对应指令类似，但它操作的是双精度操作数。
+
+include::images/wavedrom/double-fl-class.edn[]

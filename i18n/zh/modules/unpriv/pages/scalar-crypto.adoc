@@ -248,6 +248,17 @@ RV32 的 AES 最终轮解密指令。
 编码::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x15},
+{bits: 2, name: 'bs'},
+]}
+....
 
 描述::
 
@@ -272,6 +283,17 @@ RV32 的 AES 中间轮解密指令。
 编码::
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x17},
+{bits: 2, name: 'bs'},
+]}
+....
 
 描述::
 
@@ -294,6 +316,17 @@ RV32 的 AES 中间轮解密指令。
 RV32 的 AES 最终轮加密指令。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x11},
+{bits: 2, name: 'bs'},
+]}
+....
 
 此指令根据 `bs` 从 `rs2` 中获取单个字节。对此应用正向 AES SBox 操作，然后与 `rs1` 进行异或。此指令必须始终实现，使其执行延迟不依赖于操作的数据。
 此指令根据 `bs` 的值，从源寄存器 `rs2` 中选取一个字节。然后，对这个字节应用正向 AES S 盒（SBox）操作，之后将结果与 `rs1` 进行异或运算。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
@@ -309,6 +342,17 @@ RV32 的 AES 最终轮加密指令。
 用于 RV32 的 AES 中间轮加密指令。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x13},
+{bits: 2, name: 'bs'},
+]}
+....
 
 此指令根据 `bs` 的值，从源寄存器 `rs2` 中选取一个字节。然后，对这个字节应用正向 AES S 盒（Sbox）操作和部分正向列混淆，之后将结果与 `rs1` 进行异或运算。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
@@ -323,6 +367,17 @@ RV32 的 AES 最终轮加密指令。
 用于 RV64 的 AES 最后一轮解密指令。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x1d},
+{bits: 2, name: 0x0},
+]}
+....
 
 使用两个 64 位源寄存器来表示完整的 AES 状态，并产生下一轮运算输出的一半，同时应用逆行移位（Inverse ShiftRows）和字节代换（SubBytes）步骤。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
@@ -349,6 +404,17 @@ RV32 的 AES 最终轮加密指令。
 用于 RV64 的 AES 中间轮解密指令。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x1f},
+{bits: 2, name: 0x0},
+]}
+....
 
 使用两个 64 位源寄存器来表示完整的 AES 状态，并产生下一轮运算输出的一半，同时应用逆行移位（Inverse ShiftRows）、字节代换（SubBytes）和列混淆（MixColumns）步骤。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
@@ -371,6 +437,17 @@ RV32 的 AES 最终轮加密指令。
 用于 RV64 的 AES 最后一轮加密指令。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x19},
+{bits: 2, name: 0x0},
+]}
+....
 
 使用两个 64 位源寄存器来表示完整的 AES 状态，并产生下一轮运算输出的 一半，同时应用行移位（ShiftRows）和字节代换（SubBytes）步骤。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
@@ -397,6 +474,17 @@ RV32 的 AES 最终轮加密指令。
 用于 RV64 的 AES 中间轮加密指令。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x1b},
+{bits: 2, name: 0x0},
+]}
+....
 
 使用两个 64 位源寄存器来表示完整的 AES 状态，并产生下一轮运算输出的一半，同时应用行移位（ShiftRows）、字节代换（SubBytes）和列混淆（MixColumns）步骤。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
@@ -423,6 +511,17 @@ RV32 的 AES 最终轮加密指令。
 该指令加速了 AES 块密码算法中的逆 MixColumns 步骤，并用于辅助创建解密密钥调度。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x0},
+{bits: 5, name: 0x18},
+{bits: 2, name: 0x0},
+]}
+....
 
 该指令将逆 MixColumns 转换应用于状态数组的两列，并将其打包成一个 64 位寄存器。它用于根据等效的逆密码构造 cite:[nist:fips:197]（第 23 页，第 5.3.5 节）来创建逆密码的密钥调度。该指令必须始终实现，确保其执行延迟不依赖于操作的数据。
 
@@ -437,6 +536,18 @@ RV32 的 AES 最终轮加密指令。
 此指令实现 AES 块密码密钥调度中涉及 S 盒（SBox）操作的部分。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 4, name: 'rnum'},
+{bits: 1, name: 0x1},
+{bits: 5, name: 0x18},
+{bits: 2, name: 0},
+]}
+....
 
 此指令实现 AES 块密码密钥调度的旋转、SubBytes 和轮常数加法步骤。此指令必须始终实现，使其执行延迟不依赖于操作的数据。注意，`rnum` 必须在 `0x0..0xA` 范围内。值 `0xB..0xF` 保留。
 
@@ -451,6 +562,17 @@ RV32 的 AES 最终轮加密指令。
 该指令实现了 AES 块密码算法中密钥调度操作的一部分。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x1f},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令实现 AES 块密码密钥调度中密钥字的附加异或操作。此指令必须始终实现，使其执行延迟不依赖于操作的数据。
 
@@ -465,6 +587,16 @@ RV32 的 AES 最终轮加密指令。
 与取反操作数的与运算
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x7, attr: ['ANDN']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x20, attr: ['ANDN'] },
+]}
+....
 
 此指令对 _rs1_ 和 _rs2_ 的按位反进行按位与操作。
 
@@ -479,6 +611,15 @@ RV32 的 AES 最终轮加密指令。
 反转源寄存器中每个字节的位顺序。
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x687 }
+]}
+....
 
 此指令反转寄存器中每个字节的位顺序。
 
@@ -493,6 +634,16 @@ RV32 的 AES 最终轮加密指令。
 无进位乘法（低位部分）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['CLMUL'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x5, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 clmul 生成 2·XLEN 无进位乘积的低位部分。
 
@@ -507,6 +658,16 @@ clmul 生成 2·XLEN 无进位乘积的低位部分。
 无进位乘法（高位部分）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x3, attr: ['CLMULH'] },
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x5, attr: ['MINMAX/CLMUL'] },
+]}
+....
 
 clmulh 生成 2·XLEN 无进位乘积的高位部分。
 
@@ -521,6 +682,16 @@ clmulh 生成 2·XLEN 无进位乘积的高位部分。
 或反操作数的或
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x6, attr: ['ORN']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x20, attr: ['ORN'] },
+]}
+....
 
 此指令对 _rs1_ 和 _rs2_ 的按位反进行按位或操作。
 
@@ -535,6 +706,16 @@ clmulh 生成 2·XLEN 无进位乘积的高位部分。
 将 _rs1_ 和 _rs2_ 的低半部分打包到 _rd_ 中。
 
 [wavedrom, , svg]
+....
+{reg:[
+    {bits:  7, name: 0x33, attr: ['OP'] },
+    {bits: 5, name: 'rd'},
+    {bits: 3, name: 0x4, attr:['PACK']},
+    {bits: 5, name: 'rs1'},
+    {bits: 5, name: 'rs2'},
+    {bits: 7, name: 0x4, attr:['PACK']},
+]}
+....
 
 pack 指令将 _rs1_ 和 _rs2_ 的 XLEN/2 位低半部分打包到 _rd_ 中，_rs1_ 在低半部分，_rs2_ 在高半部分。
 
@@ -549,6 +730,16 @@ pack 指令将 _rs1_ 和 _rs2_ 的 XLEN/2 位低半部分打包到 _rd_ 中，_r
 将 _rs1_ 和 _rs2_ 的低字节打包到 _rd_ 中。
 
 [wavedrom, , svg]
+....
+{reg:[
+    {bits:  7, name: 0x33, attr: ['OP'] },
+    {bits: 5, name: 'rd'},
+    {bits: 3, name: 0x7, attr: ['PACKH']},
+    {bits: 5, name: 'rs1'},
+    {bits: 5, name: 'rs2'},
+    {bits: 7, name: 0x4, attr: ['PACKH']},
+]}
+....
 
 packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个最低有效位中，零扩展 _rd_ 的其余部分。
 
@@ -563,6 +754,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 在 RV64 上将 _rs1_ 和 _rs2_ 的低 16 位打包到 _rd_ 中。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 2, name: 0x3},
+{bits: 5, name: 0xe},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x4},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 7, name: 0x4},
+]}
+....
 
 此指令将 _rs1_ 和 _rs2_ 的低 16 位打包到 _rd_ 的 32 个最低有效位中，将 32 位结果符号扩展到 _rd_ 的其余部分。此指令仅存在于基于 RV64 的系统上。
 
@@ -574,9 +776,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 
 ==== rev8
 
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x6b8 }
+]}
+....
+
+
 字节反转寄存器
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5 },
+    { bits:  5, name: 'rs' },
+    { bits: 12, name: 0x698 }
+]}
+....
 
 此指令反转 _rs_ 中字节的顺序。
 
@@ -601,6 +824,16 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 左旋转（寄存器）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['ROL']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['ROL'] },
+]}
+....
 
 该指令将 _rs1_ 按 _rs2_ 中最低有效的 log2(XLEN) 位的值执行左旋转操作。
 
@@ -615,6 +848,16 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 左旋转字（寄存器）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x1, attr: ['ROLW']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['ROLW'] },
+]}
+....
 
 此指令对 _rs1_ 的最低有效字进行左旋转，旋转量由 _rs2_ 的最低 5 位决定。结果字值通过将第 31 位复制到所有更高位来进行符号扩展。
 
@@ -629,6 +872,16 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 右旋转（寄存器）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['ROR']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['ROR'] },
+]}
+....
 
 该指令将 _rs1_ 按 _rs2_ 中最低有效的 log2(XLEN) 位的值执行右旋转操作。
 
@@ -640,9 +893,32 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 
 ==== rori
 
+[wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORI']},
+    { bits:  5, name: 'rs1' },
+    { bits:  6, name: 'shamt' },
+    { bits:  6, name: 0x18, attr: ['RORI'] },
+]}
+....
+
+
 右旋转（立即数）
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x13, attr: ['OP-IMM'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORI']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x30, attr: ['RORI'] },
+]}
+....
 
 该指令将 _rs1_ 按 _shamt_ 中最低有效的 log2(XLEN) 位的值执行右旋转操作。对于 RV32，shamt[5] = 1 对应的编码是保留的。
 
@@ -657,6 +933,16 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 按立即数右旋转字
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x1b, attr: ['OP-IMM-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORIW']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'shamt' },
+    { bits:  7, name: 0x30, attr: ['RORIW'] },
+]}
+....
 
 该指令对 _rs1_ 中最低有效字按 _shamt_ 中最低有效的 log2(XLEN) 位的值执行右旋转操作。结果字的值通过将第 31 位复制到所有更高位来进行符号扩展。
 
@@ -671,6 +957,16 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 字（寄存器）右旋转
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x3b, attr: ['OP-32'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x5, attr: ['RORW']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x30, attr: ['RORW'] },
+]}
+....
 
 该指令对 _rs1_ 中最低有效字按 _rs2_ 中最低有效的 5 位值执行右旋转操作。结果字被符号扩展，通过将第 31 位复制到所有更高位来实现。
 
@@ -685,6 +981,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-256 哈希函数中使用的 Sigma0 转换函数 cite:[nist:fips:180:4]（第 4.1.2 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x2},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令同时被 RV32 和 RV64 基础架构所支持。对于 RV32 架构，指令操作的是整个 `XLEN` 源寄存器。对于 RV64 架构，指令操作的是源寄存器的低`32` 位，并将结果符号扩展到 `XLEN` 位。虽然指令名称中包含 SHA2-256，但如 [cite:nist:fips:180:4] 中所述，该指令也适用于 SHA2-224 和 SHA2-256 参数化。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所操作的数据。
 
@@ -699,6 +1006,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-256 哈希函数中使用的 Sigma1 转换函数 cite:[nist:fips:180:4]（第 4.1.2 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x3},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV32 和 RV64 基础架构。对于 RV32，整个 `XLEN` 源寄存器都会被操作。对于 RV64，源寄存器的低 `32` 位会被操作，结果会被符号扩展到 `XLEN` 位。虽然命名为 SHA2-256，但该指令适用于 cite:[nist:fips:180:4] 中描述的 SHA2-224 和 SHA2-256 参数化。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -713,6 +1031,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-256 哈希函数中使用的 Sum0 转换函数 cite:[nist:fips:180:4]（第 4.1.2 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x0},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV32 和 RV64 基础架构。对于 RV32，整个 `XLEN` 源寄存器都会被操作。对于 RV64，源寄存器的低 `32` 位会被操作，结果会被符号扩展到 `XLEN` 位。虽然命名为 SHA2-256，但该指令适用于 cite:[nist:fips:180:4] 中描述的 SHA2-224 和 SHA2-256 参数化。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -727,6 +1056,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-256 哈希函数中使用的 Sum1 转换函数 cite:[nist:fips:180:4]（第 4.1.2 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x1},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV32 和 RV64 基本架构。对于 RV32，将对整个 `XLEN` 源寄存器进行操作。对于 RV64，将对源寄存器的低 `32` 位进行操作，并且结果符号扩展为 `XLEN` 位。虽然以 SHA2-256 命名，但该指令适用于 cite:[nist:fips:180:4] 中描述的 SHA2-224 和 SHA2-256 参数化。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -741,6 +1081,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-512 哈希函数中使用的 Sigma0 转换的高位，cite:[nist:fips:180:4]（第 4.1.3 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0xe},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令仅在 RV32 上实现。用于与 <<insns-sha512sig0l,sha512sig0l>> 指令结合使用，以计算 SHA2-512 哈希函数的 Sigma0 变换。变换是一个 64 位到 64 位的函数，因此输入和输出都由两个 32 位寄存器表示。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -763,6 +1114,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-512 哈希函数中使用的 Sigma0 转换的低位，cite:[nist:fips:180:4]（第 4.1.3 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0xa},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令仅在 RV32 上实现。用于与 <<insns-sha512sig0h,sha512sig0h>> 指令结合使用，以计算 SHA2-512 哈希函数的 Sigma0 变换。变换是一个 64 位到 64 位的函数，因此输入和输出都由两个 32 位寄存器表示。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -785,6 +1147,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-512 哈希函数中使用的 Sigma1 转换的高位，cite:[nist:fips:180:4]（第 4.1.3 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0xf},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令仅在 RV32 上实现。用于与 <<insns-sha512sig1l,sha512sig1l>> 指令结合使用，以计算 SHA2-512 哈希函数的 Sigma1 变换。变换是一个 64 位到 64 位的函数，因此输入和输出都由两个 32 位寄存器表示。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -801,6 +1174,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SHA2-512 哈希函数中使用的 Sigma1 转换的低位，cite:[nist:fips:180:4]（第 4.1.3 节）。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0xb},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令仅在 RV32 上实现。用于与 <<insns-sha512sig1h,sha512sig1h>> 指令结合使用，以计算 SHA2-512 哈希函数的 Sigma1 变换。变换是一个 64 位到 64 位的函数，因此输入和输出都由两个 32 位寄存器表示。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -821,6 +1205,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ==== sha512sum0r
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令仅在 RV32 上实现。用于计算 SHA2-512 哈希函数的 Sum0 变换。变换是一个 64 位到 64 位的函数，因此输入和输出都由两个 32 位寄存器表示。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -845,6 +1240,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了 Sum1 变换，如 SHA2-512 哈希函数 cite:[nist:fips:180:4]（第 4.1.3 节）中所用。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x9},
+{bits: 2, name: 0x1},
+]}
+....
 
 此指令仅在 RV32 上实现。用于计算 SHA2-512 哈希函数的 Sum1 变换。变换是一个 64 位到 64 位的函数，因此输入和输出都由两个 32 位寄存器表示。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -869,6 +1275,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了 Sigma0 变换函数，如 SHA2-512 哈希函数 cite:[nist:fips:180:4]（第 4.1.3 节）中所用。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x6},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sigma0 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -883,6 +1300,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了 Sigma1 变换函数，如 SHA2-512 哈希函数 cite:[nist:fips:180:4]（第 4.1.3 节）中所用。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x7},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sigma1 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -897,6 +1325,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了 Sum0 变换函数，如 SHA2-512 哈希函数 cite:[nist:fips:180:4]（第 4.1.3 节）中所用。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x4},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sum0 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -911,6 +1350,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了 Sum1 变换函数，如 SHA2-512 哈希函数 cite:[nist:fips:180:4]（第 4.1.3 节）中所用。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x5},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sum1 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -925,6 +1375,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SM3 哈希函数中使用的 _P0_ 转换函数，cite:[gbt:sm3,iso:sm3]。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x8},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV32 和 RV64 基础架构。它实现了 SM3 哈希函数的 _P0_ 转换，cite:[gbt:sm3,iso:sm3]。此指令必须始终实现，使其执行延迟不依赖于操作的数据。
 
@@ -945,6 +1406,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 SM3 哈希函数中使用的 _P1_ 转换函数，cite:[gbt:sm3,iso:sm3]。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x13},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0x9},
+{bits: 5, name: 0x8},
+{bits: 2, name: 0x0},
+]}
+....
 
 此指令支持 RV32 和 RV64 基本架构。它实现了 SM3 哈希函数的 _P1_ 变换，参考文献：cite:[gbt:sm3,iso:sm3]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -965,6 +1437,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 加速 SM4 块密码的块加密/解密操作，cite:[gbt:sm4, iso:sm4]。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x18},
+{bits: 2, name: 'bs'},
+]}
+....
 
 实现了硬件 T 表风格的方法，以加速 SM4 轮函数。从 `rs2` 中根据 `bs` 提取一个字节，然后应用 SBox 和线性层变换，之后将结果与 `rs1` 进行异或运算，并将结果写回 `rd`。此指令存在于 RV32 和 RV64 基本架构上。在 RV64 上，`32` 位的结果会进行符号扩展至 XLEN 位。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -977,6 +1460,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ==== sm4ks
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x33},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x0},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 5, name: 0x1a},
+{bits: 2, name: 'bs'},
+]}
+....
 
 实现了硬件 T 表风格的方法，以加速 SM4 密钥调度。从 `rs2` 中根据 `bs` 提取一个字节，然后应用 SBox 和线性层变换，之后将结果与 `rs1` 进行异或运算，并将结果写回 `rd`。此指令存在于 RV32 和 RV64 基本架构上。在 RV64 上，`32` 位的结果会进行符号扩展至 XLEN 位。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
@@ -991,6 +1485,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现 zip 指令的逆操作。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 2, name: 0x3},
+{bits: 5, name: 0x4},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x5},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0xf},
+{bits: 7, name: 0x4},
+]}
+....
 
 此指令将源字的高半部分和低半部分的位收集到目标字的奇数/偶数位位置中。它是 <<insns-zip,zip>> 指令的逆指令。此指令仅在 RV32 上可用。
 
@@ -1008,6 +1513,16 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ==== xnor
 
 [wavedrom, , svg]
+....
+{reg:[
+    { bits:  7, name: 0x33, attr: ['OP'] },
+    { bits:  5, name: 'rd' },
+    { bits:  3, name: 0x4, attr: ['XNOR']},
+    { bits:  5, name: 'rs1' },
+    { bits:  5, name: 'rs2' },
+    { bits:  7, name: 0x20, attr: ['XNOR'] },
+]}
+....
 
 此指令对 _rs1_ 和 _rs2_ 执行按位异或非操作。
 
@@ -1022,6 +1537,17 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 按字节查找向量中的索引。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 2, name: 0x3},
+{bits: 5, name: 0xc},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x4},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 7, name: 0x14},
+]}
+....
 
 xperm8 指令操作的是字节。rs1 寄存器包含一个由 XLEN/8 个 8 位元素组成的向量。rs2 寄存器包含一个由 XLEN/8 个 8 位索引组成的向量。结果是将 rs2 中的每个元素替换为 rs1 中索引对应的元素；如果 rs2 中的索引超出范围，则替换为零。
 
@@ -1036,6 +1562,17 @@ xperm8 指令操作的是字节。rs1 寄存器包含一个由 XLEN/8 个 8 位�
 按半字节查找向量中的索引。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 2, name: 0x3},
+{bits: 5, name: 0xc},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x2},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 'rs2'},
+{bits: 7, name: 0x14},
+]}
+....
 
 xperm4 指令操作的是半字节（nibbles）。rs1 寄存器包含一个由 XLEN/4 个 4 位元素组成的向量。rs2 寄存器包含一个由 XLEN/4 个 4 位索引组成的向量。结果是将 rs2 中的每个元素替换为 rs1 中索引对应的元素；如果 rs2 中的索引超出范围，则替换为零。
 
@@ -1050,6 +1587,17 @@ xperm4 指令操作的是半字节（nibbles）。rs1 寄存器包含一个由 X
 将源字的奇数位和偶数位分别收集到目标字的高半部分和低半部分。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 2, name: 0x3},
+{bits: 5, name: 0x4},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1},
+{bits: 5, name: 'rs1'},
+{bits: 5, name: 0xf},
+{bits: 7, name: 0x4},
+]}
+....
 
 此指令将源字的所有奇数位和偶数位分散到目标字的高半部分和低半部分。它是 <<insns-unzip,unzip>> 指令的反向操作。此指令仅在 RV32 架构上可用。
 
@@ -1098,6 +1646,15 @@ xperm4 指令操作的是半字节（nibbles）。rs1 寄存器包含一个由 X
 指令 `csrrw rd, seed, x0` 可用于获取种子状态和熵值。它在 RV32 和 RV64 基本架构上均可用，并将 32 位字零扩展到 XLEN 位。
 
 [wavedrom, , svg]
+....
+{reg:[
+{bits: 7, name: 0x73, attr: "SYSTEM"},
+{bits: 5, name: 'rd'},
+{bits: 3, name: 0x1, attr: "CSRRW"},
+{bits: 5, name: 0x0, attr: "x0"},
+{bits: 12, name: 0x15, attr: "seed = 0x015"},
+]}
+....
 
 `seed` CSR 还受执行模式的访问控制，除非明确授予访问权限，否则在 M 模式之外尝试读或写访问将引发非法指令异常。有关更多详细信息，请参见 <<crypto_scalar_es_access>>。
 
@@ -1122,9 +1679,9 @@ xperm4 指令操作的是半字节（nibbles）。rs1 寄存器包含一个由 X
 [[crypto_scalar_es_state,reftext="Entropy Source State Transition Diagram"]]
 
 ====
-image::es_state.svg[title="Entropy Source state transition diagram.", align="center",scaledwidth=40%]
+image::es_state.svg[title="熵源状态转换图。", align="center",scaledwidth=40%]
 
-image::es_state.svg[title="熵源状态转换图。", align="center",scaledwidth=40%]通常，操作状态在 WAIT（无数据）和 ES16 之间交替，这意味着已轮询 16 位随机数（`entropy`）。内置自测试（BIST）仅在复位后或信号非致命自测试警报时发生（如果在 WAIT 或 ES16 之后达到）。DEAD 是不可恢复的错误状态。
+通常，操作状态在 WAIT（无数据）和 ES16 之间交替，这意味着已轮询 16 位随机数（`entropy`）。内置自测试（BIST）仅在复位后或信号非致命自测试警报时发生（如果在 WAIT 或 ES16 之后达到）。DEAD 是不可恢复的错误状态。
 ====
 
 [[crypto_scalar_es_req]]

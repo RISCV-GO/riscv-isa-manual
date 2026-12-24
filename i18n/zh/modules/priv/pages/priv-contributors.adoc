@@ -1,0 +1,63 @@
+= 序言
+
+_本文档按 Creative Commons Attribution 4.0 International License 发布。_
+
+_本文档衍生自 RISC-V 特权规范 1.9.1 版，其许可如下：©2010-2017 Andrew Waterman, Yunsup Lee, Rimas Avižienis, David Patterson, Krste Asanović。Creative Commons Attribution 4.0 International License。_
+
+
+== 贡献者
+
+_各版本规范的贡献者按字母顺序列出（如需更正请联系编辑）：
+Krste Asanović,
+Peter Ashenden,
+Rimas Avižienis,
+Jacob Bachmeyer,
+Allen J. Baum,
+Jonathan Behrens,
+Paolo Bonzini,
+Ruslan Bukin,
+Christopher Celio,
+Chuanhua Chang,
+David Chisnall,
+Anthony Coulter,
+Palmer Dabbelt,
+Monte Dalrymple,
+Paul Donahue,
+Greg Favor,
+Dennis Ferguson,
+Marc Gauthier,
+Andy Glew,
+Gary Guo,
+Mike Frysinger,
+John Hauser,
+David Horner,
+Olof Johansson,
+David Kruckemyer,
+Yunsup Lee,
+Daniel Lustig,
+Andrew Lutomirski,
+Martin Maas,
+Prashanth Mundkur,
+Jonathan Neuschäfer,
+Rishiyur Nikhil,
+Stefan O'Rear,
+Albert Ou,
+John Ousterhout,
+David Patterson,
+Dmitri Pavlov,
+Kade Phillips,
+Josh Scheid,
+Colin Schmidt,
+Michael Taylor,
+Wesley Terpstra,
+Matt Thomas,
+Tommy Thorn,
+Ray VanDeWalker,
+Megan Wachs,
+Steve Wallach,
+Andrew Waterman,
+Claire Wolf,
+Adam Zabrocki,
+以及 Reinoud Zandijk。_
+
+如需更正，请联系 RISC-V International。

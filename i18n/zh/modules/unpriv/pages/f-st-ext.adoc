@@ -38,6 +38,8 @@ F 扩展新增了 32 个浮点寄存器（f0-f31），每个寄存器宽度为 3
 
 [[rm]]
 
+include::images/wavedrom/float-csr.edn[]
+
 .舍入模式编码
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header"]
@@ -127,6 +129,8 @@ FLW 和 FSW 仅在有效地址自然对齐时才能保证原子性执行。
 
 FLW 和 FSW 在传输数据时不会修改任何位，特别是会完整保留非规范 NaN（Non-Canonical NaN）的有效负载。
 
+include::images/wavedrom/sp-load-store-2.edn[]
+
 如<<ldst>>所述，执行环境决定未对齐的浮点加载和存储是透明处理，还是触发受限或致命的异常。
 
 [[single-float-compute]]
@@ -157,6 +161,8 @@ FLW 和 FSW 在传输数据时不会修改任何位，特别是会完整保留�
 | 11 | Q | 128 位 四精度（Quad-Precision）
 |===
 
+include::images/wavedrom/spfloat.edn[]
+
 所有执行舍入的浮点运算都可以使用 _rm_ 字段来选择舍入模式，其编码如 <<rm>> 所示。
 
 浮点最小数和最大数指令 FMIN.S 和 FMAX.S 分别将 _rs1_ 和 _rs2_ 中较小或较大的值写入 _rd_。仅针对这些指令，值 latexmath:[$-0.0$] 被认为小于值 latexmath:[$+0.0$]。如果两个输入都是 NaN，则结果为规范 NaN（Canonical NaN）。如果只有一个操作数是 NaN，则结果为非 NaN 的那个操作数。如果输入的是信号 NaN（Signaling NaN），即使计算结果不是 NaN，也会触发无效操作异常标志（Invalid Operation Exception Flag）。
@@ -176,6 +182,8 @@ FMSUB.S 计算 _rs1_ 和 _rs2_ 的乘积，然后减去 _rs3_，并将最终结�
 FNMSUB.S 计算 _rs1_ 和 _rs2_ 的乘积，取反后加上 _rs3_，并将最终结果写入 _rd_。计算公式： _-(rs1latexmath:[$\times$]rs2)latexmath:[$\+$]rs3_。
 
 FNMADD.S 计算 _rs1_ 和 _rs2_ 的乘积，取反后减去 _rs3_，并将最终结果写入 _rd_。计算公式： _-(rs1latexmath:[$\times$]rs2)latexmath:[$\-$]rs3_。
+
+include::images/wavedrom/spfloat2.edn[]
 
 [NOTE]
 
@@ -217,6 +225,8 @@ IEEE 754-2008 标准允许，但不强制要求，在执行 latexmath:[$\infty \
 符号注入指令提供了浮点 MV、ABS 和 NEG 操作，并支持其他一些操作，包括 IEEE copySign 操作和超越数学函数库中的符号操作。虽然 MV、ABS 和 NEG 只需要一个寄存器操作数，而 FSGNJ 指令需要两个操作数，但大多数微架构不太可能添加优化，以便从减少寄存器读取次数中受益，因为这些指令相对不常用。即使如此，微架构可以通过检测 FSGNJ 指令的两个源寄存器是否相同，来简化操作，仅读取一个副本。
 ====
 
+include::images/wavedrom/spfloat-cn-cmp.edn[]
+
 提供了将位模式在浮点寄存器和整数寄存器之间移动的指令。FMV.X.W 将浮点寄存器 _rs1_ 中的单精度值（按照 IEEE 754-2008 编码）移动到整数寄存器 _rd_ 的低 32 位。传输过程中的位不会修改，特别是非规范 NaN 的有效负载会被保留。对于 RV64，目标寄存器的高 32 位填充为浮点数符号位的副本。
 
 FMV.W.X 将按照 IEEE 754-2008 标准编码的单精度值，从整数寄存器 _rs1_ 的低 32 位移动到浮点寄存器 _rd_。传输过程中的位不会修改，特别是非规范 NaN 的有效负载会被保留。
@@ -226,6 +236,8 @@ FMV.W.X 将按照 IEEE 754-2008 标准编码的单精度值，从整数寄存器
 ====
 FMV.W.X 和 FMV.X.W 指令之前被称为 FMV.S.X 和 FMV.X.S。使用 W 更符合它们作为一种指令的语义，即移动 32 位数据而不对其进行解释。随着 NaN装箱（NaN-boxing） 定义的清晰，这一点变得更加明确。为了避免影响现有代码，工具将同时支持 W 版和 S 版指令。
 ====
+
+include::images/wavedrom/spfloat-sign-inj.edn[]
 
 [NOTE]
 
@@ -238,6 +250,8 @@ FMV.W.X 和 FMV.X.W 指令之前被称为 FMV.S.X 和 FMV.X.S。使用 W 更符�
 = \mbox{\em rs2}$], latexmath:[$\mbox{\em rs1} < \mbox{\em rs2}$],
 
 浮点比较指令（FEQ.S、FLT.S、FLE.S）在浮点寄存器之间执行指定的比较（latexmath:[$\mbox{\em rs1} = \mbox{\em rs2}$], latexmath:[$\mbox{\em rs1} < \mbox{\em rs2}$], latexmath:[$\mbox{\em rs1} \leq \mbox{\em rs2}$]），如果条件成立，则向整数寄存器 _rd_ 写入 1，否则写入 0。
+
+include::images/wavedrom/spfloat-mv.edn[]
 
 FLT.S 和 FLE.S 执行 IEEE 754-2008 标准所称的 _信号_ 比较（signaling comparison），即如果任一输入为 NaN，则设置无效操作异常标志。FEQ.S 执行 _静默_ 比较（quiet comparison），仅当任一输入为信号 NaN 时才会设置无效操作异常标志。对于这三条指令，如果任一操作数为 NaN，则结果为 0。
 
@@ -252,6 +266,8 @@ F 扩展提供了 latexmath:[$\leq$] 比较，而基础 ISA 提供的是 latexma
 FCLASS.S 指令检查浮点寄存器 _rs1_ 中的值，并将一个 10 位掩码写入整数寄存器 _rd_，该掩码指示浮点数的类别。掩码的格式如 <<fclass>> 所述。如果属性为真，则 _rd_ 中相应的位将被设置，否则将被清除。_rd_ 中的所有其他位都被清除。注意，_rd_ 中将恰好设置一个位。FCLASS.S 不会设置浮点异常标志。
 FCLASS.S 指令检查浮点寄存器 _rs1_ 中的值，并向整数寄存器 _rd_ 写入一个 10 位掩码，该掩码指示浮点数的类别。掩码的格式在 <<fclass>> 中描述。如果某个属性成立，则 _rd_ 中对应的位会被置 1，否则清零。_rd_ 中的所有其他位都会被清零。需要注意的是，_rd_ 中恰好只有一个位会被置 1，FCLASS.S 不会设置浮点异常标志。
 
+include::images/wavedrom/spfloat-comp.edn[]
+
 [[fclass]]
 
 [%autowidth,float="center",align="center",cols="^,<",options="header",]
@@ -261,6 +277,8 @@ FCLASS.S 指令检查浮点寄存器 _rs1_ 中的值，并向整数寄存器 _rd
 .FCLASS 指令结果的格式
 
 [%autowidth,float="center",align="center",cols="^,<",options="header",]
+
+include::images/wavedrom/spfloat-classify.edn[]
 
 |===
 |_rd_ 位 |含义

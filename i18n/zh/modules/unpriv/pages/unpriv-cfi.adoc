@@ -92,6 +92,13 @@ ELP 为 LP_EXPECTED 且 LPL 不为零，并且 LPL 与 x7 寄存器中31:12位�
 如果未引发软件检查异常，则 ELP 将更新为 NO_LP_EXPECTED。
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:'AUIPC'},
+  {bits:  5, name: 'rd', attr:'00000'},
+  {bits: 20, name: 'LPL'},
+], config:{lanes: 1, hspace:1024}}
+....
 
 [listing]
 
@@ -160,6 +167,16 @@ ssp CSR 是一个非特权读写（URW）控制状态寄存器（CSR），用于
 影子栈的压入操作定义为将 ssp 递减 XLEN/8，然后将链接寄存器中的值存储到影子栈新顶部指向的内存位置。
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:'SYSTEM'},
+  {bits:  5, name: 'rd', attr:['00000']},
+  {bits:  3, name: 'funct3', attr:['100']},
+  {bits:  5, name: 'rs1', attr:['00000']},
+  {bits:  5, name: 'rs2', attr:['00001', '00101']},
+  {bits:  7, name: '1100111', attr:['SSPUSH x1','SSPUSH x5']},
+], config:{lanes: 1, hspace:1024}}
+....
 
 只有 x1 和 x5 寄存器可以作为 SSPUSH 的 rs2 操作数。Zicfiss 提供了 SSPUSH x1 指令的 16 位版本，使用 Zcmop 定义的 C.MOP.1 编码。C.SSPUSH x1 扩展为 SSPUSH x1。
 
@@ -180,6 +197,17 @@ ssp 仅在成功完成对影子栈的存储操作后，才会被 SSPUSH 和 C.SS
 影子栈的弹出操作定义为从影子栈当前顶部读取一个 XLEN 宽度的值，然后将 ssp 递增 XLEN/8。
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  2, name: 'op', attr:'C1'},
+  {bits:  5, name: '00000'},
+  {bits:  1, name: '1'},
+  {bits:  3, name: 'n[3:1]', attr:['000']},
+  {bits:  1, name: '0'},
+  {bits:  1, name: '0'},
+  {bits:  3, name: '011', attr:['C.SSPUSH x1']},
+], config:{lanes: 1, hspace:1024}}
+....
 
 只有 x1 和 x5 寄存器可以作为 SSPOPCHK 的 rs1 操作数。Zicfiss 提供了 SSPOPCHK x5 指令的 16 位版本，使用 Zcmop 定义的 C.MOP.5 编码。C.SSPOPCHK x5 扩展为 SSPOPCHK x5。
 
@@ -235,6 +263,17 @@ SSPOPCHK 和 C.SSPOPCHK 指令的操作如下：
 存储到加载转发（Store-to-load forwarding）是高性能处理器实现中常用的技术。Zicfiss 的实现可能会阻止从非影子栈存储到 SSPOPCHK 或 C.SSPOPCHK 指令的转发。如果对映射为影子栈的页面执行非影子栈存储操作，则会导致故障。然而，此类判断可能会延迟到检查页表项（PTE）之后，因此可能会暂时将此类存储的数据转发给 SSPOPCHK 或 C.SSPOPCHK。
 ====
 
+[wavedrom, ,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:'SYSTEM'},
+  {bits:  5, name: 'rd', attr:['dst']},
+  {bits:  3, name: 'funct3', attr:['100']},
+  {bits:  5, name: '00000'},
+  {bits: 12, name: '110011011100', attr:['SSRDP']},
+], config:{lanes: 1, hspace:1024}}
+....
+
 [[SSP_READ]]
 
 ==== 将 ssp 读取到寄存器中
@@ -242,6 +281,15 @@ SSPOPCHK 和 C.SSPOPCHK 指令的操作如下：
 提供了 SSRDP 指令，用于将 ssp 的内容移动到目标寄存器中。
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:'SYSTEM'},
+  {bits:  5, name: 'rd',  attr:['00000','00000']},
+  {bits:  3, name: 'funct3', attr:['100']},
+  {bits:  5, name: 'rs1', attr:['00001','00101']},
+  {bits: 12, name: '110011011100', attr:['SSPOPCHK x1','SSPOPCHK x5']},
+], config:{lanes: 1, hspace:1024}}
+....
 
 SSRDP 指令不支持将 rd 编码为 x0。
 
@@ -264,6 +312,20 @@ SSRDP 指令的操作如下：
 ====
 在堆栈上执行的一个常见操作是展开它们以支持诸如setjmp/longjmp、C++异常处理等构造。使用影子堆栈的程序除了展开用于存储数据的堆栈外，还必须展开影子堆栈。展开函数必须验证它不会意外展开超出影子堆栈的边界。影子堆栈预计在每一端都使用保护页进行边界保护。堆栈的保护页是拥有该堆栈的进程无法访问的页面。为了检测展开是否超出了影子堆栈的边界，展开可以以4 KiB的最大增量进行，测试ssp是否仍然指向影子堆栈页面或已经展开到保护页中。以下示例说明了使用影子堆栈指令展开影子堆栈的情况。此示例假设setjmp函数本身不推送到影子堆栈上（作为一个叶函数，它不需要这样做）。
 
+[wavedrom, ,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:'AMO'},
+  {bits:  5, name: 'rd', attr:'dest'},
+  {bits:  3, name: 'funct3', attr:['010', '011']},
+  {bits:  5, name: 'rs1', attr:'addr'},
+  {bits:  5, name: 'rs2', attr:'src'},
+  {bits:  1, name: 'rl'},
+  {bits:  1, name: 'aq'},
+  {bits:  5, name: '01001', attr:['SSAMOSWAP.W', 'SSAMOSWAP.D']},
+], config:{lanes: 1, hspace:1024}}
+....
+
 [listing]
 ====
 
@@ -272,6 +334,18 @@ SSRDP 指令的操作如下：
 ==== 从影子堆栈位置原子交换
 
 [wavedrom, ,svg]
+....
+{reg: [
+  {bits:  7, name: 'opcode', attr:'AMO'},
+  {bits:  5, name: 'rd', attr:'dest'},
+  {bits:  3, name: 'funct3', attr:['010', '011']},
+  {bits:  5, name: 'rs1', attr:'addr'},
+  {bits:  5, name: 'rs2', attr:'src'},
+  {bits:  1, name: 'rl'},
+  {bits:  1, name: 'aq'},
+  {bits:  5, name: '01001', attr:['SSAMOSWAP.W', 'SSAMOSWAP.D']},
+], config:{lanes: 1, hspace:1024}}
+....
 
 对于RV32，SSAMOSWAP.W原子地从rs1中的影子堆栈位置地址加载一个32位数据值，将加载的值放入寄存器rd，并将rs2中持有的32位值存储到rs1中的原始地址。SSAMOSWAP.D（仅限RV64）与SSAMOSWAP.W类似，但操作的是64位数据值。
 

@@ -3,3 +3,4 @@
 .vscode
 /build/*
 /images/*
+i18n/zh/modules/*/pages/images/

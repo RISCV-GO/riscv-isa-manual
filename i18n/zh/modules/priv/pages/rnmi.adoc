@@ -22,7 +22,7 @@ RNMI还具有相关的异常陷阱处理程序地址，该地址由实现定义�
 
 该提案添加了额外的M模式CSR，以启用可恢复的不可屏蔽中断（RNMI）。
 
-include::images/bytefield/mnscratch.adoc[]
+include::images/bytefield/mnscratch.edn[]
 
 mnscratch CSR保存一个MXLEN位的读写寄存器，使NMI陷阱处理程序能够保存和恢复被中断的上下文。
 

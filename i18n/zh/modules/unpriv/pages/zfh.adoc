@@ -10,6 +10,8 @@
 
 === 半精度加载和存储指令
 
+include::images/wavedrom/sp-load-store.edn[]
+
 新增了 16 位版本的 LOAD-FP 和 STORE-FP 指令，这些指令使用了 funct3 宽度字段的新值进行编码。
 
 只有当有效地址自然对齐时，FLH 和 FSH 才保证原子性执行。
@@ -20,9 +22,15 @@ FLH 和 FSH 不修改被传输的位；特别地，非规范 NaN 的有效载荷
 
 在大多数指令的格式字段中添加了一个新的支持格式，如 <<tab:fpextfmth>> 所示。
 
+include::images/wavedrom/spfloat-zfh.edn[]
+
+include::images/wavedrom/spfloat2-zfh.edn[]
+
 [[tab:fpextfmth]]
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header",]
+
+include::images/wavedrom/half-prec-conv-and-mv.edn[]
 
 半精度浮点计算指令的定义类似于它们的单精度对应指令，但操作的是半精度操作数并产生半精度结果。
 
@@ -30,7 +38,11 @@ FLH 和 FSH 不修改被传输的位；特别地，非规范 NaN 的有效载荷
 
 新增了浮点数与整数之间的转换指令。这些指令的定义类似于单精度到整数和整数到单精度的转换指令。FCVT.W.H 或 FCVT.L.H 分别将半精度浮点数转换为有符号 32 位或 64 位整数。FCVT.H.W 或 FCVT.H.L 分别将 32 位或 64 位有符号整数转换为半精度浮点数。FCVT.WU.H、FCVT.LU.H、FCVT.H.WU 和 FCVT.H.LU 变体用于转换无符号整数值。FCVT.L[U].H 和 FCVT.H.L[U] 是仅限 RV64 的指令。
 
+include::images/wavedrom/half-prec-flpt-to-flpt-conv.edn[]
+
 新增了浮点数到浮点数的转换指令。这些指令的定义类似于双精度浮点数到浮点数的转换指令。FCVT.S.H 或 FCVT.H.S 分别将半精度浮点数转换为单精度浮点数，反之亦然。如果 D 扩展可用，FCVT.D.H 或 FCVT.H.D 将半精度浮点数转换为双精度浮点数，反之亦然。如果 Q 扩展可用，FCVT.Q.H 或 FCVT.H.Q 将半精度浮点数转换为四精度浮点数，反之亦然。
+
+include::images/wavedrom/flt-to-flt-sgn-inj-instr.edn[]
 
 浮点到浮点的符号注入指令 FSGNJ.H、FSGNJN.H 和 FSGNJX.H 的定义类似于单精度符号注入指令。
 
@@ -38,13 +50,19 @@ FLH 和 FSH 不修改被传输的位；特别地，非规范 NaN 的有效载荷
 
 FMV.H.X 将整数寄存器 _rs1_ 中低 16 位以 IEEE 754-2008 标准编码表示的半精度值移动到浮点寄存器 _rd_ 中，并对结果进行 NaN-装箱。
 
+include::images/wavedrom/flt-pt-to-int-move.edn[]
+
 FMV.X.H 和 FMV.H.X 不修改被传输的位；特别地，非规范 NaN 的有效载荷被保留。
 
 === 半精度浮点比较指令
 
+include::images/wavedrom/half-pr-flt-pt-compare.edn[]
+
 半精度浮点比较指令的定义类似于它们的单精度对应指令，但操作的是半精度操作数。
 
 === 半精度浮点分类指令
+
+include::images/wavedrom/half-pr-flt-pt-class.edn[]
 
 半精度浮点分类指令 FCLASS.H 的定义类似于其单精度对应指令，但操作的是半精度操作数。
 

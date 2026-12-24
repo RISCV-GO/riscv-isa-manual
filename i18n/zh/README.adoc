@@ -9,6 +9,6 @@
 * 参与单位包括国家工业信息安全发展研究中心、北京开源芯片研究院、进迭时空等
 * 中文稿同时带有工委会文本中的署名与许可说明；本目录用于对照当前已批准库阅读
 
-指令名、CSR 名、编码和规范性表格保持原文。尚未提供中文的页面继续使用英文，例如 `unpriv-index.adoc`、`priv-index.adoc`、`zalasr.adoc`、`zilsd.adoc`、`smcntrpmf.adoc`、`smctr.adoc`、`ssdbltrp.adoc`。
+指令名、CSR 名、编码和规范性表格保持原文。编码图沿用 `v20260120` 英文页的 WaveDrom / Bytefield 源；构建时从 `modules/{unpriv,priv}/images` 读取这些图源。`v20260120` 新增或补齐的页面包括索引、贡献者、设计理由、示例附录，以及 `zalasr`、`zilsd`、`smcntrpmf`、`smctr`、`ssdbltrp`、`priv-cfi`。
 
 术语底稿见 `glossary/riscv-terms-zh-en.adoc`。

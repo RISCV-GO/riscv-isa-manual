@@ -22,6 +22,9 @@ A扩展的指令集来源于Zaamo和Zalrsc扩展。
 
 [[sec:lrsc]]
 
+
+include::images/wavedrom/load-reserve-st-conditional.edn[]
+
 === “Zalrsc”在负载预留/存储条件命令的指令扩展
 
 对于单字节或双字节原子内存操作，可以使用“加载保留（LR）”和条件存储（SC）”指令。LR.W指令从rs1地址加载一个字节，将带符号扩展的值放入rd，并注册一个保留集——一组包含地址字节的字节集合。SC.W条件性地将rs2中的一个字节写入rs1地址：SC.W只有在保留集仍然有效且保留集中包含要写入的字节时才成功。如果SC.W成功，该指令将rs2中的字写入内存，并将零写入rd。如果SC.W失败，指令不会写入内存，并将非零值写入rd。为了实现内存保护，失败的SC.W指令可以被视为存储操作。无论成功与否，执行SC.W指令都会使该hart持有的任何保留无效。LR.D和SC.D对于双字节的操作相同，仅在RV64中可用。对于RV64，LR.W和SC.W将值放置在rd中时进行带符号扩展。
@@ -155,6 +158,9 @@ SC必须与同一硬件线程（hart）执行的最新LR具有相同的有效地
 ====
 
 [[sec:amo]]
+
+
+include::images/wavedrom/atomic-mem.edn[]
 
 === 用于原子内存操作的“Zaamo”扩展
 
