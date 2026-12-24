@@ -1,0 +1,3137 @@
+== 加密扩展：向量指令，版本 1.0.0
+
+本文档介绍了 RISC-V 指令集架构的向量加密扩展。
+
+[[crypto_vector_introduction]]
+
+=== 介绍
+
+[[crypto_vector_introduction]]
+
+本文档介绍了 RISC-V 向量加密扩展的提案。所有提出的指令均基于向量寄存器，旨在提供高效的性能，主要针对大型应用和服务器级核心。此外，还提供了配套章节《卷 I：标量和熵源指令》，该章节描述了面向不实现向量扩展的小型核心的加密指令提案。
+
+[[crypto_vector_audience]]
+
+==== 预期读者
+
+[[crypto_vector_audience]]
+
+加密是一个高度专业化的领域，需要不同背景的人协同合作，才能确保其安全性和高效性。我们力求编写出本规范，使其在可能的情况下易于理解，尽管我们清楚，动机以及算法或其他规范、标准的引用，对于非专业读者而言可能较为陌生。
+
+本规范预计会被来自不同背景的各类读者阅读和实施。我们力图概括这些背景，并简要说明我们希望读者理解的内容，以及它们与规范的关系。我们希望这能帮助读者明确哪些规范部分对他们尤为相关，哪些可以（在确保安全性的前提下）忽略或传递给其他同事。
+
+密码学家和密码软件开发人员::
+这些是我们期望使用本规范中的指令编写代码的人。他们应该理解我们包含这些指令的动机，并熟悉我们引用的大多数算法和外部标准。
+
+计算机架构师::
+我们不期望架构师具有密码学背景。尽管如此，我们期望架构师能够检查我们的指令以发现实现问题，理解指令在上下文中的使用方式，并就如何最好地满足密码学家的功能需求提供建议。
+
+数字设计工程师和微架构师::
+这些人将负责在核心内部实现规范。同样，不假定他们具有密码学专业知识，但我们期望他们能够解释规范并预见任何硬件实现问题，例如高频设计考虑因素，或存在延迟/面积权衡等。特别是，他们应该了解有关在硬件中高效实现 AES 和 SM4 SBoxes 的文献。
+
+验证工程师::
+这些人负责确保在硬件中正确实现扩展。不假定他们具有密码学背景。我们期望他们从规范中识别出有趣的测试用例。理解其实际使用情况将有助于此。
+
+这些绝不是唯一关心规范的人，但他们是我们在编写时最考虑的人。
+
+[[crypto_vector_sail_specifications]]
+
+==== Sail 规范
+
+[[crypto_vector_sail_specifications]]
+
+RISC-V 维护了一个
+link:https://github.com/riscv/sail-riscv[正式模型]的 ISA 规范，使用 Sail ISA 规范语言实现引用：[sail]。请注意，_Sail_ 指的是规范语言本身，并且有一个使用 Sail 编写的 _RISC-V 模型_。
+
+我们原本打算在本规范中加入实际的 Sail 代码。然而，向量加密 Sail 模型依赖于向量 Sail 模型作为构建基础。由于该向量加密扩展规范在 RISC-V 向量 Sail 模型正式批准之前已经完成，因此我们无法在指令描述中提供任何 Sail 代码。相反，我们使用了类似 Sail 的伪代码。尽管我们努力遵循 Sail 语法，但为了简洁起见，我们在某些地方做了一些调整，我们相信读者能清晰地理解我们的意图。
+
+[NOTE]
+
+====
+当变量连接时，显示的顺序是它们在向量寄存器中从左到右的顺序。例如，指定为 `{a, b, e, f}` 的元素组将在向量寄存器中显示为 `a` 具有组中最高元素索引，`f` 具有组中最低索引。
+====
+
+为了简洁起见，我们的伪代码不包括掩码或尾元素的处理。我们遵循 *RISC-V "V" 向量扩展* 规范中描述的不受干扰和不可知策略。此外，代码没有明确处理重叠和 SEW 约束；这些在文本中明确说明。
+
+在许多情况下，伪代码包括调用支持函数，这些函数过于冗长，无法直接包含于规范中。这些支持代码列在<<crypto_vector_appx_sail>>。
+
+link:https://github.com/rems-project/sail/blob/sail2/manual.pdf[Sail 手册] 是理解代码片段的推荐阅读材料。此外，link:https://github.com/billmcspadden-riscv/sail/blob/cookbook_br/cookbook/doc/TheSailCookbook_Complete.pdf[The Sail 编程语言：Sail 烹饪书] 是一个正在编写的良好参考。
+
+[[crypto_vector_policies]]
+
+==== 政策
+
+[[crypto_vector_policies]]
+
+在制定此提案时，我们遵循了以下方针：
+
+* 在选择以下两者时：
+  1) 支持算法的多样化实现策略
+  或
+  2) 支持单一实现风格，且该风格更高效或成本更低；
+  向量加密扩展将选择更具约束性但更高效的选项。这与 RISC-V 规范的其他部分的惯常做法相符，其中通常会推荐（但不强制）执行特定任务的指令序列作为示例，帮助硬件和软件实现者优化单一用例。
+
+* 扩展将专注于支持现有的标准化加密构造，而不试图支持那些提议中的标准或仅存在于学术界的加密构造。与 RISC-V 向量加密扩展标准化同时或之后确定的加密标准，将通过未来的 RISC-V 向量加密标准扩展来处理。
+
+* 历史上曾有关于新操作如何启用加密算法基础的讨论 cite:[LSYRR:04]。标准不会试图预测哪些新低级操作可能对未来加密构造有用。
+
+* 关于侧信道对策：在适用的情况下，提议的指令应消除任何时间侧信道的潜在风险。所有指令应实现数据独立的执行时间，即其执行延迟不应因输入数据值的变化而有所不同。
+
+[[crypto-vector-element-groups]]
+
+==== 元素组
+
+[[crypto-vector-element-groups]]
+
+许多向量加密指令操作的操作数比元素宽（目前限制为 64 位宽）。通常，这些操作数为 128 位和 256 位宽。在许多情况下，这些操作数由较小的操作数组成（例如，每个 SHA-2 操作数由 4 个字组成）。然而，在其他情况下，这些操作数是单个值（例如，在 AES 轮指令中，每个操作数是 128 位块或轮密钥）。
+
+我们将这些操作数视为一个或多个元素组的向量，如link:https://github.com/riscv/riscv-v-spec/blob/master/element_groups.adoc[RISC-V 向量元素组]
+规范中定义。
+
+每个操作元素组的向量加密指令明确指定它们的三个定义参数：EGW、EGS 和 EEW。
+
+[%autowidth]
+
+[%header,cols="4,4,4,4,4"]
+
+|===
+| 指令组
+| 扩展
+| EGW
+| EEW
+| EGS
+| AES      | <<zvkned>>            | 128 | 32 | 4
+| SHA256   | <<zvknh,zvknh[ab]>>  | 128 | 32 | 4
+| SHA512   | <<zvknh,zvknhb>>     | 256 | 64 | 4
+| GCM      | <<zvkg>>             | 128 | 32 | 4
+| SM4      | <<zvksed>>           | 128 | 32 | 4
+| SM3      | <<Zvksh>>            | 256 | 32 | 8
+|===
+
+[NOTE]
+
+====
+- 元素组宽度（`EGW`）- 元素组中的总位数
+- 有效元素宽度（`EEW`）- 每个元素的位数
+- 元素组大小（`EGS`）- 元素组中的元素数量
+====
+
+对于本规范中的所有向量加密指令，`EEW`=`SEW`。
+
+[NOTE]
+
+====
+为每个加密指令选择的 `SEW` 是为了匹配实现目标算法时通常需要的内容。
+====
+
+- *向量元素组* 是一个或多个元素组的向量。
+- *标量元素组* 是单个元素组。
+
+在实现 `VLEN`< `EGW` 的情况下，可以通过使用 `LMUL`>1 在寄存器之间形成元素组。
+
+[NOTE]
+
+====
+由于应用处理器的 *向量扩展* 要求 VLEN 至少为 128，因此，最大元素组的构建需要 `LMUL`=2。
+
+对于具有较小 VLEN 的实现（如嵌入式设计），将需要更大的 `LMUL` 来形成所需的元素组。需要特别注意的是，增大 `LMUL` 会减少可用寄存器组数量，这可能导致编写高效代码来实现预期加密算法变得更加困难，甚至完全无法实现。
+
+例如，VLEN=32 的实现需要设置 `LMUL`=8 以形成 256 位元素组来支持 `SM3`。这意味着系统仅有 4 个寄存器组，其中 3 个会被单个 `SM3` 消息扩展指令消耗。
+====
+
+与所有向量指令一样，处理的元素数量由向量长度 `vl` 指定。操作的元素组数量为 `vl`/`EGS`。同样，起始元素组为 `vstart`/`EGS`。有关向量加密指令的 `vl` 和 `vstart` 限制，请参见 <<crypto-vector-instruction-constraints>>。
+
+// 如果向量加密指令的此比率不是整数，则会引发非法指令异常。
+
+// 由于 `vstart` 以元素表示，起始元素组为 `vstart`/`EGS`。
+// 如果向量加密指令的此比率不是整数，则会引发非法指令异常。
+
+[[crypto-vector-instruction-constraints]]
+
+==== 指令约束
+
+[[crypto-vector-instruction-constraints]]
+
+以下是特定向量加密指令的各种约束的快速参考。
+
+vl 和 vstart 约束::
+由于 `vl` 和 `vstart` 指的是元素，使用元素组的向量加密指令（参见 <<crypto-vector-element-groups>>）要求这些值是元素组大小（`EGS`）的整数倍。
+
+- 违反 `vl` 或 `vstart` 要求的指令是保留的。
+
+[%autowidth]
+
+[%header,cols="4,4"]
+
+|===
+| 指令 
+| EGS
+| vaes*   | 4
+| vsha2*  | 4
+| vg*     | 4
+| vsm3*   | 8 
+| vsm4*   | 4
+|===
+
+LMUL 约束::
+对于元素组指令，`LMUL`*`VLEN` 必须始终至少与 `EGW` 一样大，否则会引发非法指令异常，即使 `vl`=0。
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+| 指令
+| SEW 
+| EGW
+| vaes*   | 32 | 128
+| vsha2*  | 32 | 128
+| vsha2*  | 64 | 256
+| vg*     | 32 | 128
+| vsm3*   | 32 | 256 
+| vsm4*   | 32 | 128
+|===
+
+SEW 约束::
+某些向量加密指令仅为特定 `SEW` 定义。在这种情况下，所有其他 `SEW` 值都是保留的。
+
+[%autowidth]
+
+[%header,cols="4,4"]
+
+|===
+| 指令 
+| 所需 SEW
+| vaes*          | 32
+| Zvknha: vsha2* | 32
+| Zvknhb: vsha2* | 32 或 64
+| vclmul[h]      | 64
+| vg*            | 32
+| vsm3*          | 32
+| vsm4*          | 32
+|===
+
+源/目标重叠约束::
+某些向量加密指令具有重叠约束。违反这些约束的编码是保留的。
+
+在本规范中定义的 `.vs` 指令的情况下，`vs2` 持有 128 位标量元素组。
+对于 `VLEN` ≥ 128 的实现，`vs2` 指的是单个寄存器。因此，`vd` 寄存器组不得
+与 `vs2` 寄存器重叠。
+然而，在 `VLEN` < 128 的实现中，`vs2` 指的是由
+需要容纳 128 位标量元素组的寄存器数量组成的寄存器组。在这种情况下，`vd` 寄存器组不得
+与此 `vs2` 寄存器组重叠。
+
+[%autowidth]
+
+[%header,cols="4,4,4"]
+
+|===
+| 指令
+| 寄存器 
+| 不能重叠
+| vaes*.vs      | vs2      | vd
+| vsm4r.vs      | vs2      | vd 
+| vsha2c[hl]    | vs1, vs2 | vd
+| vsha2ms       | vs1, vs2 | vd
+| vsm3me        | vs2      | vd
+| vsm3c         | vs2      | vd
+|===
+
+[[crypto-vector-scalar-instructions]]
+
+==== 向量-标量指令
+
+[[crypto-vector-scalar-instructions]]
+
+RISC-V 向量扩展定义了三种向量-标量操作的编码，这些操作从 GPR 或 FP 寄存器获取其标量操作数：
+
+- OPIVX：标量 GPR _x_ 寄存器
+- OPFVF：标量 FP _f_ 寄存器
+- OPMVX：标量 GPR _x_ 寄存器
+
+然而，向量扩展包括向量归约操作，这些操作也可以被视为向量-标量操作，因为标量操作数来自向量寄存器 `vs1` 的元素 0。向量操作数在向量寄存器组 `vs2` 中提供。这些归约操作在其助记符中都使用 `.vs` 后缀。此外，归约操作在目标寄存器 `vd` 的元素 0 中生成标量结果。
+
+向量加密扩展定义了类似于这些向量归约操作的向量-标量指令，因为它们从向量寄存器获取标量操作数。然而，它们的不同之处在于它们从 `vs2` 获取标量元素组（参见 <<crypto-vector-element-groups>>），并将向量结果返回到 `vd`，`vd` 也是一个源向量操作数。这些向量-标量加密指令在其助记符中也使用 `.vs` 后缀。
+
+[NOTE]
+
+====
+我们选择使用 `vs2` 作为标量操作数，`vd` 作为向量操作数，以便我们可以使用 `vs1` 说明符作为这些指令的附加编码位。这使得这些指令具有更小的编码占用空间，为未来的其他指令留出更多空间。
+====
+
+这些指令使得可以将单个密钥（在 `vs2` 中指定为标量元素组）应用于寄存器组 `vd` 的每个元素组。
+
+[NOTE]
+
+====
+在应用处理器中，标量元素组最多占用一个寄存器。然而，在 VLEN<128 的实现中，它们将占用 2（VLEN=64）或 4（VLEN=32）个寄存器。
+====
+
+[NOTE]
+
+====
+通常会并行执行多个 AES 加密轮次（例如，在计数器模式中）使用相同的轮密钥。与其先将公共密钥扩展到整个向量组，不如使用这些向量-标量加密指令将轮密钥指定为标量元素组。
+====
+
+[[crypto-vector-software-portability]]
+
+==== 软件可移植性
+
+[[crypto-vector-software-portability]]
+
+以下内容包含一些指南，以确保基于向量加密的代码在具有不同 `VLEN` 值的实现中具有可移植性。
+
+应用处理器::
+应用处理器预计将遵循 V 扩展，因此 `VLEN` ≥ 128。
+
+[NOTE]
+
+====
+由于大多数特定于加密的指令的 `EGW`=128，因此这些指令无需做任何特殊处理即可支持 `VLEN`=128 的实现。
+
+然而，SHA-512 和 SM3 指令的 `EGW`=256。对于 `VLEN`=128 的实现，需要将 `LMUL` 加倍，以便在一对寄存器中创建 256 位元素。使用这种加倍的 `LMUL` 编写的代码不会影响 `VLEN` ≥ 256 实现的结果，因为 `vl` 控制处理的元素组数量。因此，我们建议实现 SHA-512 和 SM3 的库使用加倍的 `LMUL`，以确保软件能够在所有 `VLEN` ≥ 128 的实现上正常运行。
+
+虽然这种加倍的 `LMUL` 对于 `VLEN` ≥ 256 的实现是安全的，但它可能不够优化，因为它会导致不必要的寄存器压力，并可能在某些微架构中引起性能损失。因此，我们建议库在提供 SHA-512 和 SM3 的可移植代码的同时，也为 `VLEN` ≥ 256 的实现提供优化后的代码。
+====
+
+[%autowidth]
+
+[%header,cols="4,4,4,4"]
+
+|===
+| 算法
+| 指令
+| VLEN
+| LMUL
+| SHA-512 |  vsha2* | 64 | vl/2
+| SM3     | vsm3*   | 32 | vl/4
+|===
+
+[NOTE]
+
+====
+我们建议所有应用处理器的库代码都编写为可以在任何 `VLEN` ≥ 128 的实现上运行。这样的库也鼓励为 `VLEN` ≥ 256 的实现提供 SHA-512 和 SM3 的优化代码。
+====
+
+嵌入式处理器::
+
+嵌入式处理器通常具有 `VLEN` < 128 的实现。这将需要编写具有更大 `LMUL` 值的代码，以便形成元素组。
+
+`.vs` 指令需要 `EGW`=128 的标量元素组。在 `VLEN` < 128 的实现中，这些标量元素组将跨寄存器形成。这与大多数向量指令中的标量不同，后者通常消耗单个寄存器的一部分。
+
+[NOTE]
+
+====
+我们建议为 `VLEN`=32 和 `VLEN`=64 提供不同的代码，因为为 `VLEN`=32 编写的代码可能对 `VLEN`=64 的实现来说过于繁重。
+====
+
+[[crypto_vector_extensions]]
+
+=== 扩展概述
+
+[[crypto_vector_extensions]]
+
+本节介绍了向量加密指令集扩展规范中的所有扩展。
+
+<<zvknh,Zvknhb>> 和 <<zvbc>> 向量加密扩展——以及相应的复合扩展 <<Zvkn>> 和 <<Zvks>>——需要 Zve64x 基础或应用 ("V") 基础向量扩展。
+
+所有其他向量加密扩展可以建立在任何嵌入式 (Zve*) 或应用 ("V") 基础向量扩展之上。
+
+所有在本向量加密规范中定义的特定于加密的指令（即，<<zvkned>>、<<zvknh,Zvknh[ab]>>、<<Zvkg>>、<<Zvksed>> 和 <<zvksh>>，但不包括 <<zvbb>>、<<zvkb>> 或 <<zvbc>>）应以数据独立的执行延迟执行，如 link:https://github.com/riscv/riscv-crypto/releases/tag/v1.0.1-scalar[RISC-V 标量加密扩展规范] 中定义。需要注意的是，向量加密指令独立于 `Zkt` 扩展的实现，不要求实现 `Zkt`。
+
+本规范包括一个 <<Zvkt>> 扩展，当实现时，要求某些向量指令（包括 <<zvbb>>、<<zvkb>> 和 <<zvbc>>）以数据独立的执行延迟执行。
+
+检测单个加密扩展使用统一的软件 RISC-V 发现方法。
+
+[NOTE]
+
+====
+在撰写本文时，这些发现机制仍在进行中。
+====
+
+[[zvbb,Zvbb]]
+
+==== `Zvbb` - 向量基本位操作
+
+[[zvbb,Zvbb]]
+
+向量基本位操作指令。
+
+[NOTE]
+
+====
+此扩展是 <<Zvkb>> 扩展的超集。
+====
+
+[%autowidth]
+
+[%header,cols="2,4"]
+
+|===
+| 助记符
+| 指令
+| vandn.[vv,vx]      | <<insns-vandn>>
+| vbrev.v            | <<insns-vbrev>>
+| vbrev8.v           | <<insns-vbrev8>>
+| vrev8.v            | <<insns-vrev8>>
+| vclz.v             | <<insns-vclz>>
+| vctz.v             | <<insns-vctz>>
+| vcpop.v            | <<insns-vcpop>>
+| vrol.[vv,vx]       | <<insns-vrol>>
+| vror.[vv,vx,vi]    | <<insns-vror>>
+| vwsll.[vv,vx,vi]   | <<insns-vwsll>>
+|===
+
+[[zvbc,Zvbc]]
+
+==== `Zvbc` - 向量无进位乘法
+
+[[zvbc,Zvbc]]
+
+通用无进位乘法指令，通常用于加密和哈希（例如，椭圆曲线加密、GHASH、CRC）。
+
+这些指令仅为 `SEW`=64 定义。
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+| 助记符
+| 指令
+| vclmul.[vv,vx]     | <<insns-vclmul>>
+| vclmulh.[vv,vx]    | <<insns-vclmulh>>
+|===
+
+[[zvkb,Zvkb]]
+
+==== `Zvkb` - 向量加密位操作
+
+[[zvkb,Zvkb]]
+
+向量位操作指令，对于安全高效地实现常见的加密工作负载至关重要。
+
+[NOTE]
+
+====
+此 Zvkb 扩展是 Zvbb 扩展的适当子集。Zvkb 允许向量加密实现而无需承担实现 Zvbb 扩展中额外位操作指令的成本：vbrev.v、vclz.v、vctz.v、vcpop.v 和 vwsll.[vv,vx,vi]。
+====
+
+[%autowidth]
+
+[%header,cols="2,4"]
+
+|===
+| 助记符
+| 指令
+| vandn.[vv,vx]      | <<insns-vandn>>
+// | vbrev.v            | <<insns-vbrev>>
+| vbrev8.v           | <<insns-vbrev8>>
+| vrev8.v            | <<insns-vrev8>>
+// | vclz.v             | <<insns-vclz>>
+// | vctz.v             | <<insns-vctz>>
+// | vcpop.v            | <<insns-vcpop>>
+| vrol.[vv,vx]       | <<insns-vrol>>
+| vror.[vv,vx,vi]    | <<insns-vror>>
+// | vwsll.[vv,vx,vi]   | <<insns-vwsll>>
+|===
+
+[[zvkg,Zvkg]]
+
+==== `Zvkg` - 向量 GCM/GMAC
+
+[[zvkg,Zvkg]]
+
+指令用于高效实现 GHASH~H~，该算法用于 Galois/Counter Mode (GCM) 和 Galois Message Authentication Code (GMAC)。
+
+所有这些指令都在由四个 32 位元素组成的 128 位元素组上工作。
+
+GHASH~H~ 在 link:https://csrc.nist.gov/publications/detail/sp/800-38d/final[NIST Special Publication 800-38D] "Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC" cite:[nist:gcm] (NIST 规范) 中定义。
+
+[NOTE]
+
+====
+GCM 与块密码（例如 AES 和 SM4）结合使用，以加密消息并提供认证。GMAC 用于在不加密的情况下提供消息认证。
+====
+
+为了避免侧信道定时攻击，这些指令应以数据独立的时间实现。
+
+处理的元素组数量为 `vl`/`EGS`。`vl` 必须设置为要处理的 `SEW=32` 元素的数量，因此必须是 `EGS=4` 的倍数。+
+同样，`vstart` 必须是 `EGS=4` 的倍数。
+
+[%autowidth]
+
+[%header,cols="^2,4,4,4"]
+
+|===
+|SEW
+|EGW
+|助记符
+|指令
+| 32 | 128 | vghsh.vv | <<insns-vghsh>>
+| 32 | 128 | vgmul.vv | <<insns-vgmul>>
+|===
+
+[[zvkned,Zvkned]]
+
+==== `Zvkned` - NIST 套件：向量 AES 块密码
+
+[[zvkned,Zvkned]]
+
+用于加速 AES 块密码的加密、解密和密钥调度功能的指令，如联邦信息处理标准出版物 197 中定义的 cite:[nist:fips:197]
+
+所有这些指令都在由四个 32 位元素组成的 128 位元素组上工作。
+
+为了获得最佳性能，建议在 `VLEN`>=128 的系统上实现这些指令。在 `VLEN`<128 的系统上，可以通过使用 LMUL =2 和 LMUL=4 分别将两个或四个寄存器的 32 位元素连接起来形成元素组。
+
+// 对于 `VLEN<128` 的实现，应考虑现有的
+// 标量加密扩展，特别是 <<Zkne,Zkne>> 和 <<Zknd,Zknd>>
+// 用于加速加密操作。
+
+为了帮助避免侧信道定时攻击，这些指令应以数据独立的时间实现。
+
+处理的元素组数量为 `vl`/`EGS`。`vl` 必须设置为要处理的 `SEW=32` 元素的数量，因此必须是 `EGS=4` 的倍数。+
+同样，`vstart` 必须是 `EGS=4` 的倍数。
+
+[%autowidth]
+
+[%header,cols="^2,4,4,4"]
+
+|===
+|SEW
+|EGW
+|助记符
+|指令
+| 32| 128 | vaesef.[vv,vs]  | <<insns-vaesef>>
+| 32| 128 | vaesem.[vv,vs]  | <<insns-vaesem>>
+| 32| 128 | vaesdf.[vv,vs]  | <<insns-vaesdf>>
+| 32| 128 | vaesdm.[vv,vs]  | <<insns-vaesdm>>
+| 32| 128 | vaeskf1.vi      | <<insns-vaeskf1>>
+| 32| 128 | vaeskf2.vi      | <<insns-vaeskf2>>
+| 32| 128 | vaesz.vs        | <<insns-vaesz>>
+|===
+
+[[zvknh, zvknh[ab]]]
+
+==== `Zvknh[ab]` - NIST 套件：向量 SHA-2 安全哈希
+
+[[zvknh, zvknh[ab]]]
+
+用于加速 SHA-2 的指令，如 FIPS PUB 180-4 安全哈希标准 (SHS) 中定义的 cite:[nist:fips:180:4]
+
+`SEW` 区分 SHA-256 (`SEW`=32) 和 SHA-512 (`SEW`=64)。
+
+- SHA-256：这些指令在由四个 32 位元素组成的 128 位元素组上工作。
+- SHA-512：这些指令在由四个 64 位元素组成的 256 位元素组上工作。
+
+[%autowidth]
+
+[%header,cols="^2,^2,^2,2"]
+
+|===
+|SEW
+|EGW
+|SHA-2
+|扩展
+|32 | 128 | SHA-256 | Zvknha, Zvknhb
+|64 | 256 | SHA-512 | Zvknhb
+|===
+
+// link:https://doi.org/10.6028/NIST.FIPS.180-4[FIPS PUB 180-4 安全哈希标准 (SHS)]
+
+- Zvknhb 支持 SHA-256 和 SHA-512。
+- Zvknha 仅支持 SHA-256。
+
+// [NOTE]
+// ====
+// 如果实现了 Zvknhb，`SEW` 用于区分 SHA-256 (SEW=32) 和 SHA-512 (SEW=64)。
+// 如果实现了 Zvknha，仅支持 SHA-256，并且 SEW 必须是 32。
+// ====
+
+VLEN < 128 的 SHA-256 实现需要 LMUL>1 来组合寄存器组中的 32 位元素以提供元素组的所有四个元素。
+
+VLEN < 256 的 SHA-512 实现需要 LMUL>1 来组合寄存器组中的 64 位元素以提供元素组的所有四个元素。
+
+// SHA-2 定义在
+// link:https://doi.org/10.6028/NIST.FIPS.180-4[FIPS PUB 180-4 安全哈希标准 (SHS)]。
+
+为了帮助避免侧信道定时攻击，这些指令应以数据独立的时间实现。
+
+// [NOTE]
+// ====
+// 建议这些指令的实现具有 VLEN≥128。
+// // 此外，为了在 SHA512 中获得最佳性能，建议这些指令的实现具有 VLEN≥256。
+// 当 VLEN<EGW 时，软件需要使用适当的 LMUL，以便从指定的寄存器组中组合元素以形成完整的元素组。
+// ====
+
+处理的元素组数量为 `vl`/`EGS`。
+`vl` 必须设置为要处理的 `SEW` 元素的数量，因此必须是 `EGS=4` 的倍数。+
+同样，`vstart` 必须是 `EGS=4` 的倍数。
+
+[%autowidth]
+
+[%header,cols="2,4"]
+
+|===
+// |`VLENmin`
+|助记符
+|指令
+// | 128
+| vsha2ms.vv   | <<insns-vsha2ms>>
+// | 128
+| vsha2c[hl].vv    | <<insns-vsha2c>>
+|===
+
+[[zvksed,Zvksed]]
+
+==== `Zvksed` - ShangMi 套件：SM4 块密码
+
+[[zvksed,Zvksed]]
+
+用于加速 SM4 块密码的加密、解密和密钥调度功能的指令。
+
+SM4 块密码在 _32907-2016: {SM4} 块密码算法_ 中指定
+
+还有其他各种描述 SM4 块密码的资源。
+虽然不是标准的最终版本，
+link:https://www.rfc-editor.org/rfc/rfc8998.html[RFC 8998 ShangMi (SM) 密码套件用于 TLS 1.3]
+是有用且易于访问的。
+
+所有这些指令都在由四个 32 位元素组成的 128 位元素组上工作。
+
+// 实现 `VLEN<128` 的系统应考虑现有的
+// 标量加密扩展，特别是 <<Zkne,Zkne>> 和 <<Zknd,Zknd>>
+// 用于加速加密操作。
+
+为了帮助避免侧信道定时攻击，这些指令应以数据独立的时间实现。
+
+处理的元素组数量为 `vl`/`EGS`。`vl` 必须设置为要处理的 `SEW=32` 元素的数量，因此必须是 `EGS=4` 的倍数。+
+同样，`vstart` 必须是 `EGS=4` 的倍数。
+
+[%autowidth]
+
+[%header,cols="^2,4,4,4"]
+
+|===
+|SEW
+|EGW
+|助记符
+|指令
+| 32 | 128 | vsm4k.vi        | <<insns-vsm4k>>
+| 32 | 128 | vsm4r.[vv,vs]   | <<insns-vsm4r>>
+|===
+
+[[zvksh,Zvksh]]
+
+==== `Zvksh` - ShangMi 套件：SM3 安全哈希
+
+[[zvksh,Zvksh]]
+
+用于加速 SM3 哈希函数功能的指令。
+
+SM3 安全哈希算法在 32905-2016: SM3 加密哈希算法中指定 cite:[gbt:sm4]
+
+还有其他各种描述 SM3 安全哈希的资源。虽然不是标准的最终版本，link:https://www.rfc-editor.org/rfc/rfc8998.html[RFC 8998 ShangMi (SM) 密码套件用于 TLS 1.3] 提供了一个有用且易于获取的参考。
+
+所有这些指令都在由八个 32 位元素组成的 256 位元素组上工作。
+
+VLEN < 256 的实现需要 LMUL>1 来组合寄存器组中的 32 位元素以提供元素组的所有八个元素。
+
+// 这些指令在 `VLEN`≥256 的实现上最有效。
+// 它们还将在 `VLEN`=128 的实现上提供实质性好处，但需要 `LMUL`>1 以便在寄存器组内组合元素以形成完整的元素组。
+// `VLEN`<128 的实现可能不太高效，应考虑现有的
+// 标量加密扩展，特别是 `Zkne` 和 `Zknd`，
+// 用于加速加密操作。
+
+为了帮助避免侧信道定时攻击，这些指令应以数据独立的时间实现。
+
+处理的元素组数量为 `vl`/`EGS`。`vl` 必须设置为要处理的 `SEW=32` 元素的数量，因此必须是 `EGS=8` 的倍数。+
+同样，`vstart` 必须是 `EGS=8` 的倍数。
+
+[%autowidth]
+
+[%header,cols="2,4,4,4"]
+
+|===
+| SEW
+| EGW
+| 助记符
+| 指令
+| 32 | 256 | vsm3me.vv | <<insns-vsm3me>>
+| 32 | 256 | vsm3c.vi   | <<insns-vsm3c>>
+|===
+
+[[zvkn,Zvkn]]
+
+==== `Zvkn` - NIST 算法套件
+
+[[zvkn,Zvkn]]
+
+此扩展是以下其他扩展的简写：
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+|包含的扩展
+|描述
+| Zvkned  | <<Zvkned>>
+| Zvknhb  | <<zvknh,Zvknhb>>
+// | Zvbb    | <<Zvbb>>
+| Zvkb    | <<Zvkb>>
+// | Zvbc    | <<Zvbc>>
+| Zvkt    | <<Zvkt>>
+|===
+
+[NOTE]
+
+====
+虽然 Zvkg 和 Zvbc 不是此扩展的一部分，但建议至少实现其中之一，以便与此扩展一起实现高效的 AES-GCM。
+====
+
+[[zvknc,Zvknc]]
+
+==== `Zvknc` - 带无进位乘法的 NIST 算法套件
+
+[[zvknc,Zvknc]]
+
+此扩展是以下其他扩展的简写：
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+|包含的扩展
+|描述
+| Zvkn  | <<Zvkn>>
+| Zvbc  | <<Zvbc>>
+|===
+
+[NOTE]
+
+====
+此扩展将 NIST 算法套件与向量无进位乘法扩展结合，以实现 AES-GCM。
+====
+
+[[zvkng,Zvkng]]
+
+==== `Zvkng` - 带 GCM 的 NIST 算法套件
+
+[[zvkng,Zvkng]]
+
+此扩展是以下其他扩展的简写：
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+|包含的扩展
+|描述
+| Zvkn  | <<Zvkn>>
+| Zvkg  | <<Zvkg>>
+|===
+
+[NOTE]
+
+====
+此扩展将 NIST 算法套件与 GCM/GMAC 扩展结合，以实现高性能的 AES-GCM。
+====
+
+[[zvks,Zvks]]
+
+==== `Zvks` - ShangMi 算法套件
+
+[[zvks,Zvks]]
+
+此扩展是以下其他扩展的简写：
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+|包含的扩展
+|描述
+| Zvksed  | <<Zvksed>>
+| Zvksh   | <<Zvksh>>
+// | Zvbb    | <<Zvbb>>
+| Zvkb    | <<Zvkb>>
+// | Zvbc    | <<Zvbc>>
+| Zvkt    | <<Zvkt>>
+|===
+
+[NOTE]
+
+====
+虽然 Zvkg 和 Zvbc 不是此扩展的一部分，但建议至少实现其中之一，以便与此扩展一起实现高效的 SM4-GCM。
+====
+
+[[zvksc,Zvksc]]
+
+==== `Zvksc` - 带无进位乘法的 ShangMi 算法套件
+
+[[zvksc,Zvksc]]
+
+此扩展是以下其他扩展的简写：
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+|包含的扩展
+|描述
+| Zvks  | <<Zvks>>
+| Zvbc  | <<Zvbc>>
+|===
+
+[NOTE]
+
+====
+此扩展将 ShangMi 算法套件与向量无进位乘法扩展结合，以实现 SM4-GCM。
+====
+
+[[zvksg,Zvksg]]
+
+==== `Zvksg` - 带 GCM 的 ShangMi 算法套件
+
+[[zvksg,Zvksg]]
+
+此扩展是以下其他扩展的简写：
+
+[%autowidth]
+
+[%header,cols="^2,4"]
+
+|===
+|包含的扩展
+|描述
+| Zvks  | <<Zvks>>
+| Zvkg  | <<Zvkg>>
+|===
+
+[NOTE]
+
+====
+此扩展将 ShangMi 算法套件与 GCM/GMAC 扩展结合，以实现高性能的 SM4-GCM。
+====
+
+[[zvkt,Zvkt]]
+
+==== `Zvkt` - 向量数据独立执行延迟
+
+[[zvkt,Zvkt]]
+
+Zvkt 扩展要求以下列表中的所有已实现指令都必须按照link:https://github.com/riscv/riscv-crypto/releases/tag/v1.0.1-scalar[RISC-V 标量加密扩展规范] 中定义的数据独立执行延迟 (DIEL) 执行。
+
+数据独立执行延迟（DIEL）适用于指令的所有数据操作数，即便它们不在主体中或处于非活动状态。然而，DIEL 并不适用于其他值，例如 `vl`、`vtype` 和掩码，这些值主要用于控制掩码向量指令的执行时机。此外，DIEL 也不适用于指令编码中指定的常量值，如零寄存器（`x0`），以及指令的立即数字段中的值（即 `imm` 和 `uimm`）。
+
+在某些情况下——这些情况在下面的列表中明确指定——用作控制而不是数据的操作数不受 DIEL 约束。
+
+[NOTE]
+
+====
+DIEL 有助于防止侧信道定时攻击，这些攻击通过分析执行时间来推测应保密的数据值，通常包括加密密钥、明文以及部分加密文本。然而，DIEL 并不旨在保护软件及其加密算法的机密性，因为假设攻击者已经知道这些内容。因此，DIEL 不适用于指令编码中嵌入的常量值。
+
+需要注意的是，未在主体中或被掩码掉的元素的值不会影响指令的执行延迟，尽管这些元素有时包含需要保密的数据。
+
+= All <<Zvbb>>  instructions
+
+===== 所有 <<Zvbb>> 指令
+
+[NOTE]
+====
+
+所有 <<Zvkb>> 指令也受 DIEL 约束，因为它们是 <<Zvbb>> 的适当子集。
+
+= All <<Zvbc>> instructions
+
+===== 所有 <<Zvbc>> 指令
+
+===== add/sub
+
+===== 加/减
+
+===== add/sub with carry
+
+===== 带进位的加/减
+
+===== compare and set
+
+===== 比较和设置
+
+===== copy
+
+===== 复制
+
+===== extend
+
+===== 扩展
+
+===== logical
+
+===== 逻辑
+
+===== multiply
+
+===== 乘法
+
+===== multiply-add
+
+===== 乘加
+
+===== Integer Merge
+
+===== 整数合并
+
+===== permute
+
+===== 置换
+
+在 `vragather[ei16]` 指令的 `.vv` 和 `.xv` 形式中，`vs1` 和 `rs1` 中的值用作控制，因此不受 DIEL 约束。
+
+===== shift
+
+===== 移位
+
+// `vs1`、`rs1`、`imm` 中的值用作控制（即移位量），因此不受 DIEL 约束。
+
+===== slide
+
+===== 滑动
+
+在 vslide[up|down].vx 指令中，`rs1` 中的值用作控制（即滑动量），因此不受 DIEL 约束。
+
+[NOTE]
+
+====
+以下指令不受 Zvkt 影响：
+
+- *所有存储操作*
+- *所有浮点操作*
+- 饱和加/减
+- 裁剪
+- 压缩
+- 除法
+- 平均
+- 掩码操作
+- 最小/最大
+- 乘法饱和
+- 归约
+- 移位舍入
+====
+
+[[crypto_vector_insns, reftext="Vector Cryptography Instructions"]]
+
+=== 指令
+
+[[crypto_vector_insns, reftext="向量加密指令"]]
+
+[[insns-vaesdf, Vector AES decrypt final round]]
+
+==== vaesdf.[vv,vs]
+
+[[insns-vaesdf, 向量 AES 解密最终轮]]
+
+==== vaesdf.[vv,vs]
+
+简述::
+向量 AES 最终轮解密
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+* 仅适用于 `.vs` 形式：`vd` 寄存器组与 `vs2` 标量元素组重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| Vd  | 输入  | 128  | 4 | 32 | 轮状态
+| Vs2 | 输入  | 128  | 4 | 32 | 轮密钥
+| Vd  | 输出 | 128  | 4 | 32 | 新轮状态
+|===
+
+描述::
+执行 AES 块密码的最终轮解密。
+
+对 `vd` 中的每个轮状态元素组应用 InvShiftRows 和 InvSubBytes 步骤。然后将其与 `vs2` 中相应元素组（向量-向量形式）或 `vs2` 中的标量元素组（向量-标量形式）中的轮密钥进行异或。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vaesdm, Vector AES decrypt middle round]]
+
+==== vaesdm.[vv,vs]
+
+[[insns-vaesdm, Vector AES decrypt middle round]]
+
+==== vaesdm.[vv,vs]
+
+简述::
+向量 AES 中间轮解密
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+* 仅适用于 `.vs` 形式：`vd` 寄存器组与 `vs2` 标量元素组重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| Vd  | 输入  | 128  | 4 | 32 | 轮状态
+| Vs2 | 输入  | 128  | 4 | 32 | 轮密钥
+| Vd  | 输出 | 128  | 4 | 32 | 新轮状态
+|===
+
+描述::
+执行 AES 块密码的中间轮解密。
+
+对 `vd` 中的每个轮状态元素组应用 InvShiftRows 和 InvSubBytes 步骤。然后将其与 `vs2` 中相应元素组（向量-向量形式）或 `vs2` 中的标量元素组（向量-标量形式）中的轮密钥进行异或。结果然后应用于 InvMixColumns 步骤。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vaesef, Vector AES encrypt final round]]
+
+==== vaesef.[vv,vs]
+
+[[insns-vaesef, Vector AES encrypt final round]]
+
+==== vaesef.[vv,vs]
+
+简述::
+向量 AES 最终轮加密
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+* 仅适用于 `.vs` 形式：`vd` 寄存器组与 `vs2` 标量元素组重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| vd  | 输入  | 128  | 4 | 32 | 轮状态
+| vs2 | 输入  | 128  | 4 | 32 | 轮密钥 
+| vd  | 输出 | 128  | 4 | 32 | 新轮状态
+|===
+
+描述:: 
+执行 AES 块密码的最终轮加密。
+
+对 `vd` 中的每个轮状态元素组应用 SubBytes 和 ShiftRows 步骤。然后将其与 `vs2` 中相应元素组（向量-向量形式）或 `vs2` 中的标量元素组（向量-标量形式）中的轮密钥进行异或。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vaesem, Vector AES encrypt middle round]]
+
+==== vaesem.[vv,vs]
+
+[[insns-vaesem, Vector AES encrypt middle round]]
+
+==== vaesem.[vv,vs]
+
+简述::
+向量 AES 中间轮加密
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+* 仅适用于 `.vs` 形式：`vd` 寄存器组与 `vs2` 标量元素组重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| Vd  | 输入  | 128  | 4 | 32 | 轮状态
+| Vs2 | 输入  | 128  | 4 | 32 | 轮密钥
+| Vd  | 输出 | 128  | 4 | 32 | 新轮状态
+|===
+
+描述::
+执行 AES 块密码的中间轮加密。
+
+对 `vd` 中的每个轮状态元素组应用 SubBytes、ShiftRows 和 MixColumns 步骤。然后将其与 `vs2` 中相应元素组（向量-向量形式）或 `vs2` 中的标量元素组（向量-标量形式）中的轮密钥进行异或。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vaeskf1, Vector AES-128 Forward KeySchedule]]
+
+==== vaeskf1.vi
+
+[[insns-vaeskf1, Vector AES-128 Forward KeySchedule]]
+
+==== vaeskf1.vi
+
+简述::
+向量 AES-128 前向密钥调度生成
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| uimm | 输入  | -    | - | -  | 轮数 (rnd)
+| Vs2  | 输入  | 128  | 4 | 32 | 当前轮密钥
+| Vd   | 输出 | 128  | 4 | 32 | 下一轮密钥
+|===
+
+描述:: 
+执行 AES-128 密钥调度的单轮操作。
+
+在每个元素组内，从 `vs2` 中的当前轮密钥元素组和前一轮密钥的前一个字生成下一个轮密钥。最低有效字由当前轮密钥的最高有效字和由轮数选择的轮常数生成。
+
+轮数范围为 1 到 10，取自 `uimm[3:0]`，`uimm[4]` 被忽略。对于超出范围的 `uimm[3:0]` 值（0 和 11-15），通过反转 `uimm[3]` 映射到有效范围，因此 0 映射到 8，11-15 映射到 3-7。轮数用于指定生成第一个轮密钥字的轮常数。
+
+此指令的执行延迟应与操作的数据无关。
+
+[NOTE]
+
+====
+我们选择将超出范围的轮数映射到有效范围的值，因为这样做可以确保指令的行为对于所有 `uimm[4:0]` 值都得到完全定义，同时仅需最少的额外逻辑。
+====
+
+[source,Sail]
+
+操作::
+
+[source,Sail]
+
+--
+handle_illegal();  // 非法指令异常
+ // 将超出范围的立即数投影到范围内的值
+    }
+  }
+}
+--
+
+包含于::
+
+[[insns-vaeskf2, Vector AES-256 Forward KeySchedule]]
+
+==== vaeskf2.vi
+
+[[insns-vaeskf2, Vector AES-256 Forward KeySchedule]]
+
+==== vaeskf2.vi
+
+简述::
+向量 AES-256 前向密钥调度生成
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| Vd   | 输入  | 128  | 4 | 32 | 前一轮密钥
+| uimm | 输入  | -    | - | -  | 轮数 (rnd)
+| Vs2  | 输入  | 128  | 4 | 32 | 当前轮密钥
+| Vd   | 输出 | 128  | 4 | 32 | 下一轮密钥
+|===
+
+描述::
+执行 AES-256 密钥调度的单轮操作。
+
+在每个元素组内，从 `vd` 中的前一轮密钥元素组和前一轮密钥的前一个字生成下一个轮密钥。最低有效的字是通过对当前轮密钥的最有效字应用一个函数，然后将结果与轮常数进行异或生成的。轮数用于选择轮常数以及函数。
+
+轮数范围为 2 到 14，来自 `uimm[3:0]`；`uimm[4]` 被忽略。0-1 和 15 的超出范围的 `uimm[3:0]` 值通过反转 `uimm[3]` 映射到范围内的值。因此，0-1 映射到 8-9，15 映射到 7。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[NOTE]
+
+====
+我们选择将超出范围的轮数映射到范围内的值，因为这允许指令的行为对所有 `uimm[4:0]` 值完全定义，并且需要最少的额外逻辑。
+====
+
+[source,Sail]
+
+操作::
+
+[source,Sail]
+
+--
+handle_illegal();  // 非法指令异常
+// 将超出范围的立即数投影到范围内的值
+      let RoundKeyB[3:0] : bits(32)  = get_velem(vd, EGW=128, i); // 前一轮密钥
+    }
+  }
+}
+--
+
+包含于::
+
+[[insns-vaesz, Vector AES round zero]]
+
+==== vaesz.vs
+
+[[insns-vaesz, Vector AES round zero]]
+
+==== vaesz.vs
+
+简述::
+向量 AES 零轮加密/解密
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+* `vd` 寄存器组与 `vs2` 寄存器重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS 
+|EEW
+|定义
+| vd  | 输入  | 128  | 4 | 32 | 轮状态
+| vs2 | 输入  | 128  | 4 | 32 | 轮密钥 
+| vd  | 输出 | 128  | 4 | 32 | 新轮状态
+|===
+
+描述::
+执行 AES 块密码的零轮操作。此操作用于加密和解密。
+
+此指令仅有 `.vs` 形式。`Vs2` 持有一个标量元素组，作为所有轮状态元素组的轮密钥。每个元素组的新轮状态输出通过将轮密钥与 `vd` 的每个元素组进行异或生成。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[NOTE]
+
+====
+此指令用于避免在轮密钥对所有 128 位“通道”相同时需要“扩展” 128 位向量寄存器组。这样的扩展通常通过 `vrgather` 指令实现，这会在许多实现中影响性能。此指令仅存在 `.vs` 形式，因为 `.vv` 形式与 `vxor.vv vd, vs2, vd` 指令相同。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vandn, Vector And-Not]]
+
+==== vandn.[vv,vx]
+
+[[insns-vandn, Vector And-Not]]
+
+==== vandn.[vv,vx]
+
+简述::
+按位与非
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+向量-向量参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs1 | 输入  | 操作数1（取反）
+| Vs2 | 输入  | 操作数2
+| Vd  | 输出 | 结果
+|===
+
+向量-标量参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Rs1     | 输入  | 操作数1（取反）
+| Vs2     | 输入  | 操作数2 
+| Vd      | 输出 | 结果
+|===
+
+描述::
+执行按位与非操作。
+
+`Op1` 的每个位取反并与 `vs2` 中的相应位进行逻辑与。在向量-标量版本中，`Op1` 是标量寄存器 `rs1` 中的符号扩展或截断值。在向量-向量版本中，`Op1` 是 `vs1`。
+
+[NOTE]
+
+====
+此指令对 SHA3 的性能至关重要，特别是 FIPS 202 Keccak 置换的 Chi 步骤。通过 2 条指令模拟它预计会对性能产生重大影响。此指令的 `.vv` 形式是 SHA3 所需的；添加 `.vx` 形式是为了完整性。
+====
+
+[NOTE]
+
+====
+没有 .vi 版本的此指令，因为可以通过使用 `vand.vi` 指令的立即数值的取反来实现相同的功能。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vbrev, Vector Reverse Bits in Elements]]
+
+==== vbrev.v
+
+[[insns-vbrev, 向量反转元素中的位]]
+
+==== vbrev.v
+
+简述::
+向量反转元素中的位
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量)::
+
+[wavedrom, , svg]
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs2 | 输入  | 输入元素
+| Vd  | 输出 | 反转位的元素
+|===
+
+描述::
+对每个元素的位进行反转。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vbrev8, Vector Reverse Bits in Bytes]]
+
+==== vbrev8.v
+
+[[insns-vbrev8, 向量反转字节中的位]]
+
+==== vbrev8.v
+
+简述::
+向量反转字节中的位
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量)::
+
+[wavedrom, , svg]
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs2 | 输入  | 输入元素
+| Vd  | 输出 | 反转位的字节元素
+|===
+
+描述::
+对每个字节的位进行反转。
+
+[NOTE]
+
+====
+此指令通常用于在未实现 zvkg 扩展时的 GCM。此字节级指令为所有 SEW 定义，以消除在处理更宽元素时更改 SEW 的需要。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vclmul, Vector Carry-less Multiply]]
+
+==== vclmul.[vv,vx]
+
+[[insns-vclmul, 向量无进位乘法]]
+
+==== vclmul.[vv,vx]
+
+简述::
+向量无进位乘法（返回乘积的低半部分）
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 64 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs1/Rs1 | 输入  | 乘数
+| Vs2 | 输入  | 被乘数
+| Vd  | 输出 | 无进位乘积的低半部分
+|===
+
+描述::
+生成 128 位无进位乘积的低半部分。
+
+`vs2` 向量寄存器中的每个 64 位元素与 `vs1` 中的每个 64 位元素（向量-向量）或整数寄存器 `rs1` 中的 64 位值（向量-标量）进行无进位乘法。结果是无进位乘积的最低 64 位。
+
+[NOTE]
+
+====
+64 位无进位乘法指令可以在没有 `zvkg` 扩展的情况下实现 GCM。我们没有排除这些指令，因为 64 位无进位乘法可以轻松地从 `zvkg` 扩展中的指令派生，并且在其他领域也具有应用价值。我们将其他 SEW 值视为保留，以避免妨碍未来扩展使用此操作码进行不同元素宽度的操作。例如，未来的扩展可能会定义 `SEW`=32 版本的此指令，从而使 `Zve32*` 实现支持向量无进位乘法指令。
+====
+
+[source,sail]
+
+--
+操作::
+
+[source,sail]
+--
+
+包含于::
+
+[[insns-vclmulh, Vector Carry-less Multiply Return High Half]]
+
+==== vclmulh.[vv,vx]
+
+[[insns-vclmulh, 向量无进位乘法返回高半部分]]
+
+==== vclmulh.[vv,vx]
+
+简述::
+向量无进位乘法（返回乘积的高半部分）
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 64 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs1 | 输入  | 乘数
+| Vs2 | 输入  | 被乘数
+| Vd  | 输出 | 无进位乘积的高半部分
+|===
+
+描述::
+生成 128 位无进位乘积的高半部分。
+
+`vs2` 向量寄存器中的每个 64 位元素与 `vs1` 中的每个 64 位元素（向量-向量）或整数寄存器 `rs1` 中的 64 位值（向量-标量）进行无进位乘法。结果是无进位乘积的最高 64 位。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vclz, Vector Count Leading Zeros]]
+
+==== vclz.v
+
+[[insns-vclz, 向量前导零计数]]
+
+==== vclz.v
+
+简述::
+向量前导零计数
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量)::
+
+[wavedrom, , svg]
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs2 | 输入  | 输入元素
+| Vd  | 输出 | 前导零位数
+|===
+
+描述::
+对每个元素执行前导零计数。
+
+对于零值输入，结果为 SEW 的值。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vcpop, Vector Population Count]]
+
+==== vcpop.v
+
+[[insns-vcpop, 向量人口计数]]
+
+==== vcpop.v
+
+简述::
+计算每个元素中设置的位数
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量)::
+
+[wavedrom, , svg]
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs2 | 输入  | 输入元素
+| Vd  | 输出 | 设置的位数
+|===
+
+描述::
+对每个元素执行人口计数。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vctz, Vector Count Trailing Zeros]]
+
+==== vctz.v
+
+[[insns-vctz, 向量尾随零计数]]
+
+==== vctz.v
+
+简述::
+向量尾随零计数
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量)::
+
+[wavedrom, , svg]
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs2 | 输入  | 输入元素
+| Vd  | 输出 | 尾随零位数
+|===
+
+描述::
+对每个元素执行尾随零计数。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vghsh, Vector GHASH Add-Multiply]]
+
+==== vghsh.vv
+
+[[insns-vghsh, 向量 GHASH 加-乘]]
+
+==== vghsh.vv
+
+简述::
+在 GHASH Galois-Field 上进行向量加-乘
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|SEW
+|定义
+| Vd  | 输入  | 128  | 4 | 32 | 部分哈希 (Y~i~)
+| Vs1 | 输入  | 128  | 4 | 32 | 密文 (X~i~)
+| Vs2 | 输入  | 128  | 4 | 32 | 哈希子密钥 (H)
+| Vd  | 输出 | 128  | 4 | 32 | 部分哈希 (Y~i+1~)
+|===
+
+描述:: 
+执行 GHASH~H~ 算法的单次“迭代”。
+
+此指令将所有输入和输出视为 128 位多项式，并在 GF[2] 上执行操作。它通过将当前部分哈希 (Y~i~) 加到密文块 (X~i~)，然后将此和乘以哈希子密钥 (H)（在 GF(2^128^) 上）来生成下一个部分哈希 (Y~i+1~)。
+
+在 GF(2^128^) 上的乘法是两个 128 位多项式的无进位乘法，模 GHASH 的不可约多项式 (x^128^ + x^7^ + x^2^ + x + 1)。
+
+操作可以简洁地定义为
+// Y~i+1~ = (Y~i~ &#183; H) ^ X~i~
+Y~i+1~ = ((Y~i~ ^ X~i~) &#183; H)
+
+NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~...x~127~，对于多项式 x~0~ + x~1~u +x~2~ u^2^ + ... + x~127~u^127^。这可以看作是内存中字节元素的集合，最低系数的字节（即 0,1,2,3,4,5,6,7）位于最低内存地址。由于字节中的位是反转的，此指令在字节内执行位交换以将位放入标准顺序（例如，7,6,5,4,3,2,1,0）。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[NOTE]
+
+====
+我们正在反转输入和输出的字节位，以便中间值与 NIST 规范一致。这些反转实现起来很便宜，因为它们无条件地交换位位置，因此不需要任何逻辑。
+====
+
+[NOTE]
+
+====
+由于相同的哈希子密钥 `H` 通常会在给定消息上重复使用，未来的扩展可能会定义此指令的向量-标量版本，其中 `vs2` 是标量元素组。这将有助于在 `LMUL` > 1 时减少寄存器压力。
+====
+
+[source,pseudocode]
+
+操作::
+
+[source,pseudocode]
+
+--
+// 操作数在每个字节中反转输入
+    handle_illegal();  // 非法指令异常
+    let Y = (get_velem(vd,EGW=128,i));  // 当前部分哈希
+    let X = get_velem(vs1,EGW=128,i);  // 块密码输出
+    let H = brev8(get_velem(vs2,EGW=128,i)); // 哈希子密钥
+        Z ^= H
+      H = H << 1; // 左移 H 1 位
+        H ^= 0x87; // 使用 x^7 + x^2 + x^1 + 1 多项式进行约简
+    }
+    let result = brev8(Z); // 反转字节位以返回到 GCM 标准顺序
+  }
+ }
+}
+--
+
+包含于::
+
+[[insns-vgmul, Vector GHASH Multiply]]
+
+==== vgmul.vv
+
+[[insns-vgmul, 向量 GHASH 乘法]]
+
+==== vgmul.vv
+
+简述::
+在 GHASH Galois-Field 上进行向量乘法
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为 32 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|SEW
+|定义
+| Vd  | 输入  | 128  | 4 | 32 | 乘数
+| Vs2 | 输入  | 128  | 4 | 32 | 被乘数
+| Vd  | 输出 | 128  | 4 | 32 | 乘积
+|===
+
+描述:: 
+执行 GHASH~H~ 乘法。
+
+此指令将所有输入和输出视为 128 位多项式，并在 GF[2] 上执行操作。它生成两个 128 位输入在 GF(2^128^) 上的乘积。
+
+在 GF(2^128^) 上的乘法是两个 128 位多项式的无进位乘法，模 GHASH 的不可约多项式 (x^128^ + x^7^ + x^2^ + x + 1)。
+
+NIST 规范（见 <<zvkg>>）按从左到右的顺序排列系数 x~0~x~1~x~2~...x~127~，对于多项式 x~0~ + x~1~u +x~2~ u^2^ + ... + x~127~u^127^。这可以看作是内存中字节元素的集合，最低系数的字节（即 0,1,2,3,4,5,6,7）位于最低内存地址。由于字节中的位是反转的，此指令在字节内执行位交换以将位放入标准顺序（例如，7,6,5,4,3,2,1,0）。
+
+此指令的执行延迟必须始终与操作的数据无关。
+
+[NOTE]
+
+====
+我们正在反转输入和输出的字节位，以便中间值与 NIST 规范一致。这些反转实现起来很便宜，因为它们无条件地交换位位置，因此不需要任何逻辑。
+====
+
+[NOTE]
+
+====
+由于相同的被乘数通常会在给定消息上重复使用，未来的扩展可能会定义此指令的向量-标量版本，其中 `vs2` 是标量元素组。这将有助于在 `LMUL` > 1 时减少寄存器压力。
+====
+
+[NOTE]
+
+====
+此指令与 `vghsh.vv` 相同，只是 vs1=0。此指令通常用于 GHASH 代码。在某些情况下，它后面会跟一个 XOR 以执行乘加。实现可能会选择融合这两个指令，以提高不使用 `vghsh.vv` 指令的加乘形式的 GHASH 代码的性能。
+====
+
+[source,pseudocode]
+
+操作::
+
+[source,pseudocode]
+
+--
+// 操作数在每个字节中反转输入
+    handle_illegal();  // 非法指令异常
+    let Y = brev8(get_velem(vd,EGW=128,i));  // 乘数
+    let H = brev8(get_velem(vs2,EGW=128,i)); // 被乘数
+        Z ^= H
+      H = H << 1; // 左移 H 1 位
+        H ^= 0x87; // 使用 x^7 + x^2 + x^1 + 1 多项式进行约简
+    }
+  }
+ }
+}
+--
+
+包含于::
+
+[[insns-vrev8, Vector Reverse Bytes]]
+
+==== vrev8.v
+
+[[insns-vrev8, 向量反转字节]]
+
+==== vrev8.v
+
+简述::
+向量反转字节
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量)::
+
+[wavedrom, , svg]
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs2 | 输入  | 输入元素
+| Vd  | 输出 | 反转字节的元素
+|===
+
+描述::
+对 `vs2` 的每个元素执行字节反转，有效地执行字节序交换。
+
+// 此指令必须始终以其执行延迟不依赖于操作的数据的方式实现。
+
+[NOTE]
+
+====
+此元素级字节序交换对于包括 SHA2 和 SM3 在内的几种加密算法是必需的。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vrol, Vector Rotate Left]]
+
+==== vrol.[vv,vx]
+
+[[insns-vrol, 向量左旋]]
+
+==== vrol.[vv,vx]
+
+简述::
+向量按向量/标量左旋
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+向量-向量参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs1 | 输入  | 旋转量
+| Vs2 | 输入  | 数据
+| Vd  | 输出 | 旋转后的数据
+|===
+
+向量-标量参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Rs1     | 输入  | 旋转量
+| Vs2     | 输入  | 数据
+| Vd      | 输出 | 旋转后的数据
+|===
+
+描述:: 
+对 `vs2` 的每个元素执行按位左旋。
+
+`vs2` 中的元素按 `vs1`（向量-向量）或整数寄存器 `rs1`（向量-标量）指定的旋转量左旋。仅使用旋转量值的低 log2(`SEW`) 位，所有其他位被忽略。
+
+// 此指令必须始终以其执行延迟不依赖于操作的数据的方式实现。
+
+[NOTE]
+
+====
+此指令没有立即数形式（即 `vrol.vi`），因为可以通过取反旋转量并使用右旋指令的立即数形式（即 `vror.vi`）实现相同的功能。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vror, Vector Rotate Right]]
+
+==== vror.[vv,vx,vi]
+
+[[insns-vror, 向量右旋]]
+
+==== vror.[vv,vx,vi]
+
+简述::
+向量按向量/标量/立即数右旋
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+编码 (向量-标量)::
+
+[wavedrom, , svg]
+
+编码 (向量-立即数)::
+
+[wavedrom, , svg]
+
+向量-向量参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs1 | 输入  | 旋转量
+| Vs2 | 输入  | 数据
+| Vd  | 输出 | 旋转后的数据
+|===
+
+向量-标量/立即数参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Rs1/imm | 输入  | 旋转量
+| Vs2     | 输入  | 数据
+| Vd      | 输出 | 旋转后的数据
+|===
+
+描述:: 
+对 `vs2` 的每个元素执行按位右旋。
+
+`vs2` 中的元素按 `vs1`（向量-向量）、整数寄存器 `rs1`（向量-标量）或立即数值（向量-立即数）指定的旋转量右旋。仅使用旋转量值的低 log2(`SEW`) 位，所有其他位被忽略。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[insns-vsha2c, Vector SHA-2 Compression]]
+
+==== vsha2c[hl].vv
+
+[[insns-vsha2c, 向量 SHA-2 压缩]]
+
+==== vsha2c[hl].vv
+
+简述::
+向量 SHA-2 两轮压缩
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量) 高部分::
+
+[wavedrom, , svg]
+
+编码 (向量-向量) 低部分::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `zvknha`: `SEW` 为 32 以外的任何值
+* `zvknhb`: `SEW` 为 32 或 64 以外的任何值
+* `vd` 寄存器组与 `vs1` 或 `vs2` 重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|EEW
+|定义
+| Vd  | 输入  | 4*SEW  | 4 | SEW | 当前状态 {c, d, g, h}
+| Vs1 | 输入  | 4*SEW  | 4 | SEW | 消息调度加常量[3:0]
+| Vs2 | 输入  | 4*SEW  | 4 | SEW | 当前状态 {a, b, e, f}
+| Vd  | 输出 | 4*SEW  | 4 | SEW | 下一个状态 {a, b, e, f}
+|===
+
+描述::
+
+- `SEW`=32: 执行 2 轮 SHA-256 压缩 (`zvknha` 和 `zvknhb`)
+- `SEW`=64: 执行 2 轮 SHA-512 压缩 (`zvkhnb`)
+
+`vs1` 中的两个字与 `vd` 和 `vs1` 中的当前状态的 8 个字一起处理，以执行两轮哈希计算，生成下一个状态的四个字。
+
+这些指令接收两个 SEW 字 _W1_ 和 _W0_，它们是消息调度的下两个字，并加上适当的常量（参见link:https://doi.org/10.6028/NIST.FIPS.180-4[FIPS PUB 180-4 安全哈希标准 (SHS)]），以及八个 SEW 字变量：_a_, _b_, _c_, _d_, _e_, _f_, _g_, 和 _h_。输出是执行 2 轮哈希计算后的 _a, b, e_ 和 _f_ 的新值。新值 _c_, _d_, _g_, 和 _h_ 等于输入值 _a_, _b_, _e_, _f_。
+
+[NOTE]
+
+====
+NIST 标准（见 <<zvknh>>）要求最终哈希在 SEW 大小的字内为大端字节顺序。由于此指令将所有字视为小端，软件需要在处理完所有消息块后对最终输出进行字节序交换。
+====
+
+[NOTE]
+
+====
+`vsha2ch` 版本的此指令使用 `vs1` 中元素组的两个最高有效消息调度字，而 `vsha2cl` 版本使用两个最低有效消息调度字。除此之外，这些版本的指令是相同的。拥有高低版本的此指令通常在交错独立的哈希操作时提高性能（例如，同时哈希多个文件）。
+====
+
+[NOTE]
+
+====
+防止 `vd` 与 `vs1` 或 `vs2` 重叠简化了 `VLEN < EGW` 的实现。这种限制不会对编码产生任何影响，因为算法的正确实现要求 `vd`、`vs1` 和 `vs2` 是不同的寄存器。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+	  h  = g;
+	  g  = f;
+	  f  = e;	
+	  e  = d + T1;
+	  d  = c;
+	  c  = b;
+	  b  = a;
+	  a = T1 + T2;
+	  h = g;
+	  g = f;
+	  f = e;	
+	  e = d + T1;
+	  d = c;
+	  c = b;
+	  b = a;
+	  a = T1 + T2;
+  }
+  }
+}
+	}
+}
+	}
+}
+--
+
+包含于::
+
+[[insns-vsha2ms, Vector SHA-2 Message Schedule]]
+
+==== vsha2ms.vv
+
+[[insns-vsha2ms, 向量 SHA-2 消息调度]]
+
+==== vsha2ms.vv
+
+简述::
+向量 SHA-2 消息调度
+
+助记符::
+
+[wavedrom, , svg]
+
+编码 (向量-向量)::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `zvknha`: `SEW` 为 32 以外的任何值
+* `zvknhb`: `SEW` 为 32 或 64 以外的任何值
+* `vd` 寄存器组与 `vs1` 或 `vs2` 重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|EEW
+|定义
+| Vd  | 输入  | 4*SEW  | 4 | SEW | 消息字 {W[3],  W[2],  W[1],  W[0]}
+| Vs2 | 输入  | 4*SEW  | 4 | SEW | 消息字 {W[11], W[10], W[9],  W[4]}
+| Vs1 | 输入  | 4*SEW  | 4 | SEW | 消息字 {W[15], W[14], -, W[12]}
+| Vd  | 输出 | 4*SEW  | 4 | SEW | 消息字 {W[19], W[18], W[17], W[16]}
+|===
+
+描述::
+
+- `SEW`=32: 执行 4 轮 SHA-256 消息调度扩展 (`zvknha` 和 `zvknhb`)
+- `SEW`=64: 执行 4 轮 SHA-512 消息调度扩展 (`zvkhnb`)
+
+从 `vd`（最旧）、`vs2` 和 `vs1`（最新）中读取的最后 16 个 `SEW` 大小的消息调度字中的 11 个被处理以生成下 4 个消息调度字。
+
+[NOTE]
+
+====
+消息调度的前 16 个 SEW 大小的字来自消息块，以大端字节顺序存储。由于此指令将所有字视为小端，软件需要对这些字进行字节序交换。
+
+所有后续的消息调度字由此指令生成，因此不需要字节序交换。
+====
+
+[NOTE]
+
+====
+软件需要将字打包成元素组，如上面的参数表所示。索引表示相对年龄，较低的索引表示较旧的字。
+====
+
+[NOTE]
+
+====
+防止 `vd` 与 `vs1` 或 `vs2` 重叠简化了 `VLEN < EGW` 的实现。这种限制不会对编码产生任何影响，因为算法的正确实现要求 `vd`、`vs1` 和 `vs2` 是不同的寄存器。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+// SEW32 = SHA-256
+  // SEW64 = SHA-512
+    handle_illegal();  // 非法指令异常
+  }
+  }
+}
+	}
+}
+	}
+}
+--
+
+包含于::
+
+[[insns-vsm3c, SM3 Compression]]
+
+==== vsm3c.vi
+
+[[insns-vsm3c, SM3 压缩]]
+
+==== vsm3c.vi
+
+简述::
+向量 SM3 压缩
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为除 32 以外的任何值
+* `vd` 寄存器组与 `vs2` 寄存器组重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|EEW
+|定义
+| Vd   | 输入  | 256  | 8 | 32 | 当前状态 {H,G.F,E,D,C,B,A}
+| uimm | 输入  | -    | - | -  | 轮次编号 (rnds)
+| Vs2  | 输入  | 256  | 8 | 32 | 消息字 {-,-,w[5],w[4],-,-,w[1],w[0]}
+| Vd   | 输出  | 256  | 8 | 32 | 下一状态 {H,G.F,E,D,C,B,A}
+|===
+
+描述::
+执行两轮 SM3 压缩。
+
+当前状态的八个 32 位字作为一个元素组从 `vd` 中读取。八个 32 位消息字作为一个元素组从 `vs2` 中读取，但只使用其中的四个。所有 32 位输入字从大端字节序转换为小端字节序。这些输入根据轮次组（由 rnds 指定）进行处理，并生成下一状态作为八个 32 位字的元素组。生成的八个 32 位字的下一状态从小端字节序转换为大端字节序，并返回到一个八元素组中。
+
+轮次编号由 5 位 `rnds` 无符号立即数提供。合法值为 0 - 31，表示正在执行的两轮组。例如，如果 rnds=1，则执行第 2 和第 3 轮。
+
+[NOTE]
+
+====
+轮次编号用于常量的旋转，并告知行为在第 0-15 轮和第 16-63 轮之间的差异。
+====
+
+[NOTE]
+
+====
+输入和输出字节的字节序交换使我们能够与 SM3 规范对齐，而无需软件执行这些交换。
+====
+
+[NOTE]
+
+====
+防止 `vd` 和 `vs2` 重叠简化了 `VLEN < EGW` 的实现。此限制不会对编码产生任何影响，因为算法的正确实现要求 `vd` 和 `vs2` 是不同的寄存器。
+====
+
+// 元素按寄存器中出现的顺序列出，左侧是最高有效位，右侧是最低有效位。
+
+// 指令消耗的值为
+
+// 其中 "-" 字符不被消耗，因此是无关紧要的。
+
+// 此指令消耗 "W" 消息调度输入，并在内部根据需要生成 "W'" 值
+
+// 要处理的元素组数为 `vl`/`EGS`。
+// `vl` 必须设置为要处理的 `SEW=32` 元素数，因此必须是 `EGS=8` 的倍数。 +
+// 同样，`vstart` 必须是 `EGS=8` 的倍数。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+  // 加载状态
+  // 加载消息调度
+  // u_w 输入未使用
+// 执行字节序交换
+D = C;
+B = A;
+H = G;
+F = E;
+tt1 = FF_j(A1, B, C1, j) + D + ss2 + x1;
+tt2 = GG_j(E1, F, G1, j) + H + ss1 + w1;
+D = C1;
+B = A1;
+H = G1;
+F = E1;
+// 更新目标寄存器 - 交换回大端字节序
+      }
+  }
+}
+--
+
+包含于::
+
+[[insns-vsm3me, SM3 Message Expansion]]
+
+==== vsm3me.vv
+
+[[insns-vsm3me, SM3 消息扩展]]
+
+==== vsm3me.vv
+
+简述::
+向量 SM3 消息扩展
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为除 32 以外的任何值
+* `vd` 寄存器组与 `vs2` 寄存器组重叠。
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|EEW
+|定义
+| Vs1 | 输入  | 256  | 8 | 32 | 消息字 W[7:0]
+| Vs2 | 输入  | 256  | 8 | 32 | 消息字 W[15:8]
+| Vd  | 输出  | 256  | 8 | 32 | 消息字 W[23:16]
+|===
+
+描述::
+执行八轮 SM3 消息扩展。
+
+最近的十六个 32 位消息字作为两个八元素组从 `vs1` 和 `vs2` 中读取。每个字从大端字节序转换为小端字节序。生成的下一个八个 32 位消息字从小端字节序转换为大端字节序，并返回到一个八元素组中。
+
+[NOTE]
+
+====
+输入和输出字节的字节序交换使我们能够与 SM3 规范对齐，而无需软件执行这些交换。
+====
+
+// NOTE
+// ====
+// 为了获得最佳性能，建议实现 VLEN≥256。
+// 当 VLEN<EGW 时，软件需要使用适当的 LMUL 以便将指定寄存器组中的元素组合成完整的元素组。
+// ====
+
+// 要处理的元素组数为 `vl`/`EGS`。
+// `vl` 必须设置为要处理的 `SEW=32` 元素数，因此必须是 `EGS=8` 的倍数。 +
+// 同样，`vstart` 必须是 `EGS=8` 的倍数。
+
+[NOTE]
+
+====
+防止 `vd` 和 `vs2` 重叠简化了 `VLEN < EGW` 的实现。此限制不应对编码产生任何影响，因为算法要求这些值保留以生成下 8 个字。
+====
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+--
+handle_illegal();  // 非法指令异常
+    // 将输入从大端字节序转换为小端字节序
+    // 注意，一些新计算的字在后续调用中会使用。
+    // 将输出从小端字节序转换回大端字节序
+    // 更新目标寄存器。
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vsm4k, Vector SM4 Key Expansion]]
+
+==== vsm4k.vi
+
+[[insns-vsm4k, 向量 SM4 密钥扩展]]
+
+==== vsm4k.vi
+
+简述::
+向量 SM4 密钥扩展
+
+助记符::
+
+[wavedrom, , svg]
+
+编码::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为除 32 以外的任何值
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|EEW
+|定义
+| uimm | 输入  | -    | - | -  | 轮次组 (rnd)
+| Vs2  | 输入  | 128  | 4 | 32 | 当前 4 轮密钥 rK[0:3]
+| Vd   | 输出  | 128  | 4 | 32 | 下一 4 轮密钥 rK'[0:3]
+|===
+
+描述::
+执行四轮 SM4 密钥扩展。
+
+四轮密钥作为一个 4 元素组从 `vs2` 中读取。通过迭代地将最后三个轮密钥与一个由轮次组编号索引的常量进行异或，执行字节替换，然后在此值的旋转版本与相应的当前轮密钥之间执行异或，生成每个下一轮密钥。
+
+轮次组编号 (`rnd`) 来自 `uimm[2:0]`；忽略 `uimm[4:3]` 中的位。轮次组编号范围为 0 到 7，表示正在生成的四轮密钥组。轮密钥范围为 0-31。例如，如果 `rnd`=1，则生成第 4、5、6 和 7 轮密钥。
+
+//  vs2 = {rK[i-4], rK[i-3],rK[i-2], rK[i-1]} // 最后 4 轮密钥
+//  rnd = 0 到 7; // 四轮组
+//  vd (输出) = {rK[i], rK[i+1],rK[i+2], rK[i+3]} // 下一 4 轮密钥
+
+// 每个 32 轮消耗最后 4 个 32 位密钥以及一个轮常量，并生成下一个 32 位密钥。
+
+[NOTE]
+
+====
+软件需要生成初始轮密钥。这是通过将 128 位加密密钥与系统参数 FK[0:3] 进行异或来完成的。
+====
+
+[%autowidth]
+
+[%header,cols="^2,^2"]
+
+.系统参数
+
+[%autowidth]
+
+[%header,cols="^2,^2"]
+
+|===
+|FK
+|常量
+| 0 | A3B1BAC6
+| 1 | 56AA3350 
+| 2 | 677D9197
+| 3 | B27022DC
+|===
+
+////
+.系统参数
+
+[%autowidth]
+
+[%header,cols="^2,^2"]
+
+|===
+|FK
+|常量
+| 0 | A3B1BAC6
+| 1 | 56AA3350 
+| 2 | 677D9197
+| 3 | B27022DC
+|===
+////
+
+//  MK = {MK[0], MK[1], MK[2], MK[3]} // 加密密钥
+//  rK[-4,-1] = K[0:3] = MK[0:3] ^ FK[0:3]
+
+// 轮密钥为 rK[0] 到 rK[31]
+//  B = (rK[i-3] XOR rK[i-2] XOR rK[i-1] XOR CK[轮次]); +
+//  S = subBytes(B); + 
+//  rK[i]= rK[i-4] XOR S XOR ROTL13(S) XOR ROTR23(S); +
+// 轮常量和 S 盒在下文描述，可在 https://datatracker.ietf.org/doc/id/// draft-crypto-sm4-00 找到
+
+[NOTE]
+
+====
+实现提示
+
+轮常量 (CK) 可以动态生成，成本相对较低。如果常量的字节被分配一个从 0 到 127 的递增索引，则每个字节的值等于其索引乘以 7 模 256。由于结果都限制在 8 位内，模运算是免费的：
+====
+
+// 此指令仅将生成的密钥返回到与源相同的元素组。
+// 如果希望在所有向量组中具有相同的密钥，则输入向量组需要包含相同的值，或者需要使用诸如 vrgather 的指令将特定组的输出“广播”到其他组。
+
+// 要处理的元素组数为 `vl`/`EGS`。
+// `vl` 必须设置为要处理的 `SEW=32` 元素数，因此必须是 `EGS=4` 的倍数。 +
+// 同样，`vstart` 必须是 `EGS=4` 的倍数。
+
+////
+.系统参数
+
+[%autowidth]
+
+[%header,cols="^2,^2"]
+
+|===
+|FK
+|常量
+| 0 | A3B1BAC6
+| 1 | 56AA3350 
+| 2 | 677D9197
+| 3 | B27022DC
+|===
+////
+
+[source,sail]
+
+--
+操作::
+
+[source,sail]
+--
+
+handle_illegal();  // 非法指令异常
+  let rnd : bits(3) = uimm[2:0]; // 低 3 位
+
+--
+// 更新目标寄存器。
+  }
+  }
+}
+// SM4 常量密钥 (CK)
+	0x00070E15, 0x1C232A31, 0x383F464D, 0x545B6269,
+	0x30373E45, 0x4C535A61, 0x686F767D, 0x848B9299,
+	0x10171E25, 0x2C333A41, 0x484F565D, 0x646B7279
+  |]
+};
+--
+
+包含于::
+
+[[insns-vsm4r, SM4 Block Cipher Rounds]]
+
+==== vsm4r.[vv,vs]
+
+[[insns-vsm4r, SM4 块密码轮次]]
+
+==== vsm4r.[vv,vs]
+
+简述::
+向量 SM4 轮次
+
+助记符::
+
+[wavedrom, , svg]
+
+编码（向量-向量）::
+
+[wavedrom, , svg]
+
+编码（向量-标量）::
+
+[wavedrom, , svg]
+
+保留编码::
+
+* `SEW` 为除 32 以外的任何值
+* 仅适用于 `.vs` 形式：`vd` 寄存器组与 `vs2` 寄存器组重叠
+
+参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EGW
+|EGS
+|EEW
+|定义
+| Vd   | 输入  | 128  | 4 | 32 | 当前状态 X[0:3]
+| Vs2  | 输入  | 128  | 4 | 32 | 轮密钥 rk[0:3]
+| Vd   | 输出  | 128  | 4 | 32 | 下一状态 X'[0:3]
+|===
+
+描述::
+执行四轮 SM4 加密/解密。
+
+当前状态的四个字作为一个 4 元素组从 `vd` 中读取，轮密钥从 `vs2` 中的相应 4 元素组（向量-向量形式）或 `vs2` 中的标量元素组（向量-标量形式）读取。通过迭代地将状态的最后三个字与相应的轮密钥进行异或，执行字节替换，然后在此值的旋转版本与相应的当前状态之间执行异或，生成下一状态的四个字。
+
+[NOTE]
+
+====
+在 SM4 中，加密和解密是相同的，除了解密以相反的顺序消耗轮密钥。
+====
+
+[NOTE]
+
+====
+在加密的前四轮中，当前状态是明文。
+在解密的前四轮中，当前状态是密文。
+在所有后续轮次中，当前状态是前四轮的下一状态。
+====
+
+// 要处理的元素组数为 `vl`/`EGS`。
+// `vl` 必须设置为要处理的 `SEW=32` 元素数，因此必须是 `EGS=4` 的倍数。 
+// 同样，`vstart` 必须是 `EGS=4` 的倍数。
+
+[source,pseudocode]
+
+操作::
+
+[source,pseudocode]
+
+--
+handle_illegal();  // 非法指令异常
+    B  = x1 ^ x2 ^ x3 ^ rk0;
+    B = x2 ^ x3 ^ x4 ^ rk1;
+    B = x3 ^ x4 ^ x5 ^ rk2;
+    B = x4 ^ x5 ^ x6 ^ rk3;
+  }
+  }
+}
+--
+
+包含于::
+
+[[insns-vwsll, Vector Widening Shift Left Logical]]
+
+==== vwsll.[vv,vx,vi]
+
+[[insns-vwsll, 向量宽移位左逻辑]]
+
+==== vwsll.[vv,vx,vi]
+
+简述::
+向量宽移位左逻辑（按向量/标量/立即数）。
+
+助记符::
+
+[wavedrom, , svg]
+
+编码（向量-向量）::
+
+[wavedrom, , svg]
+
+编码（向量-标量）::
+
+[wavedrom, , svg]
+
+编码（向量-立即数）::
+
+[wavedrom, , svg]
+
+向量-向量参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2"]
+
+|===
+|寄存器
+|方向
+|定义
+| Vs1 | 输入  | 移位量
+| Vs2 | 输入  | 数据
+| Vd  | 输出  | 移位后的数据
+|===
+
+向量-标量/立即数参数::
+
+[%autowidth]
+
+[%header,cols="4,2,2,2"]
+
+|===
+|寄存器
+|方向
+|EEW
+|定义
+| Rs1/imm | 输入  | SEW   | 移位量
+| Vs2     | 输入  | SEW   | 数据
+| Vd      | 输出  | 2*SEW | 移位后的数据
+|===
+
+描述:: 
+对 `vs2` 的每个元素执行宽移位左逻辑。
+
+`vs2` 中的元素被零扩展到 2*`SEW` 位，然后按由`vs1` 的相应元素（向量-向量）、整数寄存器 `rs1`（向量-标量）或立即数值（向量-立即数）指定的移位量左移。仅使用移位量值的低 log2(2*`SEW`) 位，所有其他位被忽略。
+
+[source,sail]
+
+操作::
+
+[source,sail]
+
+包含于::
+
+[[crypto_vector_instructions]]
+
+=== 向量加密指令
+
+[[crypto_vector_instructions]]
+
+OP-VE (0x77)
+向量加密指令，除 Zvbb 和 Zvbc
+
+[cols="4,1,1,1,1,4,1,1,1,4,1,1,1"]
+
+[cols="6,1,1,1,1,6,1,1,6,6,1,1,1"]
+
+[cols="4,1,1,1,1,4,1,1,1,4,1,1,1"]
+
+|===
+5+^|整数 4+^|整数 4+^| 浮点
+| funct3 | | | |            | funct3 | | |             | funct3 | | |
+| OPIVV  |V| | |            | OPMVV  |V| |             | OPFVV  |V| |
+| OPIVX  | |X| |            | OPMVX  | |X|             | OPFVF  | |F|
+| OPIVI  | | |I|            |        | | |             |        | | |
+|===
+
+[cols="6,1,1,1,1,6,1,1,6,6,1,1,1"]
+
+[cols="2,14"]
+
+.VAES.vv 和 VAES.vs 编码空间
+
+[cols="2,14"]
+
+[[crypto_vector_instructions_Zvbb_Zvbc]]
+
+=== 向量位操作和无进位乘法指令
+
+[[crypto_vector_instructions_Zvbb_Zvbc]]
+
+[%autowidth,cols="4,1,1,1,8,4,1,1,8,4,1,1,8"]
+
+OP-V (0x57)
+*Zvbb*、*Zvkb* 和 *Zvbc* 向量指令 *加粗*
+//[%auto-width]
+
+[%autowidth,cols="4,1,1,1,8,4,1,1,8,4,1,1,8"]
+
+|===
+5+| 整数               4+| 整数               4+| 浮点
+| funct3 | | | |            | funct3 | | |             | funct3 | | |
+| OPIVV  |V| | |            | OPMVV  |V| |             | OPFVV  |V| |
+| OPIVX  | |X| |            | OPMVX  | |X|             | OPFVF  | |F|
+| OPIVI  | | |I|            |        | | |             |        | | |
+|===
+
+[%autowidth,cols="4,1,1,1,8,4,1,1,8,4,1,1,8"]
+
+[%autowidth,cols="2,14"]
+
+//[%auto-width]
+.VXUNARY0 编码空间
+
+[%autowidth,cols="2,14"]
+
+[[crypto_vector_appx_sail]]
+
+=== 支持的 Sail 代码
+
+[[crypto_vector_appx_sail]]
+
+本节包含规范中指令描述所引用的支持 Sail 代码。建议阅读link:https://github.com/rems-project/sail/blob/sail2/manual.pdf[Sail 手册]以便更好地理解支持代码。
+
+[source,sail]
+
+----
+/* 执行 GF 乘法的辅助函数 */
+}
+/* 在 AES MixCols 步骤中将 8 位字段元素乘以 4 位值 */
+}
+/* 8 位到 32 位的部分 AES Mix Column - 正向 */
+}
+/* 8 位到 32 位的部分 AES Mix Column - 逆向 */
+}
+/* 32 位到 32 位的 AES 正向 MixColumn */
+  b3 @ b2 @ b1 @ b0 /* 返回值 */
+}
+/* 32 位到 32 位的 AES 逆向 MixColumn */
+  b3 @ b2 @ b1 @ b0 /* 返回值 */
+}
+    0x0 => 0x00000001,
+    0x1 => 0x00000002,
+    0x2 => 0x00000004,
+    0x3 => 0x00000008,
+    0x4 => 0x00000010,
+    0x5 => 0x00000020,
+    0x6 => 0x00000040,
+    0x7 => 0x00000080,
+    0x8 => 0x0000001b,
+    0x9 => 0x00000036,
+    0xA => 0x00000000,
+    0xB => 0x00000000,
+    0xC => 0x00000000,
+    0xD => 0x00000000,
+    0xE => 0x00000000,
+    0xF => 0x00000000
+  }
+}
+/* SM4 SBox - 只有一个 SBox 用于正向和逆向 */
+0x4B, 0x70, 0x56, 0x9D, 0x35, 0x1E, 0x24, 0x0E, 0x5E, 0x63, 0x58, 0xD1, 0xA2,
+0x25, 0x22, 0x7C, 0x3B, 0x01, 0x21, 0x78, 0x87, 0xD4, 0x00, 0x46, 0x57, 0x9F,
+0xE5, 0xB4, 0xB0, 0x89, 0x69, 0x97, 0x4A, 0x0C, 0x96, 0x77, 0x7E, 0x65, 0xB9,
+|]
+0x83, 0x2c, 0x1a, 0x1b, 0x6e, 0x5a, 0xa0, 0x52, 0x3b, 0xd6, 0xb3, 0x29, 0xe3,
+0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8, 0x51, 0xa3, 0x40, 0x8f, 0x92,
+0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e, 0x61, 0x35, 0x57, 0xb9, 0x86,
+0xc1, 0x1d, 0x9e, 0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e,
+|]
+0x28, 0xd9, 0x24, 0xb2, 0x76, 0x5b, 0xa2, 0x49, 0x6d, 0x8b, 0xd1, 0x25, 0x72,
+0x60, 0x51, 0x7f, 0xa9, 0x19, 0xb5, 0x4a, 0x0d, 0x2d, 0xe5, 0x7a, 0x9f, 0x93,
+0x26, 0xe1, 0x69, 0x14, 0x63, 0x55, 0x21, 0x0c, 0x7d
+|]
+/* 查找函数 - 接受一个索引和一个列表，并检索该列表的第 x 个元素。 */
+    (0x00, t0::tn) => t0,
+  }
+}
+/* 执行正向 AES SBox 操作的简便函数。 */
+/* 执行逆向 AES SBox 操作的简便函数。 */
+/* AES SubWord 函数用于密钥扩展
+ * - 将正向 sbox 应用于输入字中的每个字节。
+ */
+}
+/* AES 逆向 SubWord 函数。
+ * - 将逆向 sbox 应用于输入字中的每个字节。
+ */
+}
+/* 执行 SM4 SBox 操作的简便函数。 */
+/* 64 位到 64 位的函数，将 AES 正向 sbox 应用于 64 位字中的每个字节。 */
+}
+/* 64 位到 64 位的函数，将 AES 逆向 sbox 应用于 64 位字中的每个字节。 */
+}
+/*
+ * AES 全轮变换函数。
+ */
+}
+}
+/* 128 位到 128 位的 AES 正向 ShiftRows 变换实现。
+ * 状态的字节 0 是输入列 0，位 7..0。
+ * 状态的字节 5 是输入列 1，位 15..8。
+ */
+  (oc3 @ oc2 @ oc1 @ oc0) /* 返回值 */
+}
+/* 128 位到 128 位的 AES 逆向 ShiftRows 变换实现。
+ * 状态的字节 0 是输入列 0，位 7..0。
+ * 状态的字节 5 是输入列 1，位 15..8。
+ */
+  let ic3 : bits(32) = aes_get_column(x, 3); /* 在列 3 中 */
+  (oc3 @ oc2 @ oc1 @ oc0) /* 返回值 */
+}
+/* 将 AES 的正向子字节步骤应用于 128 位向量
+ * 状态的表示。
+ */
+  (oc3 @ oc2 @ oc1 @ oc0) /* 返回值 */
+}
+/* 将 AES 的逆向子字节步骤应用于 128 位向量
+ * 状态的表示。
+ */
+  (oc3 @ oc2 @ oc1 @ oc0) /* 返回值 */
+}
+/* 将 AES 的正向 MixColumns 步骤应用于 128 位向量
+ * 状态的表示。
+ */
+  (oc3 @ oc2 @ oc1 @ oc0) /* 返回值 */
+}
+/* 将 AES 的逆向 MixColumns 步骤应用于 128 位向量
+ * 状态的表示。
+ */
+  (oc3 @ oc2 @ oc1 @ oc0) /* 返回值 */
+}
+/* 执行 AES 密钥计划的字旋转
+*/
+  (a0 @ a3 @ a2 @ a1) /* 返回值 */
+}
+  output /* 返回值 */
+}
+  output /* 返回值 */
+}
+function rev8(x) = {     // 字节序交换
+      j = j - 8;
+  output /* 返回值 */
+  }
+}
+----

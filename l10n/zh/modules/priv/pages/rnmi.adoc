@@ -1,0 +1,99 @@
+[[rnmi]]
+
+== “Smrnmi”可恢复不可屏蔽中断扩展，版本1.0
+
+基础机器级架构仅支持不可恢复的不可屏蔽中断（UNMI），其中NMI跳转到机器模式的处理程序，覆盖当前的mepc和mcause寄存器值。如果hart在陷阱处理程序中执行机器模式代码，则mepc和mcause中的先前值将无法恢复，因此通常无法恢复执行。
+
+Smrnmi扩展为RISC-V添加了对可恢复不可屏蔽中断（RNMI）的支持。该扩展添加了四个新的CSR（mnepc、mncause、mnstatus和mnscratch）来保存中断状态，并添加了一条新指令MNRET，用于从RNMI处理程序恢复。
+
+=== RNMI中断信号
+
+rnmi中断信号是hart的输入。这些中断的优先级高于hart上的任何其他中断或异常，并且不能被软件禁用。具体来说，它们不会通过清除mstatus.MIE寄存器来禁用。
+
+=== RNMI处理程序地址
+
+RNMI中断陷阱处理程序地址由实现定义。
+
+RNMI还具有相关的异常陷阱处理程序地址，该地址由实现定义。
+
+注意：例如，某些实现可能使用mtvec中指定的地址作为RNMI异常陷阱处理程序。
+
+=== RNMI CSRs
+
+该提案添加了额外的M模式CSR，以启用可恢复的不可屏蔽中断（RNMI）。
+
+include::images/bytefield/mnscratch.adoc[]
+
+mnscratch CSR保存一个MXLEN位的读写寄存器，使NMI陷阱处理程序能够保存和恢复被中断的上下文。
+
+include::images/bytefield/mnepc.edn[]
+
+mnepc CSR是一个MXLEN位的读写寄存器，在进入NMI陷阱处理程序时，它保存了发生中断的指令的PC。
+
+mnepc的低位（mnepc[0]）始终为零。在仅支持IALIGN=32的实现中，两个低位（mnepc[1:0]）始终为零。
+
+如果实现允许IALIGN为16或32（例如通过更改CSR misa），则每当IALIGN=32时，位mnepc[1]在读取时被屏蔽，使其显示为0。这种屏蔽也发生在MRET指令的隐式读取中。尽管被屏蔽，当IALIGN=32时，mnepc[1]仍然可写。
+
+mnepc是一个WARL寄存器，必须能够保存所有有效的虚拟地址。它不需要能够保存所有可能的无效地址。在写入mnepc之前，实现可能会将无效地址转换为mnepc能够保存的其他无效地址。
+
+include::images/bytefield/mncause.edn[]
+
+mncause CSR 保存了 NMI 的原因。
+如果原因是中断，则 MXLEN-1 位设置为 1，且 NMI 原因编码在最低有效位中。
+如果原因是中断且不支持 NMI 原因，则 MXLEN-1 位设置为 1，且最低有效位写入 0。
+如果原因是 M 模式中的异常，并且根据 Smdbltrp 扩展导致双重陷阱，则 MXLEN-1 位设置为 0，且最低有效位设置为与引发双重陷阱的异常对应的原因代码。
+
+include::images/bytefield/mnstatus.edn[]
+
+mnstatus CSR 包含一个两位字段 MNPP，在进入 RNMI 陷阱处理程序时，它保存被中断上下文的特权模式，编码方式与 mstatus.MPP 相同。它还包含一个一位字段 MNPV，在进入 RNMI 陷阱处理程序时，它保存被中断上下文的虚拟化模式，编码方式与 mstatus.MPV 相同。
+
+如果实现了 Zicfilp 扩展，mnstatus 还包含 MNPELP 字段，在进入 RNMI 陷阱处理程序时，它保存先前的 ELP 状态。当发生 RNMI 陷阱时，MNPELP 设置为 ELP，且 ELP 设置为 0。
+
+mnstatus 还包含 NMIE 位。当 NMIE=1 时，不可屏蔽中断被启用。当 NMIE=0 时，所有中断都被禁用。
+
+当 NMIE=0 时，hart 的行为就像 mstatus.MPRV 被清除一样，无论 mstatus.MPRV 的当前设置如何。
+
+复位时，NMIE 的值为 0。
+
+[NOTE]
+
+====
+RNMI（可恢复不可屏蔽中断）在复位时被屏蔽，以便软件有机会初始化数据结构和设备，为后续的RNMI处理做好准备。
+====
+
+软件可以将NMIE设置为1，但尝试清除NMIE的操作无效。
+
+[NOTE]
+
+====
+通常，只有复位序列会显式设置NMIE位。
+
+NMIE位可设置并不足以支持RNMI的嵌套。为了直接支持此功能，需要允许软件清除NMIE位——这一设计选择将违背不可屏蔽性的概念。
+
+希望最小化下一个RNMI被捕获的延迟的软件可以采用“上半部/下半部”模型，其中RNMI处理程序本身仅将任务加入任务队列然后返回。大部分中断服务工作稍后执行，此时RNMI已启用。
+====
+
+对于WFI指令，NMIE是一个全局中断使能，意味着NMIE的设置不会影响WFI指令的操作。
+
+mnstatus中的其他位是保留的；软件应写入0，硬件实现应返回0。
+
+=== MNRET指令
+
+MNRET是一条仅限M模式的指令，它使用mnepc和mnstatus中的值返回到被中断上下文的程序计数器、特权模式和虚拟化模式。该指令还会设置mnstatus.NMIE。如果MNRET将特权模式更改为比M模式更低的特权模式，它还会将mstatus.MPRV设置为0。
+如果实现了Zicfilp扩展，则如果新的特权模式为__y__，MNRET将ELP设置为__y__LPE（参见<<FCFIACT>>）和mnstatus.MNPELP的逻辑与。
+
+=== RNMI操作
+
+当检测到RNMI中断时，被中断的PC被写入mnepc CSR，RNMI类型被写入mncause CSR，被中断上下文的特权模式被写入mnstatus CSR。mnstatus.NMIE位被清除，屏蔽所有中断。
+
+然后hart进入机器模式并跳转到RNMI陷阱处理程序地址。
+
+RNMI处理程序可以使用新的MNRET指令恢复原始执行，该指令从mnepc恢复PC，从mnstatus恢复特权模式，并设置mnstatus.NMIE，重新启用中断。
+
+如果hart在mnstatus.NMIE位清除的情况下在M模式中执行时遇到异常，则采取的操作与mnstatus.NMIE位设置时发生异常的情况相同，只是程序计数器被设置为RNMI异常陷阱处理程序地址。
+
+[NOTE]
+
+====
+Smrnmi扩展不会改变MRET和SRET指令的行为。特别是，MRET和SRET不受mnstatus.NMIE位的影响，它们的执行也不会改变mnstatus.NMIE位。
+====

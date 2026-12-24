@@ -1,0 +1,14 @@
+= ISA 中文阅读译本
+
+本目录是 `riscv-isa-manual` 在 `v20260120` 上新增的中文阅读译本，页面文件名与 `modules/unpriv/pages`、`modules/priv/pages` 保持一致。英文原文仍是规范文本。
+
+== 来源与许可
+
+* 英文原文：RISC-V International，CC-BY 4.0
+* 中文底稿：中电标协 RISC-V 工作委员会组织编译的 20240411 中文稿
+* 参与单位包括国家工业信息安全发展研究中心、北京开源芯片研究院、进迭时空等
+* 中文稿同时带有工委会文本中的署名与许可说明；本目录用于对照当前已批准库阅读
+
+指令名、CSR 名、编码和规范性表格保持原文。尚未提供中文的页面继续使用英文，例如 `unpriv-index.adoc`、`priv-index.adoc`、`zalasr.adoc`、`zilsd.adoc`、`smcntrpmf.adoc`、`smctr.adoc`、`ssdbltrp.adoc`。
+
+术语底稿见 `glossary/riscv-terms-zh-en.adoc`。

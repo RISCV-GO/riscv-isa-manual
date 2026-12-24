@@ -1,0 +1,190 @@
+[[indirect-csr]]
+
+== "Smcsrind/Sscsrind" 间接 CSR 访问，版本 1.0
+
+=== Introduction
+
+Smcsrind/Sscsrind 是一个 ISA 扩展，它扩展了最初定义为 https://github.com/riscv/riscv-aia[[.underline]#Smaia/Ssaia 扩展#] 一部分的间接 CSR 访问机制，以便其他扩展可以使用该机制，而无需对 Smaia/Ssaia 产生不必要的依赖。
+
+该扩展带来了两个好处：
+
+它提供了一种通过 CSR 访问寄存器数组的方法，而无需在有限的 CSR 地址空间中分配大块地址。
+
+它使软件能够通过索引访问寄存器数组中的每个寄存器，而无需为每个寄存器编写 switch 语句的分支。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+通过此扩展，CSR 是使用选择值间接访问的，而不是使用标准的 CSR 编号直接访问的。通过一种方法访问的 CSR 可能无法通过另一种方法访问。选择值与 CSR 编号以及 Sdtrig 扩展中的 tselect 值是独立的地址空间。如果某个 CSR 既可以直接访问又可以间接访问，则该 CSR 的选择值与其 CSR 编号无关。
+
+此外，机器级（Machine-level）和监管级（Supervisor-level）的选择值是相互独立的地址空间；然而，扩展可以定义具有相同选择值的机器级和监管级 CSR 为部分或完全别名。这通常适用于可以从机器级委托到监管级的 CSR。
+====
+
+机器级扩展 Smcsrind 涵盖了所有新增的 CSR 以及 hart 在所有特权级别上的所有行为修改。对于监管级环境，扩展 Sscsrind 与 Smcsrind 基本相同，只是排除了机器级 CSR 以及不直接对监管级可见的行为。
+
+[[body]]
+
+=== 机器级CSR
+
+[width="100%",cols="15%,12%,12%,15%,46%",options="header",]
+
+====
+“mireg*”CSR编号不是连续的，因为miph是CSR编号
+0x354。
+====
+
+上表中列出的 CSR 提供了一个间接访问寄存器状态的窗口。miselect 的值决定了在读取或写入每个机器间接别名 CSR（mireg*）时访问哪个寄存器。miselect 的值范围被分配给依赖的扩展，这些扩展指定了通过每个 mireg__i__ 寄存器访问的寄存器状态，针对每个 miselect 值。miselect 是一个 WARL（Write-Any-Read-Legal）寄存器。
+
+miselect 寄存器至少实现了足够的位数以支持所有实现的 miselect 值（对应于利用 miselect/mireg* 间接访问寄存器状态的已实现扩展）。如果没有实现使用 miselect 的扩展，则 miselect 寄存器可能为只读零。
+
+miselect 的最高有效位（bit XLEN - 1）设置为 1 的值仅用于自定义用途，通常用于通过别名 CSR 访问自定义寄存器。miselect 的最高有效位清零的值仅用于标准用途，并保留给标准架构扩展分配。如果 XLEN 发生变化，miselect 的最高有效位将移动到新位置，并保留其之前的值。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+实现不需要支持 miselect 的任何自定义值。
+====
+
+在 M 模式下访问 mireg* 时，如果 miselect 持有一个未实现的值，其行为是未指定的（UNSPECIFIED）。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+预计实现通常会对此类访问引发非法指令异常，以便将其识别为软件错误。平台规范、配置文件规范和/或特权 ISA 规范可能会对此类访问的行为施加更多限制。
+====
+
+当 miselect 持有一个已分配且已实现范围内的值时，尝试访问 mireg* 会导致特定行为，该行为由分配 miselect 值的扩展定义，针对每个 miselect 和 mireg__i__ 的组合。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+通常情况下，每个 miregi 会访问寄存器状态、访问只读的 0 状态，或者引发非法指令异常。
+
+对于 RV32，如果某个扩展将一个间接访问的寄存器定义为 64 位宽，建议通过 mireg、mireg2 或 mireg3 之一访问寄存器的低 32 位，而通过 mireg4、mireg5 或 mireg6 分别访问寄存器的高 32 位。
+====
+
+[%unbreakable]
+
+[NOTE]
+
+====
+定义了六个 \*ireg* 寄存器，以确保覆盖开发中扩展的需求，并留有一定的增长空间。例如，对于与计数器 X 关联的 siselect 值，sireg/sireg2 可用于访问 mhpmcounterX/mhpmeventX，而 sireg4/sireg5 则可访问 mhpmcounterXh/mhpmeventXh。六个 \*ireg* 寄存器允许每个索引值（*iselect）访问最多 3 个仅适用于 RV32 的 CSR 数组，或者在没有仅适用于 RV32 的 CSR 时，每个索引值最多可访问 6 个 CSR 数组。
+====
+
+=== 主管级CSR
+
+[width="100%",cols="15%,12%,12%,15%,46%",options="header",]
+
+如果实现了 S 模式，则上表中的 CSR 是必需的。
+
+siselect 寄存器至少需要支持 0..0xFFF 的值范围。未来的扩展可能会定义超出此最小范围的值范围。只有在实现了此类扩展的情况下，siselect 才需要支持更大的值。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+要求 siselect 的范围为 0–0xFFF，即使大部分或全部空间可能被保留或不可访问，也允许 M 模式在此实现范围内模拟间接访问的寄存器，包括未来可能标准化的寄存器。
+====
+
+当 siselect 的最高有效位被设置时（即第 XLEN - 1 位为 1），这些值仅用于自定义用途，通常用于通过别名 CSR 访问自定义寄存器。而当 siselect 的最高有效位未被设置时，这些值仅用于标准用途，并且在分配给标准架构扩展之前是保留的。如果 XLEN 发生变化，siselect 的最高有效位将移动到新的位置，并保留其之前的值。
+
+当从 M 模式或 S 模式访问 sireg* 时，如果 siselect 持有的值在监管者级别未实现，其行为是未指定的。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+建议实现在这种情况下引发非法指令异常，以便于 M 模式可能对这些访问进行模拟。
+====
+
+[%unbreakable]
+
+[NOTE]
+
+====
+如果在机器级别通过某些设置（例如 CSR menvcfg 中的某些字段）禁用了 S 模式的扩展，则该扩展被视为在监管者级别未实现。
+====
+
+否则，当 siselect 持有一个在标准定义且已实现范围内的数值时，从M模式或S模式尝试访问 sireg* 会导致特定行为，这些行为由分配 siselect 值的扩展为每对 siselect 和 sireg__i__ 组合定义。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+通常，每个`sireg`*_i_*都会访问寄存器状态、访问只读0状态，或者，除非在虚拟机中执行（下一节将介绍），否则会引发非法指令异常。
+====
+
+需要注意的是，siselect 和 sireg* 的宽度始终是当前的XLEN，而不是SXLEN。因此，例如，如果MXLEN = 64且SXLEN = 32，则当当前特权模式为M（运行RV64代码）时，这些寄存器为64位；而当特权模式为S（运行RV32代码）时，这些寄存器为32位。
+
+=== 虚拟监督者级CSR
+
+[width="100%",cols="15%,12%,12%,15%,46%",options="header",]
+
+如果实现了管理程序扩展（hypervisor extension），则上表中的CSR是必需的。这些VS CSR与监督者CSR（supervisor CSRs）一一对应，并在虚拟机中执行时（在VS模式或VU模式下）替代这些监督者CSR。
+
+vsiselect 寄存器至少需要支持值范围 0..0xFFF。未来的扩展可能会定义超出此最小范围的值范围。只有在实现了此类扩展的情况下，vsiselect 才需要支持更大的值。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+要求 vsiselect 支持 0–0xFFF 的范围，即使大部分或全部空间可能是保留的或不可访问的，也允许管理程序在此实现范围内模拟间接访问的寄存器，包括未来可能标准化的寄存器。
+
+更一般地，建议 vsiselect 和 siselect 以相同的位数实现。这也可以避免由于 vsiselect 和 siselect 宽度之间的可观察差异而导致的虚拟化漏洞。
+====
+
+vsiselect 的最高有效位（bit XLEN - 1 = 1）被设置为1的值仅用于自定义用途，通常用于通过别名CSR访问自定义寄存器。vsiselect 的最高有效位为0的值仅用于标准用途，并且在分配给标准架构扩展之前是保留的。如果XLEN发生变化，vsiselect 的最高有效位将移动到新的位置，并保留其之前的值。
+
+对于别名CSR sireg* 和 vsireg*，管理程序扩展的常规规则（基于指令是否具有HS资格）不适用于何时引发虚拟指令异常。本节中关于 sireg 和 vsireg 的规则适用，除非被下面部分中指定的要求所覆盖，当扩展Smstateen也被实现时，下面部分的规则优先于本节。
+
+从VS模式或VU模式尝试直接访问 vsiselect 或 vsireg*，或从VU模式尝试访问 siselect 或 sireg* 时，将引发虚拟指令异常。
+
+在M模式或HS模式下访问 vsireg*，或在VS模式下访问 sireg*（实际上是 vsireg*），而 vsiselect 持有的值在HS级别未实现时，行为是未指定的。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+建议实现在这种情况下引发非法指令异常，以便于 M 模式可能对这些访问进行模拟。
+====
+
+否则，当 vsiselect 持有一个在标准定义且已实现的范围内的数值时，从具有足够权限的模式尝试访问 vsireg*，或从 VS 模式访问 sireg*（实际上是 vsireg*），将导致特定行为。对于每个 vsiselect 和 vsireg__i__ 的组合，该行为由 vsiselect 值所属的扩展定义。
+
+[%unbreakable]
+
+[NOTE]
+
+====
+通常情况下，每个 vsiregi 会访问寄存器状态、访问只读的 0 状态，或引发异常（可能是非法指令异常，或者对于从 VS 模式的某些访问，可能是虚拟指令异常）。当 vsiselect 持有的值在 HS 级别实现但未在 VS 级别实现时，从 VS 模式尝试访问 sireg*（实际上是 vsireg*）通常会引发虚拟指令异常。但在某些特定于扩展的情况下，可能会有更适合的不同行为。
+====
+
+与 siselect 和 sireg* 类似，vsiselect 和 vsireg* 的宽度始终是当前的 XLEN，而不是 VSXLEN。因此，例如，如果 HSXLEN = 64 且 VSXLEN = 32，那么当虚拟机监控程序在 HS 模式下（运行 RV64 代码）访问这些寄存器时，它们的宽度为 64 位；而当客户操作系统在 VS 模式下（运行 RV32 代码）访问时，它们的宽度为 32 位。
+
+=== Access control by the state-enable CSRs
+
+如果扩展 Smstateen 与 Smcsrind 一起实现，状态启用寄存器 mstateen0 的第 60 位控制对 siselect、sireg*、vsiselect 和 vsireg* 的访问。当 mstateen0[60]=0 时，从低于 M 模式的权限模式尝试访问这些 CSR 中的任何一个都会导致非法指令异常。与往常一样，状态启用 CSR 不会影响 M 模式下任何状态的可访问性，仅影响较低权限模式。有关更多解释，请参阅扩展 [.underline]#Smstateen# 的文档。
+
+其他扩展可能会指定某些 mstateen 位控制通过 siselect + sireg* 和/或 vsiselect + vsireg* 间接访问的寄存器的访问权限。然而，无论其他 mstateen 位的值如何，如果 mstateen0[60] = 1，则对于所有从 VS 模式或 VU 模式直接访问 vsiselect 或 vsireg* 的尝试，以及所有从 VU 模式访问 siselect 或 sireg* 的尝试，都会如前一节所述引发虚拟指令异常。
+
+如果实现了虚拟机监控程序扩展（hypervisor extension），相同的位也定义在虚拟机监控程序 CSR hstateen0 中，但仅控制对 siselect 和 sireg*（实际上是 vsiselect 和 vsireg*）的访问，这些状态可能对在 VS 或 VU 模式下执行的虚拟机可访问。当 hstateen0[60]=0 且 mstateen0[60]=1 时，所有从 VS 或 VU 模式访问 siselect 或 sireg* 的尝试都会引发虚拟指令异常，而不是非法指令异常，无论 vsiselect 或其他 mstateen 位的值如何。
+
+扩展 Ssstateen 被定义为 Smstateen 的监管者级别视图。因此，Sscsrind 和 Ssstateen 的组合包含了上述为 hstateen0 定义的位，但不包含为 mstateen0 定义的位，因为机器级别的 CSR 对监管者级别不可见。
+
+[NOTE]
+
+====
+CSR地址空间是为未来可能的“Sucsrind”扩展保留的，该扩展将间接CSR访问扩展到用户模式。
+====

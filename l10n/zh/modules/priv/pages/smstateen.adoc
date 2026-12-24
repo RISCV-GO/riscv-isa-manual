@@ -1,0 +1,113 @@
+[[smstateen]]
+
+== “Smstateen/Ssstateen”扩展，版本1.0
+
+可选RISC-V扩展的实现有可能在独立的用户线程之间，或在虚拟机监控程序下运行的独立客户操作系统之间打开隐蔽通道。当扩展添加了处理器状态（通常是显式寄存器，但也可能是其他形式的状态）时，就会出现这个问题，而主操作系统或虚拟机监控程序并不知道这些状态（因此不会在上下文切换时保存和恢复这些状态），但这些状态可以被一个用户线程或客户操作系统修改/写入，并被另一个用户线程或客户操作系统感知/检查/读取。
+
+例如，RISC-V的高级中断架构（AIA）为每个硬件线程（hart）添加了多达十个监管者级别的CSR（siselect、sireg、stopi、sseteipnum、sclreipnum、sseteienum、sclreienum、sclaimei、sieh和siph），并且还提供了硬件向后兼容旧版、非AIA软件的选项。由于一个不了解AIA的旧版虚拟机监控程序在上下文切换时不会交换AIA的新CSR，这些寄存器可能会被用作运行在该虚拟机监控程序上的多个客户操作系统之间的隐蔽通道。尽管传统实践可能认为这种通信通道是无害的，但当今对安全的高度关注要求提供一种方法来堵塞此类通道。
+
+RISC-V浮点扩展的f寄存器和向量扩展的v寄存器同样可能成为用户线程之间的隐蔽通道，但f寄存器和v寄存器的访问由sstatus寄存器中的FS和VS字段控制。即使操作系统不知道向量扩展及其v寄存器的存在，当VS字段初始化为零时（无论是在机器级别还是由操作系统本身初始化sstatus），对这些寄存器的访问将被阻止。
+
+显然，防止新的用户级CSR被用作隐蔽通道的一种方法是为每个相关扩展在mstatus或sstatus中添加一个“XS”字段，类似于向量扩展的VS字段。然而，这并不被认为是解决该问题的通用方案，因为未来可能会有许多扩展添加少量状态。即使使用64位的sstatus（对于RV32需要添加sstatush），也不确定sstatus中是否有足够的剩余位来容纳所有未来的用户级扩展。无论如何，没有必要为此扩展sstatus（并添加sstatush）。用于堵塞隐蔽通道的“启用”标志通常不需要在用户线程的上下文切换时交换，这使得它们不太适合包含在sstatus中。因此，为它们提供了一个新的位置。
+
+=== 状态启用扩展
+
+Smstateen和Ssstateen扩展共同指定了机器模式和监管者模式的功能。Smstateen扩展规范包括mstateen*、sstateen和hstateen CSR及其功能。Ssstateen扩展规范仅包括sstateen和hstateen CSR及其功能。
+
+对于RV64硬件线程（hart），此扩展在机器级别添加了四个新的64位CSR：mstateen0（机器状态启用0）、mstateen1、mstateen2和mstateen3。
+
+如果实现了监管者模式，则在监管者级别定义了另外四个CSR：sstateen0、sstateen1、sstateen2和sstateen3。
+
+如果实现了虚拟机监控程序扩展，则添加了另一组CSR：hstateen0、hstateen1、hstateen2和hstateen3。
+
+对于RV32，上述寄存器为32位，对于机器级别和虚拟机监控程序的CSR，每个寄存器的高32位对应一组高半部分CSR：mstateen0h、mstateen1h、mstateen2h、mstateen3h、hstateen0h、hstateen1h、hstateen2h和hstateen3h。
+
+对于监管者级别的sstateen寄存器，目前没有添加高半部分CSR，因为预计这些寄存器的上32位将始终为零，如下文所述。
+
+每个stateen CSR的位控制对扩展状态的较低特权访问，适用于那些未被认为值得在sstatus中拥有完整XS字段（如F和V扩展的FS和VS字段）的扩展。每个级别提供的寄存器数量为四个，因为相信4 * 64 = 256位（用于机器和虚拟机监控程序级别）和4 * 32 = 128位（用于监管者级别）将在未来许多年内足够使用，甚至可能在RISC-V ISA的整个使用期间都足够。具体的数字四是一个折衷方案，一方面避免提供过少的位，另一方面避免过度提供永远不会使用的CSR。未来可能会将stateen CSR的数量翻倍，这将在后面讨论。
+
+每个级别的stateen寄存器控制对所有较低特权级别的状态访问，但不控制其自身级别的访问。这与现有的counteren CSR控制对性能计数器寄存器的访问方式类似。与counteren CSR一样，当stateen CSR阻止较低特权级别访问状态时，在这些特权模式之一中尝试执行读取或写入受保护状态的指令将引发非法指令异常，或者如果在VS或VU模式下执行并且满足虚拟指令异常的条件，则引发虚拟指令异常而不是非法指令异常。
+
+当未实现此扩展时，扩展添加的所有状态均可按该扩展的定义访问。
+
+当stateen CSR阻止某个特权模式访问状态时，尝试在该特权模式下执行_隐式_更新状态而不读取状态的指令可能会或可能不会引发非法指令或虚拟指令异常。此类情况必须通过明确指定来消除歧义。
+
+在某些情况下，stateen CSR的位将具有双重用途，作为引入受控状态的ISA扩展的启用标志。
+
+每个监管者级别sstateen CSR的位控制用户级别（从U模式或VU模式）对扩展状态的访问。意图是从最低有效位（位0）开始分配sstateen CSR的位，直到位31，然后继续到下一个更高编号的sstateen CSR。
+
+对于sstateen CSR中每个具有定义用途的位，匹配的mstateen CSR中的相同位被定义为控制对相同状态的机器级别以下的访问。mstateen CSR的高32位（或对于RV32，对应的高半部分CSR）控制对用户级别本质上无法访问的状态的访问，因此在监管者级别的sstateen CSR中没有相应的启用位。意图是从最高有效位（位63）开始分配用于此目的的位，直到位32，然后继续到下一个更高的mstateen CSR。如果从sstateen CSR的最低有效位分配位的速度足够低，则可以从mstateen CSR的最高有效位开始分配位，并在跳转到下一个更高的mstateen CSR之前允许其侵占低32位。在这种情况下，“侵占”位的位位置将在匹配的sstateen CSR中永远为只读零。
+
+对于虚拟机监控程序扩展，hstateen CSR的编码与mstateen CSR相同，只是控制虚拟机（从VS和VU模式）的访问。
+
+每个stateen CSR的标准定义位是WARL（写任意读合法），并且可能是只读零或一，但需满足以下条件。
+
+任何stateen CSR中定义为控制状态的位，如果hart未实现该状态，则对该hart为只读零。同样，所有尚未定义含义的保留位也是只读零。对于mstateen CSR中每个为零的位（无论是只读零还是设置为零），匹配的hstateen和sstateen CSR中的相同位显示为只读零。对于hstateen CSR中每个为零的位（无论是只读零还是设置为零），当在VS模式下访问时，sstateen中的相同位显示为只读零。
+
+监管者级别sstateen CSR中的位不能是只读一，除非匹配的mstateen CSR中的相同位是只读一，并且如果存在，匹配的hstateen CSR中的相同位也是只读一。hstateen CSR中的位不能是只读一，除非匹配的mstateen CSR中的相同位是只读一。
+
+在复位时，所有可写的mstateen位由硬件初始化为零。如果机器级软件更改了这些值，它负责将hstateen和sstateen CSR中的相应可写位也初始化为零。每个特权级别的软件应设置其各自的stateen CSR，以指示它准备允许较低特权软件访问的状态。对于操作系统和虚拟机监控程序，这通常意味着操作系统或虚拟机监控程序准备在上下文切换时交换的状态，或以其他方式管理的状态。
+
+对于每个mstateen CSR，位63被定义为控制对匹配的sstateen和hstateen CSR的访问。即，mstateen0的位63控制对sstateen0和hstateen0的访问；mstateen1的位63控制对sstateen1和hstateen1的访问；依此类推。同样，每个hstateen CSR的位63相应地控制对匹配的sstateen CSR的访问。
+
+虚拟机监控程序可能需要这种控制来访问sstateen CSR，如果它必须为虚拟机模拟一个受sstateen CSR中位影响的扩展。即使这种模拟不常见，也不应排除。
+
+机器级软件需要相同的控制来能够模拟虚拟机监控程序扩展。即，机器级需要控制对监管者级别sstateen CSR的访问，以便模拟hstateen CSR，后者具有这种控制。
+
+每个mstateen CSR的位63只有在未实现虚拟机监控程序扩展且匹配的监管者级别sstateen CSR全部为只读零时才能为只读零。在这种情况下，机器级软件应模拟从S模式访问受影响的sstateen CSR的尝试，忽略写入并返回零进行读取。每个hstateen CSR的位63始终是可写的（不是只读的）。
+
+=== State Enable 0 Registers
+
+[wavedrom, ,svg]
+
+C 位控制对任何和所有自定义状态的访问。该位本身不是自定义状态。这些寄存器的 C 位本身不是自定义状态；它是标准 CSR（mstateen0、hstateen0 或 sstateen0）的标准字段。
+
+[NOTE]
+
+====
+非标准扩展必须满足的要求不会仅仅因为该位的值的变化而放宽。特别是，如果软件设置了该位但没有执行任何自定义指令或访问任何自定义状态，则软件必须继续按照所有相关 RISC-V 标准的规定执行，否则硬件不符合标准。
+====
+
+FCSR 位控制在浮点指令操作 x 寄存器而不是 f 寄存器时（如 Zfinx 和相关扩展（Zdinx 等）所规定的那样）对 fcsr 的访问。每当 misa.F = 1 时，mstateen0 的 FCSR 位为只读零（因此在 hstateen0 和 sstateen0 中也为只读零）。为了方便起见，当实现了 stateen CSR 且 misa.F = 0 时，如果控制 stateen0 CSR 的 FCSR 位为零，则所有浮点指令都会导致非法指令陷阱（或虚拟指令陷阱，如果相关），就好像它们都访问 fcsr 一样，无论它们是否真的这样做。
+
+JVT 位控制对 Zcmt 扩展提供的 jvt CSR 的访问。
+
+mstateen0 中的 SE0 位控制对 hstateen0、hstateen0h 和 sstateen0 CSR 的访问。hstateen0 中的 SE0 位控制对 sstateen0 CSR 的访问。
+
+mstateen0 中的 ENVCFG 位控制对 henvcfg、henvcfgh 和 senvcfg CSR 的访问。hstateen0 中的 ENVCFG 位控制对 senvcfg CSR 的访问。
+
+mstateen0 中的 CSRIND 位控制对 Sscsrind 扩展提供的 siselect、sireg*、vsiselect 和 vsireg* CSR 的访问。hstateen0 中的 CSRIND 位控制对 Sscsrind 扩展提供的 siselect 和 sireg*（实际上是 vsiselect 和 vsireg*）CSR 的访问。
+
+mstateen0 中的 IMSIC 位控制对 IMSIC 状态的访问，包括 Ssaia 扩展提供的 CSR stopei 和 vstopei。hstateen0 中的 IMSIC 位控制对客户 IMSIC 状态的访问，包括 Ssaia 扩展提供的 CSR stopei（实际上是 vstopei）。
+
+[NOTE]
+
+====
+将 hstateen0 中的 IMSIC 位设置为零会阻止虚拟机访问 hart 的 IMSIC，就像将 hstatus.VGEIN = 0 一样。
+====
+
+mstateen0 中的 AIA 位控制对 Ssaia 扩展引入的所有状态的访问，这些状态不受 CSRIND 或 IMSIC 位的控制。hstateen0 中的 AIA 位控制对 Ssaia 扩展引入的所有状态的访问，这些状态不受 hstateen0 的 CSRIND 或 IMSIC 位的控制。
+
+mstateen0 中的 CONTEXT 位控制对 Sdtrig 扩展提供的 scontext 和 hcontext CSR 的访问。hstateen0 中的 CONTEXT 位控制对 Sdtrig 扩展提供的 scontext CSR 的访问。
+
+mstateen0 中的 P1P13 位控制对特权规范版本 1.13 引入的 hedelegh 的访问。
+
+=== Usage
+
+在复位时，机器级别的 mstateen CSR 的可写位被初始化为零后，机器级软件可以设置这些寄存器中的位，以启用较低特权级别对受控状态的访问。这可能是因为机器级软件知道如何交换状态，或者更可能是因为机器级软件不交换监管者级别的环境。（回想一下，mstateen CSR 必须存在的主要原因是机器级别可以模拟虚拟机监控程序扩展。当机器级别不模拟虚拟机监控程序扩展时，可能不需要将任何实现的 mstateen 位保持为零。）
+
+如果机器级别将任何可写的 mstateen 位设置为非零值，则必须通过将零写入匹配的 hstateen CSR（如果存在）来初始化它们。如果任何设置为 1 的 mstateen 位在 sstateen CSR 中有匹配的位，机器级软件还必须通过将零写入这些 sstateen CSR 来初始化它们。通常，机器级软件会希望设置所有 mstateen CSR 的第 63 位，这要求它将零写入所有 hstateen CSR。
+
+软件应确保在首次进入监管者级别的操作系统时，所有 sstateen CSR 的可写位都初始化为零。然后，操作系统可以设置这些寄存器中的位，以启用用户级别对受控状态的访问，大概是因为它知道如何上下文交换状态。
+
+对于由相应 hstateen CSR 的第 63 位允许客户操作系统访问的 sstateen CSR，虚拟机监控程序必须将这些 sstateen CSR 包含在为客户操作系统交换的上下文中。当它启动一个新的客户操作系统时，它必须确保这些 sstateen CSR 的可写位初始化为零，并且必须模拟对任何其他 sstateen CSR 的访问。
+
+如果任何特权级别的软件不支持较低特权级别的多个上下文，则它可以选择通过将全 1 的值写入其级别的 stateen CSR（机器级别的 mstateen CSR，操作系统的 sstateen CSR 和虚拟机监控程序的 hstateen CSR）来最大化较低特权级别对所有状态的访问，而无需知道它授予访问权限的所有状态。这是合理的，因为当较低特权级别仅存在一个上下文时，执行上下文之间不存在隐蔽通道的风险。这种情况预计在机器级别很常见，也可能出现在例如仅托管单个客户虚拟机的类型 1 虚拟机监控程序中。
+
+[NOTE]
+
+====
+如果预计有需求，未来可以通过添加以下内容将stateen CSR的数量翻倍：
+
+这些额外的CSR并不是原始提案的确定部分，因为尚不清楚它们是否会被需要，并且人们认为第一组寄存器（编号为0-3）中位的消耗速度足够慢，以至于任何即将到来的短缺都会提前多年被察觉。目前，甚至还不清楚需要多少年才能耗尽仅mstateen0、sstateen0和hstateen0。
+====

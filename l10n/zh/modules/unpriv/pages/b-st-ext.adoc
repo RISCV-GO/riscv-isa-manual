@@ -1,0 +1,921 @@
+[[bits]]
+
+== 位操作“B”扩展，版本 1.0.0
+
+B标准扩展包括Zba、Zbb和Zbs扩展提供的指令。
+
+[[preface]]
+
+=== Zb* Overview
+
+位操作（bitmanip）扩展集合由基础RISC-V架构的几个组件扩展组成，旨在提供代码冗余减小、性能改进和运行效率提升的某种组合。虽然这些指令旨在大部分领域都存在普适性，但有些指令在某些领域比其他领域执行效率更高。因此，提供了几个较小的bitmanip扩展。这些较小的扩展中的每一个都按常见功能和用例分组，每个扩展都有自己的Zb*扩展名。
+
+每个bitmanip扩展都包含一组具有相似目的且通常可以共享相同逻辑的几个bitmanip指令。一些说明仅在一个扩展中可用，而另一些说明在多个扩展中都可用。指令具有独立于其出现的扩展名的助记符和编码。因此，当实现具有重叠指令的扩展时，逻辑或编码中没有冗余。
+
+bitmanip扩展是为RV32和RV64定义的。预计大多数指令将与RV128向前兼容。虽然立即位移指令被定义为最多具有6位立即字段，但如果RV128需要，编码空间中有7位可用。
+
+=== Word Instructions
+
+bitmanip扩展遵循RV64中的约定，即_w_后缀的指令（_w_前没有点）忽略其输入的前32位，将最低有效的32位作为有符号值进行操作，并产生一个32位的有符号结果，该结果的符号扩展为XLEN。
+
+后缀为_.uw_的Bitmanip指令有一个操作数，该操作数是从指定寄存器的最低有效32位中提取的无符号32位值。除此之外，这些执行完整的XLEN操作。
+
+后缀为_.b_、_.h_和_.w_的Bitmanip指令仅分别查看输入的最低有效8位、16位和32位，并根据特定指令产生符号扩展或零扩展的XLEN范围的结果。
+
+=== 指令语义的伪代码
+
+<#insns-b>>中每条指令的语义都以类似SAIL的语法表示。
+
+=== 扩展
+
+首批发布供公众审查的bitmanip扩展是：
+
+下面是这些扩展中包含的所有指令及其特定映射的列表
+
+[%header,cols="^3,^3,10,16,^2,^2,^2,^2"]
+
+|====
+
+[#zba,reftext=Address generation instructions]
+
+==== Zba：地址生成
+
+Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索引到基本类型数组（半字、字、双字）的地址：将移位索引添加到基址。
+
+移位和加法指令执行1、2或3的左移，因为这些在现实世界的代码中很常见，而且它们可以用简单加法器之外的最少额外硬件来实现。这避免了在实现中延长关键路径。
+
+虽然移位和加法指令的最大左移限制为3，但slli指令（来自基本ISA）可用于执行类似的移位，以索引到更宽元素的数组中。当索引被解释为无符号单词时，可以使用此扩展中添加的slli.uw。
+
+以下指令（和伪指令）构成了Zba扩展：
+
+[%header,cols="^1,^1,4,8"]
+
+[#zbb,reftext="Basic bit-manipulation"]
+
+==== Zbb：基本位操作
+
+===== 逻辑与否定
+
+[%header,cols="^1,^1,4,8"]
+
+[NOTE, caption="Imp" ]
+
+通过将_rs2_输入反转为所需的AND、OR和XOR逻辑指令，可以实现带逻辑否定指令。在某些实现中，用于减法的rs2上的反相器可以重复用于此目的。
+===============================================================
+
+===== 计数前导/尾随零位
+
+[%header,cols="^1,^1,4,8"]
+
+===== 统计数目
+
+这些指令对设置比特数（1比特）进行计数。这通常也被称为人口计数。
+
+[%header,cols="^1,^1,4,8"]
+
+===== 整数最小值/最大值
+
+整数最小/最大指令是算术R型指令，返回两个操作数中较小/较大的一个。
+
+[%header,cols="^1,^1,4,8"]
+
+===== 签名扩展和零扩展
+
+这些指令执行源寄存器的最低有效8位或16位的符号扩展或零扩展。
+
+这些指令取代了通用习语“slli-rD，rS，（XLEN-<size>）+srli”（用于零扩展）或“slli+srai”（用于符号扩展），它们通常用于8位和16位量的符号扩展，以及16位量零扩展。
+
+[%header,cols="^1,^1,4,8"]
+
+===== 逐位旋转
+
+逐位旋转指令类似于基本规范中的移位逻辑操作。但是，当移位逻辑指令在零中移位时，旋转指令在从值的另一侧移位的位中移位。这种操作也被称为“循环移位”。
+
+[%header,cols="^1,^1,4,8"]
+
+[NOTE, caption="AE" ]
+
+包含旋转指令是为了替换常见的四条指令序列，以达到相同的效果（neg；sll/srl；srl/sll；或）
+===============================================================
+
+===== 或合并
+
+*如果rss的相应字节内没有设置比特，则orc.b*将结果rd_中每个字节的比特设置为全零，或者如果rss相应字节内的任何比特被设置，则设置为全1。
+
+一个用例是字符串处理函数，如*strlen*和*strcpy*，它们可以使用*orc.b*通过计算字中前置非零字节中的设置位来测试终止零字节。
+
+[%header,cols="^1,^1,4,8"]
+
+===== Byte-reverse
+
+*rev8*反转_rs_的字节顺序。
+
+[%header,cols="^1,^1,4,8"]
+
+|====
+
+[#zbc,reftext="Carry-less multiplication"]
+
+==== Zbc：少进位乘法
+
+无进位乘法是GF（2）上多项式环中的乘法。
+
+*clmul*产生无携带产品的下半部分，*clmulh*产生2×2的上半部分；XLEN携带的产品较少。
+
+*clmulr*产生比特2；XLEN−2:2中的XLEN-1；XLEN携带的产品较少。
+
+[%header,cols="^1,^1,4,8"]
+
+[#zbs,reftext="Single-bit instructions"]
+
+==== Zbs：单比特指令
+
+单比特指令提供了一种在寄存器中设置、清除、反转或提取单比特的机制。该位由其索引指定。
+
+[%header,cols="^1,^1,4,8"]
+
+[[zbkb,Bit-manipulation for Cryptography]]
+
+==== Zbkb：密码学中的比特操作
+
+此扩展包含在加密工作负载中实现常见操作所必需的指令。
+
+[%header,cols="^1,^1,4,8"]
+
+[[zbkc,Carry-less multiplication for Cryptography]]
+
+==== Zbkc：密码学中的低进位乘法
+
+无进位乘法是GF（2）上多项式环中的乘法。这在某些加密工作负载中是一个关键操作，特别是AES-GCM认证加密方案。此扩展仅提供有效实施GHASH操作所需的指令，这是此工作负载的一部分。
+
+[%header,cols="^1,^1,4,8"]
+
+[[zbkx,Crossbar permutations]]
+
+==== Zbkx：交叉排列
+
+这些指令实现了通用寄存器内4位和8位元素的“查找表”。_rs1_用作N位单词的向量，_rs2_用作_rs1_的N位索引的向量。_rs1_中的元素被_rs2_中的索引元素替换，如果_rs2_的索引超出界限，则替换为零。
+
+这些指令可用于表示N位到N位的布尔运算，并实现具有秘密相关存储器访问（特别是SBox）的密码，使得执行延迟不依赖于正在操作的（秘密）数据。
+
+[%header,cols="^1,^1,4,8"]
+
+[#insns-b,reftext="Instructions (in alphabetical order)"]
+
+=== 说明（按字母顺序）
+
+[#insns-add_uw,reftext=Add unsigned word]
+
+==== add.uw
+
+添加无符号单词
+
+[wavedrom, , svg]
+
+此指令在_rs2_和_rs1_的零扩展最低有效字之间执行XLEN范围的加法。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-andn,reftext="AND with inverted operand"]
+
+==== andn
+
+[wavedrom, , svg]
+
+此指令在_rs1_和_rs2_的位反转之间执行位逻辑AND运算。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-bclr,reftext="Single-Bit Clear (Register)"]
+
+==== bclr
+
+[wavedrom, , svg]
+
+此指令返回_rs1_，并在_rs2_中指定的索引处清除一个位。索引是从_rs2_的log2（XLEN）低位读取的。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-bclri,reftext="Single-Bit Clear (Immediate)"]
+
+==== bclri
+
+[wavedrom, , svg]
+
+此指令返回_rs1_，并在_shamt_中指定的索引处清除一个位。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-bext,reftext="Single-Bit Extract (Register)"]
+
+==== bext
+
+[wavedrom, , svg]
+
+此指令在_rs2_中指定的索引处返回从_rs1_中提取的单个比特。索引是从_rs2_的log2（XLEN）低位读取的。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-bexti,reftext="Single-Bit Extract (Immediate)"]
+
+==== bexti
+
+[wavedrom, , svg]
+
+此指令在_rs2_中指定的索引处返回从_rs1_中提取的单个比特。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-binv,reftext="Single-Bit Invert (Register)"]
+
+==== binv
+
+[wavedrom, , svg]
+
+此指令返回_rs1_，在_rs2_中指定的索引处反转一个比特。索引是从_rs2_的log2（XLEN）低位读取的。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-binvi,reftext="Single-Bit Invert (Immediate)"]
+
+==== binvi
+
+[wavedrom, , svg]
+
+此指令返回_rs1_，在_shamt_中指定的索引处反转一个比特。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-bset,reftext="Single-Bit Set (Register)"]
+
+==== bset
+
+[wavedrom, , svg]
+
+此指令返回_rs1_，并在_rs2_中指定的索引处设置一个位。索引是从_rs2_的log2（XLEN）低位读取的。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-bseti,reftext="Single-Bit Set (Immediate)"]
+
+==== bseti
+
+[wavedrom, , svg]
+
+此指令返回_rs1_，在_shamt_中指定的索引处设置一个位。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-clmul,reftext="Carry-less multiply (low-part)"]
+
+==== clmul
+
+[wavedrom, , svg]
+
+clmul生产的下半部分2·XLEN携带较少的产品。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-clmulh,reftext="Carry-less multiply (high-part)"]
+
+==== clmulh
+
+[wavedrom, , svg]
+
+clmulh生产2·XLEN上半部分携带较少的产品。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-clmulr,reftext="Carry-less multiply (reversed)"]
+
+==== clmulr
+
+[wavedrom, , svg]
+
+*clmulr*产生位2·XLEN−2:2·XLEN-1的乘积较少。
+
+[source,sail]
+
+[NOTE, caption="A" ]
+
+*clmulr*指令用于加速CRC计算。指令助记符中的*r*代表_reversed_，因为该指令相当于对输入进行位反转，执行*clmul*，然后对输出进行位反转。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+[#insns-clz,reftext="Count leading zero bits"]
+
+==== clz
+
+计数前导零位
+
+[wavedrom, , svg]
+
+此指令对第一个1之前的0进行计数，从最高有效位（即XLEN-1）开始，一直到位0。因此，如果输入是0，则输出是XLEN，如果输入的最高有效位是1，则输出为0。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-clzw,reftext="Count leading zero bits in word"]
+
+==== clzw
+
+计算单词中的前导零位
+
+[wavedrom, , svg]
+
+此指令对从第31位开始并前进到第0位的第一个1之前的0的数量进行计数。因此，如果最低有效字是0，则输出是32，如果字的最高有效位（即位31）是1，则输出为0。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-cpop,reftext="Count set bits"]
+
+==== cpop
+
+[wavedrom, , svg]
+
+此指令对源寄存器中的1（即设置位）的数量进行计数。
+
+[source,sail]
+
+[NOTE, caption="SH" ]
+
+这种操作被称为人口计数、人口计数、横向求和、位求和或汉明权重。
+
+GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop和RV64上的*cpopw*实现。LP64的GCC内置函数`+__builtin_popcountl（unsigned long x）+`由RV64上的*cpop*实现。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+[#insns-cpopw,reftext="Count set bits in word"]
+
+==== cpopw
+
+计算单词中的设置位
+
+[wavedrom, , svg]
+
+此指令对源寄存器最低有效字中的1（即设置位）的数量进行计数。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-ctz,reftext="Count trailing zero bits"]
+
+==== ctz
+
+计数尾随零
+
+[wavedrom, , svg]
+
+此指令对第一个1之前的0进行计数，从最低有效位（即0）开始，一直到最高有效位（例如XLEN-1）。因此，如果输入是0，则输出是XLEN，如果输入的最低有效位是1，则输出为0。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-ctzw,reftext="Count trailing zero bits in word"]
+
+==== ctzw
+
+计数单词中的尾随零位
+
+[wavedrom, , svg]
+
+此指令对第一个1之前的0进行计数，从最低有效位（即0）开始，一直到最低有效字的最高有效位（例如31）。因此，如果最低有效字是0，则输出是32，如果输入的最低有效位是1，则输出为0。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-max,reftext="Maximum"]
+
+==== max
+
+大纲
+
+最大限度
+
+[wavedrom, , svg]
+
+此指令返回两个带符号整数中的较大值。
+
+[source,sail]
+
+[NOTE, caption="SW"]
+
+计算带符号整数的绝对值可以使用以下顺序执行：*neg rD，rS*，然后是*max rD，rS，rD*。当使用这种通用序列时，建议在没有干预指令的情况下对它们进行调度，以便经过优化的实现可以将它们融合在一起。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+[#insns-maxu,reftext="Unsigned maximum"]
+
+==== maxu
+
+无符号最大值
+
+[wavedrom, , svg]
+
+此指令返回两个无符号整数中的较大值。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-min,reftext="Minimum"]
+
+==== min
+
+最小限度
+
+[wavedrom, , svg]
+
+此指令返回两个带符号整数中较小的一个。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-minu,reftext="Unsigned minimum"]
+
+==== minu
+
+无符号最小值
+
+[wavedrom, , svg]
+
+此指令返回两个无符号整数中较小的一个。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-orc_b,reftext="Bitwise OR-Combine, byte granule"]
+
+==== orc.b
+
+逐位或组合，字节粒度
+
+[wavedrom, , svg]
+
+使用位逻辑OR组合每个字节内的位。如果_rs_的相应字节内没有设置比特，则将结果_rd_中每个字节的比特设置为全零，如果_rs_s的相应字节中设置了任何比特，则设置为全1。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-orn,reftext="OR with inverted operand"]
+
+==== orn
+
+OR（带反转操作数）
+
+[wavedrom, , svg]
+
+此指令在_rs1_和_rs2_的位反转之间执行位逻辑OR运算。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-pack,reftext="Pack low halves of registers"]
+
+==== pack
+
+将_rs1_和_rs2_的下半部分打包成_rd_。
+
+[wavedrom, , svg]
+
+pack指令将_rs1_和_rs2_的XLEN/2位下半部分打包成_rd_，其中_rs1_在下半部分，_rs2_在上半部分。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+注：对于RV32，_rs2_=x0的“pack”指令是zext.h指令。因此，对于RV32来说，任何包含“pack”指令的扩展都包含“zext.h”指令（但不一定是“c.zext.h”指令，只有在Zcb和Zbb扩展都实现的情况下，才保证存在该指令）。
+<<<
+
+[#insns-packh,reftext="Pack low bytes of registers"]
+
+==== packh
+
+将_rs1_和_rs2_的低字节打包到_rd_中。
+
+[wavedrom, , svg]
+
+packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有效位中，零扩展_rd_其余部分。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-packw,reftext="Pack low 16-bits of registers (RV64)"]
+
+==== packw
+
+将_rs1_和_rs2_的低16位打包到RV64上的_rd_中。
+
+包_rd_、_rs1_、_rs2_
+
+[wavedrom, , svg]
+
+此指令将_rs1_和_rs2_的低16位打包到_rd_的32个最低有效位中，符号将32位结果扩展到_rd_的其余部分。此指令仅存在于基于RV64的系统上。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+对于RV64，_rs2_=x0的`packw`指令是`zext.h `指令。因此，对于RV64，任何包含`packw`指令的扩展都包含`zext.h `指令（但不一定是`c.zext.h'指令，只有在Zcb和Zbb扩展都实现的情况下，才保证存在该指令）。
+
+[#insns-rev8,reftext="Byte-reverse register"]
+
+==== rev8
+
+字节反向寄存器
+
+[wavedrom, , svg]
+
+此指令反转_rs_中字节的顺序。
+
+[source,sail]
+
+[NOTE, caption="A" ]
+
+*rev8*助记符对应于RV32和RV64中的不同指令编码。
+===============================================================
+
+[NOTE, caption="SH" ]
+
+字节反转操作仅适用于整个寄存器宽度。要模拟字大小和半字大小的字节反转，请执行“rev8-rd，rs”，然后执行“srai-rd，rd，K”，其中K分别是XLEN-32和XLEN-16。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+[#insns-brev8,reftext="Reverse bits in bytes"]
+
+==== brev8
+
+反转源寄存器每个字节中的位。
+
+[wavedrom, , svg]
+
+此指令反转寄存器每个字节中的位顺序。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-rol,reftext="Rotate left (Register)"]
+
+==== rol
+
+向左旋转（注册）
+
+[wavedrom, , svg]
+
+此指令将_rs1_向左旋转_rs2_的最低有效log2（XLEN）位。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-rolw,reftext="Rotate Left Word (Register)"]
+
+==== rolw
+
+向左旋转单词（注册）
+
+[wavedrom, , svg]
+
+此指令在_rs1_的最低有效字上向左旋转_rs2_的最低5位。通过将位31复制到所有更重要的位，对得到的字值进行符号扩展。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-ror,reftext="Rotate right (Register)"]
+
+==== ror
+
+向右旋转
+
+[wavedrom, , svg]
+
+此指令执行_rs1_的向右旋转，旋转量为_rs2_的最低有效log2（XLEN）位。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-rori,reftext="Rotate right (Immediate)"]
+
+==== rori
+
+向右旋转（立即）
+
+[wavedrom, , svg]
+
+此指令将_rs1_向右旋转_shamt_的最低有效log2（XLEN）位。对于RV32，保留了与shamt[5]＝1对应的编码。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-roriw,reftext="Rotate right Word (Immediate)"]
+
+==== roriw
+
+立即向右旋转单词
+
+[wavedrom, , svg]
+
+此指令对_rs1_的最低有效字执行向右旋转，旋转量为_shamt_的最低有效log2（XLEN）位。通过将第31位复制到所有更重要的位，对得到的字值进行符号扩展。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-rorw,reftext="Rotate right Word (Register)"]
+
+==== rorw
+
+向右旋转单词（注册）
+
+[wavedrom, , svg]
+
+此指令对_rs1_的最低有效字执行向右旋转，旋转量为_rs2_的最低5位。通过将位31复制到所有更重要的位，对得到的字进行符号扩展。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sext_b,reftext="Sign-extend byte"]
+
+==== sext.b
+
+[wavedrom, , svg]
+
+此指令符号通过将字节中的最高有效位（即位7）复制到所有较高有效位，将源中的最低有效位扩展到XLEN。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sext_h,reftext="Sign-extend halfword"]
+
+==== sext.h
+
+标志延伸半字
+
+[wavedrom, , svg]
+
+此指令符号通过将半字中的最高有效位（即位15）复制到所有较高有效位，将_rs_中的最低有效半字扩展到XLEN。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sh1add,reftext=Shift left by 1 and add]
+
+==== sh1add
+
+向左移动1并添加
+
+[wavedrom, , svg]
+
+此指令将_rs1_向左移动1位，并将其添加到_rs2_中。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sh1add_uw,reftext=Shift unsigned word left by 1 and add]
+
+==== sh1add.uw
+
+将无符号单词向左移动1并添加
+
+[wavedrom, , svg]
+
+此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动1位而形成的无符号值。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sh2add,reftext=Shift left by 2 and add]
+
+==== sh2add
+
+向左移动2并添加
+
+[wavedrom, , svg]
+
+此指令将_rs1_向左移动2位，并将其添加到_rs2_中。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sh2add_uw,reftext=Shift unsigned word left by 2 and add]
+
+==== sh2add.uw
+
+将无符号单词向左移动2并添加
+
+[wavedrom, , svg]
+
+此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动2位而形成的无符号值。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sh3add,reftext=Shift left by 3 and add]
+
+==== sh3add
+
+向左移动3并添加
+
+[wavedrom, , svg]
+
+此指令将_rs1_向左移动3位，并将其添加到_rs2_中。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-sh3add_uw,reftext=Shift unsigned word left by 3 and add]
+
+==== sh3add.uw
+
+将无符号单词向左移动3并添加
+
+[wavedrom, , svg]
+
+此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动3位而形成的无符号值。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-slli_uw,reftext="Shift-left unsigned word (Immediate)"]
+
+==== slli.uw
+
+左移无符号单词（立即）
+
+[wavedrom, , svg]
+
+此指令获取_rs1_中最不重要的单词，将其扩展为零，并将其从立即向左移动。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[NOTE, caption="A" ]
+
+此指令与移位前在_rs1_上执行的*slli*和*zext.w*相同。
+===============================================================
+
+[#insns-unzip,reftext="Bit deinterleave"]
+
+==== unzip
+
+将源寄存器的奇数位和偶数位分别放入目标寄存器的上半部分和下半部分。
+
+[wavedrom, , svg]
+
+此指令将源字的所有奇数位和偶数位分散到目标字的高半部分和低半部分。它与<<insns zip sc，zip>>指令相反。此说明仅适用于RV32。
+
+[source,sail]
+
+[NOTE, caption="SH" ]
+
+此指令对于在32位架构上实现SHA3加密哈希函数非常有用，因为它实现了用于直接加速64位旋转的位交织操作。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+[#insns-xnor,reftext="Exclusive NOR"]
+
+==== xnor
+
+[wavedrom, , svg]
+
+此指令对_rs1_和_rs2_执行逐位异或运算。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-xperm8,reftext="Crossbar permutation (bytes)"]
+
+==== xperm8
+
+在寄存器中逐字节查找向量中的索引。
+
+[wavedrom, , svg]
+
+xperm8指令对字节进行操作。_rs1_寄存器包含XLEN/8个8位元素的向量。_rs2_寄存器包含一个XLEN/8位索引的向量。结果是_rs2_中的每个元素都被_rs1_中的索引元素替换，如果_rs2_的索引超出界限，则为零。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-xperm4,reftext="Crossbar permutation (nibbles)"]
+
+==== xperm4
+
+在向量中逐点查找索引。
+
+[wavedrom, , svg]
+
+xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的向量。_rs2_寄存器包含一个XLEN/4 4位索引的向量。结果是_rs2_中的每个元素都被_rs1_中的索引元素替换，如果_rs2_的索引超出界限，则为零。
+
+[source,sail]
+
+[%header,cols="4,2,2"]
+
+[#insns-zext_h,reftext="Zero-extend halfword"]
+
+==== zext.h
+
+零扩展半字
+
+[wavedrom, , svg]
+
+此指令零通过在所有高于15的位中插入0，将源的最低有效半字扩展到XLEN。
+
+[source,sail]
+
+[NOTE, caption="A" ]
+
+*zext.h*助记符对应于RV32和RV64中的不同指令编码。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+[#insns-zip,reftext="Bit interleave"]
+
+==== zip
+
+将源寄存器的上半部分和下半部分分别交错到目标寄存器的奇数位和偶数位。
+
+[wavedrom, , svg]
+
+此指令将源字的高半部分和低半部分的位收集到目标字中的奇数/偶数位位置。它与<<insns unzip sc，unzip>>指令相反。此说明仅适用于RV32。
+
+[source,sail]
+
+[NOTE, caption="SH" ]
+
+此指令对于在32位架构上实现SHA3加密哈希函数非常有用，因为它实现了用于直接加速64位旋转的位交织操作。
+===============================================================
+
+[%header,cols="4,2,2"]
+
+=== 软件优化指南
+
+==== strlen
+
+*orc.b*指令允许高效检测XLEN大小的数据块中的*NUL*字节：
+
+对于不包含任何*NUL*字节的块，*orc.b*的结果将全部为1，并且*在对*orc.b*的结果进行逐位否定后，第一个*NUL*字节（如果有的话）之前的数据字节数可以通过*ctz*/*clz*检测到（取决于数据的字节序）。
+
+*strlen*函数的完整示例如下，该函数使用了这些技术，并演示了如何将其用于未对齐/部分数据：
+
+[source,asm]
+
+==== strcmp
+
+[source,asm]

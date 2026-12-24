@@ -1,0 +1,1132 @@
+[[glossary]]
+== RISC-V 缩略语和术语
+
+本术语表包括RISC-V特定术语的定义，以及有助于理解RISC-V贡献者和用户使用的架构和技术的术语。
+
+[glossary]
+== A部分（23条）
+[[ABI]]应用程序二进制接口（ABI）:: 应用程序二进制接口。应用程序与控制交互的应用程序执行环境（AEE）之间的抽象和接口。参见1.1 RISC-V特权软件栈术语。
+[[English]]:: （English：Application Binary Interface. Abstractions and interfaces between applications and the AEE that control interactions. See 1.1. RISC-V Privileged Software Stack Terminology）
+
+[[accelerator]]加速器:: 一个不可编程的固定功能单元或一个可以自主操作但专门用于某些任务的内核。
+[[English]]:: （English: Either a non-programmable fixed-function unit or a core that can operate autonomously, but is specialized for certain tasks）
+
+[[ACPI]]高级配置和电源接口（ACPI）:: 高级配置和电源接口。
+[[English]]:: (English: Advanced Configuration and Power Interface)
+
+[[ACS]]访问控制服务(ACS):: 访问控制服务。遵循 PCI Express,一组用于控制 PCIe 事务路由的功能。
+[[English]]:: （English: Access Control Services. Follows PCI Express.  A set of capabilities used to provide controls over routing of PCIe transactions）
+
+[[Addressfield]]地址字段:: 指定为内存地址或处理器寄存器。
+[[Addressfield]]:: （English: Designated as a memory address or a processor register）
+
+[[ASID]]地址空间标识符（ASID）:: 地址空间标识符。
+
+[[AEE]]应用程序执行环境（AEE）:: 应用程序执行环境。应用程序运行的环境，从裸机到完整操作系统。参见 1.1.RISC-V 特权软件堆栈术语。
+[[AEE]]:: (English: Application Execution Environment. The environment where the application runs, from bare metal to full operating system. See 1.1. RISC-V Privileged Software Stack Terminology)
+
+[[AER]]高级错误报告（AER）:: 高级错误报告。一种 PCIe 功能，支持高级错误控制和报告。
+[[AER]]:: (English: Advanced Error Reporting. A PCIe capability to support advanced error control and reporting)
+
+[[AIA]]RISC-V 高级中断架构（ATA）:: RISC-V 高级中断架构。该规范建立在基本 RISC-V ISA 的中断处理功能之上。参见 https://drive.google.com/file/d/16life2Y5u7Plebbl4v1fFM1-NK-KHw0Y/view[RISC-V Advanced Interrupt Architecture].
+[[AIA]]:: (English: RISC-V Advanced Interrupt Architecture. This specification builds upon the interrupt-handling functionality of the basic RISC-V ISA)
+
+[[AIS31]]AIS 31:: 由BSI编写的面向欧洲和全球金融行业的信息安全服务（适用于银行卡）。
+[[AIS31]]:: (English: Information Security service for Europe and the global finance industry (for bank cards), written by BSI)
+
+[[ALU]]逻辑算数单元（ALU）:: 逻辑算数单元。
+
+[[AMO]]原子内存操作（AMO）:: 原子内存操作。
+
+
+[[AP]]应用程序处理器（AP）:: 应用程序处理器。应用程序处理器可以支持商用操作系统、虚拟机管理程序/VMM 和应用程序软件工作负载。AP 子系统可能包含多个处理单元、片上高速缓存和其他控制器，用于与存储器、加速器和其他固定功能逻辑连接。一个逻辑系统中可以使用多个 AP。
+[[AP]]:: (English: Application Processor. Application processors can support commodity operating systems, hypervisors/VMMs and applications software workloads. The AP subsystem may contain several processing units, on-chip caches, and other controllers for interfacing with memory, accelerators, and other fixed-function logic. Multiple APs may be used within a logical system)
+
+[[ASIC]]专用集成电路（ASIC）:: 专用集成电路。
+
+[[ASID]]地址空间标识符（ASID）:: 地址空间标识符。
+
+[[AT]]高技术（AT）:: 高级技术。
+
+[[ATA]]高技术配置（ATA）:: 高级技术附加装置。
+
+[[ATM]]异步传输模式（ATM）:: 异步传输模式。
+
+[[AtomicLD]]原子层沉积:: 一种逐层工艺，以高度可控的方式一次沉积一个原子层的薄膜。
+[[AtomicLD]]:: (English: A layer-by-layer process that results in the deposition of thin films one atomic layer at a time in a highly controlled manner)
+
+[[ATS]]地址转换服务（ATS）:: 地址翻译服务。支持 DevATC 的 PCIe 协议。也称为 PCIe ATS。
+[[ATS]]:: (English: Address Translation Services. A PCIe protocol to support DevATC. Also called PCIe ATS)
+
+[[Attestation]]验证:: 信任方可以通过验证一组基于硬件的加密保护证据来评估机密工作负载安全态势的过程。
+[[Attestation]]:: (English: The process by which a relying party can assess the security posture of the confidential workload based on verifying a set of HW-rooted cryptographically-protected evidence)
+
+[[ATX]]ATX:: 高级技术扩展（翻译注：英特尔公司定义的一种主板标准，发布于1995年）。
+
+[[AUIPC]]AUIPC:: 向PC高位加立即数。
+[[AUIPC]]:: (English: Add Upper Immediate to PC)
+
+== B部分（6条）
+[[BAR]]基址寄存器（BAR）:: 基址寄存器。遵循PCI总线。一种寄存器，由硬件用于显示PCIe功能所需的系统内存量，并由系统软件用于设置分配空间的基址。
+[[BAR]]:: (English: Base Address Register. Follows PCI Express. A register that is used by hardware to show the amount of system memory needed by a PCIe function and used by system software to set the base address of the allocated space)
+
+[[BF]]脑浮点（BF）:: 指脑浮点，用于BFLOAT16。
+
+[[BFLOAT16]]BFLOAT16:: 脑浮点16位——一种向量（V）扩展，通过使用浮点数表示宽动态范围的数值。参见https://en.wikipedia.org/wiki/Bfloat16_floating-point_format。
+[[BFLOAT16]]6:: (English: Brain floating point 16 bit--a vector (V) extension representing a wide dynamic range of numeric values by using a floating radix point)
+
+[[BMC]]BMC:: 基板管理控制器。
+
+[[BRS]]BRS:: Boot and Runtime Services.
+[[BRS]]BRS:: 引导和运行时服务。
+
+[[BSI]]BSI:: 德国联邦信息安全局。（翻译注：原文为German Federal Information Security service，可能有错误）
+
+== C部分(27条)
+[[CAS]]比较和交换机制(CAS):: 比较和交换机制，一种乐观锁。
+[[English]]:: （English: Compare-and-swap）
+
+[[CBCFE]]内存块清理和指令刷新（CBCFE）:: 内存块清理和指令刷新功能。
+[[English]]:: （English: Cache Block Clean and Flush instruction Enable）
+
+[[CBIE]]内存块无效化（CBIE）:: 内存块无效化指令功能。
+[[English]]:: （English: Cache Block Invalidate instruction Enable）
+
+[[CBO]]缓存块操作（CBO）:: 缓存块操作。
+[[English]]:: （English: Cache-block operation）
+
+[[CBZE]]缓存块置零指令（CBZE）:: 缓存块置零指令。
+[[English]]:: （English: Cache Block Zero instruction Enable）
+
+[[CDE]]反向委托授权（CDE）:: 反向委托授权。
+[[English]]:: （English: Counter Delegation Enable）
+
+[[CDI]]复合设备表示符（CDI）:: 复合设备标识符。CDI 是表示 TCB 元素可传递测量的硬件、软件和固件组合的值。CDI 是 DICE [R2] 的输出，并传递给实体，该实体由前一个 TCB 层测量。CDI 是一个密钥，可以认证用于认证协议。
+[[English]]:: （English: Compound device identifier. A CDI is the value that represents the hardware, software and firmware combination measured by the TCB elements transitively. A CDI is the output of a DICE [R2] and is passed to the entity, which is measured by the previous TCB layer. The CDI is a secret that can be certified to use for attestation protocols）
+
+[[CE]]可纠正错误（CE）:: 可纠正错误。
+[[English]]:: （English: Corrected Error）
+
+[[CMO]]缓存管理操作（CMO）:: 缓存管理操作。
+[[English]]:: （English: Cache-management operation）
+
+[[CLIC]]本地核心中断控制器（CLIC）:: 本地核心中断控制器。用于 RISC-V 系统的低延迟、矢量、抢占式中断控制器。
+[[English]]:: （English: Core-Local Interrupt Controller. A low-latency, vectored, preemptive interrupt controller for RISC-V systems）
+
+[[COFF]]通用对象文件格式（COFF）:: 通用对象文件格式。在 Unix SVR3 上使用，并且被一些 embedded targets，尽管通常选择 ELF。
+[[English]]:: （English: The Common Object File Format. Used on Unix SVR3 and by some embedded targets, although ELF is normally chosen）
+
+[[confidentialComputing]]机密计算:: 一种计算范例，通过在基于硬件的、经过证明的可信执行环境 （TEE） 中执行计算来保护使用中的数据。
+[[English]]:: （English: A computing paradigm that protects data in use by performing computation in a hardware-based, attested Trusted Execution Environment (TEE)）
+
+[[CPL]]每次加载成本（CPL）:: 每次加载成本。
+[[English]]:: （English: Cost Per Load）
+
+[[CPUCache]]CPU 缓存:: 许多 CPU 包括三种高速缓存以加快数据检索速度：用于可执行指令获取的指令高速缓存、用于数据存储和获取的数据高速缓存以及用于可执行指令和数据的虚拟到物理地址转换的转换后备缓冲区 （TLB）。
+[[English]]:: （English: Many CPUs include three kinds of caches to speed up data retrieval: an instruction cache for executable instruction fetch, a data cache for data store and fetch, and a translation lookaside buffer (TLB) for virtual-to-physical address translation for executable instructions and data）
+
+[[CM]]配置管理器（CM）:: 配置管理器。
+[[English]]:: （English: Configuration Manager）
+
+[[CMOS]]互补金属氧化物半导体（CMOS）:: 互补金属氧化物半导体。
+[[English]]:: （English: Complementary Metal Oxide Semiconductor）
+
+[[ChemicalVD]]化学气相沉积::一种化学沉积工艺，其中晶片暴露于一种或多种挥发性前驱体中，这些前驱体在衬底表面发生反应和/或分解以产生最终薄膜。
+[[English]]:: （English: A chemical deposition process in which the wafer is exposed to one or more volatile precursors, which react and/or decompose on the substrate surface to produce the final film）
+
+[[conapp]]信任请求:: TVM 中的用户模式应用程序或库实例化。用户模式应用程序可以通过受信任的运行时来支持。用户模式库可以由代理进程运行时托管。
+[[English]]:: （English: A user-mode application or library instantiation in a TVM. The user-mode application may be supported via a trusted runtime. The user-mode library may be hosted by a surrogate process runtime）
+
+[[conmem]]受信内存:: 受访问控制、保密性和完整性机制保护的内存，用于CoVE系统中的威胁模型。受信内存也可以由非TCB/托管软件使用，但需要对配置进行适当的TCB控制，例如为TCB和非TCB元素分别使用不同的密钥。
+[[English]]:: （English: Memory that is subject to access-control, confidentiality and integrity mechanisms per the threat model for use in the CoVE system. Confidential memory may also be used by nonTCB/ hosting software with appropriate TCB controls on the configuration, e.g., a separate key used for TCB and non-TCB elements）
+
+[[convm]]机密虚拟机:: 通过TEE来保护数据和代码的虚拟机。通常也被叫做TEE VM (TVM)。
+[[English]]:: （English: A VM instantiation of a confidential workload. Also called TEE VM (TVM)）
+
+[[consistencymodel]]一致性模型:: 如果对内存的操作遵循特定规则，则计算系统支持特定的一致性模型。例如，C++ 和 Java 等高级语言通过将内存操作转换为低级操作，同时保留内存语义来部分维护协定。为了遵守协定，编译器可能会对一些内存指令和库调用（如 ）重新排序，这些调用封装了所需的同步。
+[[English]]:: （English: Consistency Model.A computing system supports a specific consistency model if operations on memory follow specific rules. For example, high level languages such as C++ and Java, partially maintain the contract by translating memory operations into low-level operations while preserving memory semantics. To hold to the contract, compilers might reorder some memory instructions, and library calls such as `pthread_mutex_lock()`, that encapsulates the required synchronization）
+
+[[coprocessor]]协同处理器:: 连接到 RISC-V 内核并按指令流排序的单元。它包含额外的架构状态和指令集扩展，并且相对于主要 RISC-V 指令流可能具有一些有限的自主性。
+[[English]]:: （English: A unit that is attached to a RISC-V core and is  sequenced by an instruction stream. It contains additional architectural state and instruction-set extensions, and possibly some limited autonomy relative to the primary RISC-V instruction stream）
+
+[[CoVE]]机密虚拟机（CoVE）:: 机密虚拟机，主要用于增强虚拟机的安全性，确保数据和计算过程的机密性。
+[[English]]:: （English: Confidential VM extension）
+
+[[CSR]]控制和状态寄存器（CSR）:: CSR 是存储信息的寄存器。标准 RISC-V ISA 为多达 4,096 个 CSR 留出 12 位编码空间 （csr[11：0]）。按照惯例，CSR 地址的高 4 位 （csr[11：8]） 用于根据权限级别对 CSR 的读写可访问性进行编码。
+[[English]]:: （English: Control and Status Register. CSRs are registers that store information. The standard RISC-V ISA sets aside a 12-bit encoding space (csr[11:0]) for up to 4,096 CSRs. By convention, the upper 4 bits of the CSR address (csr[11:8]) are used to encode the read and write accessibility of the CSRs, according to privilege level）
+
+[[custom]]定制:: 指定用于自定义用途的寄存器或数据结构字段。不知道自定义用途的软件必须在将值写入同一寄存器中的其他字段时忽略自定义字段并保留这些字段中的值。
+[[English]]:: （English: Custom.A register or data structure field designated for custom use. Software that is not aware of the custom use must ignore custom fields and preserve value held in these fields when writing values to other fields in the same register）
+
+[[customextension]]自定义扩展:: 自定义编码不用于标准扩展，可用于特定于供应商的非标准扩展。参见 1.3.RISC-V ISA 概述 在 Unprivileged 中。
+[[English]]:: （English: Custom extensions.Custom encodings are not used for standard extensions and are made available for vendor-specific non-standard extensions. See 1.3. RISC-V ISA Overview in Unprivileged）
+
+[[CXL]]计算快速链路总线标准（CXL）:: 计算快速链路总线标准。
+[[English]]:: （English: Compute Express Link bus standard）
+
+== D部分（14条）
+[[D]]调试模式（D）:: 调试模式。提供对多个 M 模式的访问，此模式用于调试实现。
+[[English]]:: （English: Debug mode. Provides access to more than M mode. This mode is used to debug implementations）
+
+[[DC]]设备上下文（DC）:: 设备上下文。状态的硬件表示形式，用于标识设备和分配设备的虚拟机。
+[[English]]:: （English: Device Context. A hardware representation of state that identifies a device and the VM where the device is assigned）
+
+[[DDI]]设备目录索引（DDI）:: 设备目录索引。唯一设备标识符的子字段，用作叶或非叶 DDT 结构的索引。
+[[English]]:: （English: Device Directory Index. A sub-field of the unique device identifier used as a index into a leaf or non-leaf DDT structure）
+
+[[DDT]]设备目录表（DDT）:: Device Directory 表。使用 用于查找设备信息结构的唯一设备标识符。
+[[English]]:: （English: Device Directory Table. A radix-tree structure that is traversed by using the unique device identifier to locate the Device Context structure）
+
+[[deviceID]]设备 ID:: 一个最高 24 位的标识号，用于标识 DMA 或中断请求的来源。对于 PCIe 设备，这是路由标识符 （RID）。
+[[English]]:: （English: An identification number that is up to 24-bits to identify the source of a DMA or interrupt request. For PCIe devices this is the routing identifier (RID)）
+
+[[DevATC]]设备地址转换缓存（DevATC）:: 设备地址转换缓存。设备上的地址转换缓存。
+[[English]]:: （English: Device Address Translation Cache. An address translation cache at the device）
+
+[[DIMM]]双列直插式内存模块（DIMM）:: 双列直插式内存模块。一种在可插入基板上的存储器件封装安排。
+[[English]]:: （English: Dual-In-line Memory Module. A packaging arrangement of memory devices on a socketable substrate）
+
+[[DM]]调试模块（DM):: 调试模块。
+[[English]]:: （English: Debug Module）
+
+[[DMA]]直接内存访问（DMA）:: 直接内存访问。
+[[English]]:: （English: Direct Memory Access）
+
+[[DMTF]]分布式管理任务组（DMTF）:: 分布式管理任务组。促进系统管理和互操作性的行业协会。
+[[English]]:: （English: Distributed Management Task Force. Industry association for promoting systems management and interoperability）
+
+[[DOM]]域（DOM）:: 域。
+[[English]]:: （English:  Domain）
+
+[[DRAM]]动态随机存取存储器（DRAM）:: 动态随机存取存储器。
+[[English]]:: （English:  Dynamic Random Access Memory）
+
+[[DT]]设备树（DT）:: 设备树。
+[[English]]:: （English:  Device Tree）
+
+[[dynamicobject]]动态对象:: ELF 共享库的另一个名称。
+[[English]]:: （English:  Another name for an ELF shared library）
+
+== E部分(12条)
+[[EBBR]] 嵌入式基本引导要求（EBBR）:: 嵌入式系统定义启动要求。
+[[English]]:: （English:  Embedded Base Boot Requirements）
+
+[[ECAM]]增强型配置访问方法（ECAM）:: 增强的配置访问方法。遵循 PCI Express。一种允许对 PCIe 功能的 Configuration Registers 进行寻址的机制。除了 PCI Express 基本规范之外，请参阅本文档中的详细要求。
+[[English]]:: （English:  Enhanced Configuration Access Method. Follows PCI Express. A mechanism to allow addressing of Configuration Registers for PCIe functions. In addition to the PCI Express Base Specification, see the detailed requirements in this document）
+
+[[ECC]]纠错码（ECC）:: 纠错码。
+[[English]]:: （English:  Error Correcting Code）
+
+[[eDRAM]]嵌入式动态随机存取存储器（eDRAM）:: 嵌入式动态随机存取存储器 （DRAM）
+[[English]]:: （English: Embedded Dynamic Random Access Memory (DRAM)）
+
+[[ECOFF]]扩展的通用对象文件格式（ECOFF）:: 扩展的通用对象文件格式。用于 Alpha Digital Unix （以前称为 OSF/1）以及 Ultrix 和 Irix 4。COFF的变体。
+执行环境接口。
+[[English]]:: （English: Extended Common Object File Format. Used on Alpha Digital Unix (formerly OSF/1), as well as Ultrix and Irix 4. A variant of COFF）
+
+[[EEW]]有效单元宽度（EEW）:: 有效单元宽度。
+[[English]]:: （English: Effective Element Width）
+
+[[ELEN]]元素长度（ELEN）:: 元素长度。
+[[English]]:: （English: ELEN.Element Length）
+
+[[ELF]]可执行链式文件格式（ELF）:: 可执行链式文件格式。
+[[English]]:: （English: Executable and Linkable Format）
+
+[[EP]]错误/中毒（EP）:: 错误/中毒。遵循 PCI Express。也称为数据错误。EP 是某些 PCIe 事务中数据附带的错误标志，表示已知数据包含错误。在 PCI Express 基本规范 6.0 第 2.7.2 节中定义。除非另有阻止，否则与数据相关的有害物质必须继续在 SoC 内部互连中传播。
+[[English]]:: （English: Error/poisoned. Follows PCI Express. Also called Data Poisoning. EP is an error flag that accompanies data in some PCIe transactions to indicate the data is known to contain an error. Defined in PCI Express Base Specification 6.0 section 2.7.2. Unless otherwise blocked, the poison associated with the data must continue to propagate in the SoC internal interconnect）
+
+[[ES]]熵源（ES):: 熵源。为计算机上的 I/O 设备提供随机位的输入或测量特征，通常用于提供攻击者无法知道的位，作为安全性的一部分。
+[[English]]:: （English: Entropy Source. An input or a measured characteristic that supplies random bits for an I/O device on a computer, usually used to supply bits that an attacker cannot know, as part of security）
+
+[[executable]]可执行程序:: 一个程序，带有指令和符号，可能还有动态链接信息。通常由链接器生成。
+[[English]]:: （English: Executable.A program, with instructions and symbols, and perhaps dynamic linking information. Normally produced by a linker）
+ 
+[[extension]]扩展:: 一个指示集，用于向每个基整数 ISA 添加自定义和专用化。扩展分为标准、定制和非标准。
+[[English]]:: （English: Extension.An instructon set that adds customization and specialization to each base integer ISA. An extension is categorized as Standard, Custom, or Non-conforming）
+
+== F部分（6条）
+[[FIOM]]内存栏栅I/O机制（FIOM）:: 内存栏栅I/O机制。
+[[English]]:: （English: Fence of I/O implies Memory）
+
+[[flipflop]]触发器:: 具有两种稳定状态的电子电路，用于存储二进制数据。存储在触发器中的数据通过应用特定输入流来更改。
+[[English]]:: （English: Electronic circuitry with two stable states for storing binary data. Data that is stored in a flip-flop is changed by applying specific inputs. Both flip-flops and latches are building blocks that are used in digital computing）
+
+[[FPCSR]]浮点控制和状态寄存器（FPCSR）:: 浮点控制和状态寄存器。
+[[English]]:: （English: Floating-point control and status register）
+
+[[FLOPS]]每秒浮点运算数（FLOPS）:: 每秒浮点运算数。
+[[English]]:: （English: Floating Point Operations per Second）
+
+[[FMA]]融合乘加（FMA）:: 融合乘加。
+[[English]]:: （English: Fused multiply-add）
+
+[[FSM]]有限状态机（FSM）:: 有限状态机。一台抽象机器，它可以随时处于有限数量的状态之一。
+[[English]]:: （English:  Finite-State Machine. An abstract machine that can be in exactly one of a finite number of states at any time）
+
+== G部分（5条）
+[[GAS]]泛型地址结构（GAS）:: 泛型地址结构。
+[[English]]:: （English: Generic Address Structure）
+
+[[GE]]等效门（GE）:: 等效门。
+[[English]]:: （English: Gate Equivalent）
+
+[[GPA]]访客物理地址（GPA）:: 访客物理地址。虚拟机的虚拟化物理内存空间中的地址。
+[[English]]:: （English: Guest Physical Address. An address in the virtualized physical memory space of a virtual machine）
+
+[[GSCID]]客户机软件上下文标识符（GSCID）:: 客户机软件上下文标识符。软件用于唯一标识分配给虚拟机的设备集合的标识号。IOMMU 可能会使用 GSCID 标记 IOATC 条目。使用相同 GSCID 编程的器件上下文也必须使用相同的第二阶段页表进行编程。
+[[English]]:: （English: Guest soft-context identifier. An identification number used by software to uniquely identify a collection of devices assigned to a virtual machine. An IOMMU might tag IOATC entries with the GSCID. Device contexts programmed with the same GSCID must also be programmed with identical second-stage page tables）
+
+[[guest]]虚拟机中的软件（Guest）:: 虚拟机中的软件。
+[[English]]:: （English: Software in a virtual machine）
+
+== H部分（21条）
+[[HART]]硬件线程（HART）:: 硬件线程的抽象表述，用于捕获实际硬件线程的重要方面，用于定义 RISC-V 规范。具体而言，HART 是在执行上下文中执行指令的代理。
+[[English]]:: （English: An abstraction of a hardware thread that captures the important aspects of a real hardware thread for the purposes of defining the RISC-V specifications. In particular, a hart is the agent that executes instructions within an execution context）
+
+[[HBI]]管理程序二进制接口（HBI）:: 管理程序二进制接口。虚拟机管理程序用于连接 HEE 的接口，将虚拟机管理程序与硬件平台的详细信息隔离开来。参见 1.1.RISC-V 特权软件堆栈术语。
+[[English]]:: （English: Hypervisor Binary Interface. An interface for hypervisors to connect the HEE, isolating the hypervisor from details ofthe hardware platform. See 1.1. RISC-V Privileged Software Stack Terminology）
+
+[[hcounteren]]管理程序控制寄存器（hcounteren）:: 管理程序控制寄存器。
+[[English]]:: （English: Hypervisor Counter-enable register）
+
+[[hedeleg]]管理程序陷阱委托寄存器（hedeleg）:: 管理程序陷阱委托寄存器。
+[[English]]:: （English: Hypervisor Trap Delegation register）
+
+[[HEE]]虚拟机管理程序执行环境（HEE）:: 虚拟机管理程序执行环境。运行虚拟机管理程序的环境。参见 1.1.RISC-V 特权软件堆栈术语。
+[[English]]:: （English: Hypervisor execution environment. The environment that runs the hypervisor. See 1.1. RISC-V Privileged Software Stack Terminology）
+
+[[hgatp]]虚拟机管理程序访客地址转换和保护寄存器（hgatp）:: 虚拟机管理程序访客地址转换和保护寄存器。
+[[English]]:: （English: Hypervisor Guest Address Translation and Protection register）
+
+[[heirarchyid]]层次机构 ID:: 请求者 ID 唯一的 PCIe 层次结构的标识符。遵循 PCI Express。也称为 Segment ID。
+[[English]]:: （English: An identifier of a PCIe Hierarchy within which the Requester IDs are unique. Follows PCI Express. Also called Segment ID）
+
+[[horizontaltrap]]水平陷阱:: 触发时保持在当前特权模式的陷阱。
+[[English]]:: （English: A trap that stays at the current priviledge mode when triggered）
+
+[[hostbridge]]宿主机桥:: 片上系统（SoC）的一部分，将宿主机CPU和内存连接到集成在SoC中的PCIe根端口、RCiEP和非PCIe设备。宿主机桥处于设备和平台互连之间，以处理DMA事务。IO设备可以使用IO虚拟地址（VA、GVA或GPA）执行DMA事务。宿主机桥调用关联的IOMMU，将IOVA转换为主管物理地址（SPA）。也称为IO桥。
+[[English]]:: （English: Part of a SoC that connects host CPUs and memory to PCIe root ports, RCiEP, and non-PCIe devices integrated in the SoC. The host bridge is placed between the device(s) and the platform interconnect to process DMA transactions. IO Devices may perform DMA transactions using IO Virtual Addresses (VA, GVA or GPA). The host bridge invokes the associated IOMMU to translate the IOVA to Supervisor Physical Addresses (SPA). Also called IO Bridge）
+
+[[hostsoft]]宿主机软件:: 所有软件元素的统称，包括1型或2型高速（HS）模式虚拟机监管器（VMM）和操作系统；U模式用户空间VMM工具；通用虚拟机（VMs）由仿真设备的VMM托管。托管平台通常是一个多租户平台，托管由不同租户拥有的多个互不信任的软件。
+[[English]]:: （English: All software elements including type-1 or type-2 HS-mode VMM and OS; U-mode user-space VMM tools; ordinary VMs hosted by the VMM that emulate devices. The hosting platform is typically a multi-tenant platform that hosts multiple mutually distrusting software owned by different tenants）
+
+[[HPC]]HPC:: 高性能计算（HPC）。HPC是指使用并行处理技术来解决复杂的计算问题，通过利用多个处理器或服务器来实现更快的数据处理和模拟。 
+[[English]]:: （English: High-performance Computing. HPC refers to the use of parallel processing techniques to solve complex computational problems. It enables faster data processing and simulation by leveraging multiple processors or servers）
+
+[[HPET]]HPET:: 高精度事件定时器。
+[[English]]:: （English: High Precision Event Timer）
+
+[[HPM]]HPM:: 硬件性能监管器。
+[[English]]:: （English: Hardware Performance Monitor）
+
+[[HRET]]HRET:: 虚拟机监管器陷进返回。.
+[[English]]:: （English: Hypervisor Return from Trap）
+
+[[HRNG]]HRNG:: 硬件随机数生成器。见TRNG
+[[English]]:: （English:  Hardware Random Number Generator. See TRNG）
+
+[[hstatus]]hstatus:: 虚拟机监管器状态寄存器。
+[[English]]:: （English: Hypervisor Status register）
+
+[[htimedelta]]htimedelta:: 虚拟机监管器时间增量寄存器。
+[[English]]:: （English: Hypervisor Time Delta register）
+
+[[htinst]]htinst:: 虚拟机监管器陷进指令寄存器。
+[[English]]:: （English: Hypervisor Trap Instruction register）
+
+[[htval]]htval:: 虚拟机监管器陷进值寄存器。
+[[English]]:: （English: Hypervisor Trap Value register）
+
+[[hvip]]hvip:: 虚拟机监管器中断寄存器。也叫“hip” 和“hie”。
+[[English]]:: （English: Hypervisor Interrupt register. Also `hip` and `hie`）
+
+[[hypervisor]]虚拟机监管器:: 控制虚拟化的软件。
+[[English]]:: （English: A software entity that controls virtualization）
+
+== I部分（23条）
+[[IALIGN]]参见实现强制执行的指令地址对齐约束（IALIGN）:: 参见实现强制执行的指令地址对齐约束。以位（bit）为单位进行测量。
+[[English]]:: （English: Refer to the instruction-address alignment constraint the implementation enforces. Measured in bits）
+
+[[IBFD]]内部集成电路（I2c）总线分频器（IBFD）:: 内部集成电路（I2c）总线分频器。
+[[English]]:: （English: I2c Bus Frequency Divider）
+
+[[IC]]集成电路（IC）:: 集成电路。
+[[English]]:: （English: Integrated Circuit）
+
+[[ICF]]ICF:: 代码折叠优化。ICF是一种优化技术，通过名称和内容合并只读部分来减小输出文件的大小。如果两个只读部分恰巧具有相同的元数据、实际内容和重定位信息，ICF就会将其合并。ICF是公认的有效技术，通常可以使C++程序的大小减少几个百分点甚至更多。
+[[English]]:: （English: Indentical Code Folding. ICF is an optimization to reduce output size by merging read-only sections by not only their names but by their contents. If two read-only sections happen to have the same metadata , actual contents and relocations, they are merged by ICF. It is known as an effective technique, and it usually reduces C++ program's size by a few percent or more）
+
+[[IComdatF]]完全相同的COMDAT折叠（ICF）:: 完全相同的COMDAT折叠。
+[[English]]:: （English: Identical COMDAT Folding）
+
+[[ICU]]中断整合单元（ICU）:: 中断整合单元。
+[[English]]:: （English: Interrupt Consolidation Unit）
+
+[[ID]]标识符（ID）:: 标识符。
+[[English]]:: （English: Identifier）
+
+[[IDsync]]标识符同步:: 某个核上生成的代码（例如JIT编译器）对其他核可见的机制。
+[[English]]:: （English: ID Synchronization.The mechanisms by which code generated on a core (e.g., by a JIT compiler) is made visible to other cores）
+
+[[IEEE754]]IEEE 754:: IEEE于1985年发布的浮点算术技术标准。
+[[English]]:: （English: A technical standard for floating-point arithmetic established in 1985 by the Institute of Electrical and Electronics Engineers）
+
+[[IIRC]]国际综合报告理事会（IIRC）:: 国际综合报告理事会（前身为国际综合报告委员会）成立于2010年8月，旨在创建一个全球公认的框架，用于规范组织关于随时间推移的价值创造的沟通流程。
+[[English]]:: （English: The International Integrated Reporting Council, previously the International Integrated Reporting Committee), was formed in August 2010 and aims to create a globally accepted framework for a process that results in communications by an organization about value creation over time）
+
+[[ILEN]]指某个实现所支持的最大指令长度（ILEN）:: 指某个实现所支持的最大指令长度。ILEN是IALIGN的倍数，以位（bit）为单位进行测量。
+[[English]]:: （English: A technical standard for floating-point arithmetic established in 1985 by the Institute of Electrical and Electronics Engineers）
+
+[[imagebase]]镜像基址:: 镜像基址是Windows可执行文件或DLL被链接时所用的固定地址。默认情况下，可执行文件的镜像基址为0x140000000，而DLL的镜像基址为0x18000000。例如，当创建一个可执行文件时，加载器会将其加载到地址0x140000000。
+[[English]]:: （English: An image base is the fixed address that Windows executables or DLLs  are linked against. Default image bases are 0x140000000 for executables and 0x18000000 for DLLs. For example, a executable is created, it is loaded at address 0x140000000 by the loader）
+
+[[IMSICode]]国际移动用户识别码（IMSIC）:: 国际移动用户识别码。
+[[English]]:: （English: International Mobile Subscriber Identity Code）
+
+[[IMSIController]]输入消息信号中断控制器（IMSIC）:: 传入消息信号中断控制器。
+[[English]]:: （English: Incoming Message-signaled Interrupt Controller）
+
+[[instructionencodingspace]]指令编码空间:: 对基础ISA或扩展ISA进行编码的多个指令位。分为三个单独的空间：标准、保留和自定义。
+[[English]]:: （English: Instruction encoding space.A number of instruction bits within which a base ISA or ISA extension is encoded. Divided into three separate spaces: Standard, Reserved, and Custom）
+
+[[IOATC]]IOMMU地址转换缓存（IOATC）:: IOMMU地址转换缓存。IOMMU（缓存数据结构）中的缓存用于地址转换。
+[[English]]:: （English: IOMMU Address Translation Cache. A cache in IOMMU that caches data structures that are used for address translations）
+
+[[iobridge]]IO桥:: SoC的一部分，将宿主机CPU和内存连接到集成在SoC中的PCIe根端口、RCiEP和非PCIe设备。宿主机桥放置在设备和平台互连之间，以处理DMA事务。IO设备可以使用IO虚拟地址（VA、GVA或GPA）执行DMA事务。宿主机桥调用关联的IOMMU，将IOVA转换为主管物理地址（SPA）。也称为宿主机桥。
+[[English]]:: （English: IO Bridge.Part of a SoC that connects host CPUs and memory to PCIe root ports, RCiEP, and non-PCIe devices integrated in the SoC. The host bridge is placed between the device(s) and the platform interconnect to process DMA transactions. IO Devices may perform DMA transactions using IO Virtual Addresses (VA, GVA or GPA). The host bridge invokes the associated IOMMU to translate the IOVA to Supervisor Physical Addresses (SPA). Also called Host Bridge）
+
+[[IOMMU]]输入输出内存管理单元（IOMMU）:: 输入-输出内存管理单元。见 https://drive.google.com/file/d/1kVapIJPXUUNFQv_yauCDgtWzMvpgh6C2/view[RISC-V IOMMU Architecture Specification].
+[[English]]:: （English: Input-Output Memory Management Unit. See https://drive.google.com/file/d/1kVapIJPXUUNFQv_yauCDgtWzMvpgh6C2/view[RISC-V IOMMU Architecture Specification）
+
+[[IOPMP]]输入/输出物理内存保护（IOPMP）:: 输入/输出物理内存保护。见 https://github.com/riscv-non-isa/iopmp-spec[IOPMP Spec].
+[[English]]:: （English: Input/Output Physical Memory Protection. See https://github.com/riscv-non-isa/iopmp-spec[IOPMP Spec]）
+
+[[IOVA]]I/O虚拟地址（IOVA）:: I/O虚拟地址。设备DMA的虚拟地址。
+[[English]]:: （English: I/O Virtual Address. Virtual address for DMA by devices）
+
+[[IRC]]互联网中继聊天（IRC）:: 互联网中继聊天。用于文本会议的协议；最简单的客户端是能够连接到服务器的任何套接字程序。
+[[English]]:: （English: Internet Relay Chat. A protocol is for use with text based conferencing; the simplest client being any socket program capable of connecting to the server. See https://tools.ietf.org/html/rfc2812[Internet Relay Chat]）
+
+[[ISA]]指令集架构（ISA）:: 指令集架构。程序员可见的状态，表示硬件和软件之间的边界。包括状态操作。
+[[English]]:: （English: Instruction set architecture. Programmer visible state that represence the boundary between hardware and software. Includes operations on that state）
+
+[[instructionset]]指令集:: 机器语言中CPU的一组命令，指CPU的所有可能指令，或在特定情况下提高其性能的指令子集。
+[[English]]:: （English: A group of commands for a CPU in machine language that refers to all possible instructions for a CPU, or a subset of instructions to enhance its performance in specific situations）
+
+== J部分（2条）
+[[JAL]]跳转指令和链接指令（JAL）:: 跳转指令和链接指令。
+[[English]]:: （English：Jump And Link instruction）
+
+[[JALR]]跳转指令和链接指令寄存器（JALR）:: 跳转指令和链接指令寄存器。
+[[English]]:: （English：Jump And Link Register）
+
+== L部分（8条）
+[[latch]]门闩:: 具有两个稳定状态的电路，用于存储状态信息，称为双稳态多谐振荡器。
+[[English]]:: （English：A circuit with two stable states that is used to store state information, known as a bi-stable multivibrator）
+
+[[LCOFI]]本地计数器溢出中断（LCOFI）:: 本地计数器溢出中断。
+[[English]]:: （English：Local counter overflow interrupt）
+
+[[LLSC]]链接加载和条件储存（LL/SC）:: 链接加载和条件储存，主要用于实现CAS操作。 See LR/SC.
+[[English]]:: （English：Load Link/Store Conditional or Load Locked/Store conditional. See LR/SC）
+
+[[LMA]]内存地址加载（LMA）:: 内存地址加载。
+[[English]]:: （English：Load Memory Address）
+
+[[LPI]]低功耗模式（LPI）:: 低功耗模式。
+[[English]]:: （English：Low Power Idle）
+
+[[LRSR]]负荷备用/条件储存（LR/SC）:: 负荷备用/条件储存，也称为 LL/SC。在多线程处理中用于实现同步的一对指令。链接加载返回内存位置的当前值，而后续对同一内存位置的存储条件仅在链接加载之后该位置未发生更新时存储新值。它们共同实现了无锁原子读写改操作。
+[[English]]:: （English：Load Reserve/Store Conditional, also LL/SC. A pair of instructions that is used in multithreading to achieve synchronization. Load-link returns the current value of a memory location, while a subsequent store-conditional to the same memory location stores a new value only if updates did not occur to that location since the load-link. Together, these implement a lock-free atomic read-modify-write operation）
+
+[[LSA]]加载存储（LSA）:: 加载存储架构。一种架构中立的设计，它使用 IEEE 754 浮点中的位模式来加速符号扩展，通过将最高有效位放置在固定位置来简化 CPU 中的多路复用器。
+[[English]]:: （English：Load–Store Architecture. A design that is architecturally neutral and that uses bit patterns in IEEE 754 floating-point to speed sign extension in ways that simplify the multiplexers in a CPU, by placing most-significant bits at a fixed location）
+
+[[LUI]]加载立即数（LUI）:: 加载立即数。
+[[English]]:: （English：Load Upper Immediate）
+
+== M部分（40条）
+[[M]]机器模式（M）:: 机器模式。允许访问最受信任的代码的引导模式。所有 RISC-V 实现都需要此模式。也称为 M 模式。参见 1.2.权限级别。
+[[English]]:: （English：Machine Mode. A boot mode that allows access to the most trusted code. This mode is required in all RISC-V implementations. Also called M-mode. See 1.2. Privilege Levels）
+
+[[marchid]]机器模式架构ID寄存器（marchid）:: 机器模式架构ID寄存器。
+[[English]]:: （English：Machine Architecture ID register）
+
+[[MBE]]机器大端模式（MBE）:: 机器大端模式。
+[[English]]:: （English：Machine Big Endian）
+
+[[mcause]]机器模式故障寄存器（mcause）:: 机器模式故障寄存器。
+[[English]]:: （English：Machine Cause register）
+
+[[mconfigptr]]机器指针机寄存器（mconfigptr）:: 机械模式指针机寄存器。
+[[English]]:: （English：Machine Configuration Pointer register）
+
+[[mcounteren]]机器指针功能寄存器（mcounteren）:: 机器模式指针功能寄存器。
+[[English]]:: （English：Machine Counter-enable register）
+
+[[mcountinhibit]]机器寄存器抑制寄存器（mvountinhibit）:: 机器模式寄存器抑制寄存器。
+[[English]]:: （English：Machine Counter-inhibit register）
+
+[[MCTP]]管理组件传输协议（MCTP）:: 管理组件传输协议。用于平台管理系统的组件之间进行通信。遵循 DMTF 标准。
+[[English]]:: （English：Management Component Transport Protocol used for communication between components of a platform management system. Follows DMTF Standard）
+
+[[medeleg]]机器陷阱委托寄存器（medeleg）:: 机器模式陷阱委托寄存器。
+[[English]]:: （English：Machine Trap Delegation register）
+
+[[menvcfg]]机器环境配置寄存器（menvcfg）:: 机器模式环境配置寄存器。
+[[English]]:: （English：Machine Environment Configuration register）
+
+[[mepc]]机器模式异常程序寄存器（mepc）:: 机器模式异常程序寄存器。
+[[English]]:: （English：Machine Exception Program register）
+
+[[mip]]机器中断寄存器（mip）:: 机器模式中断寄存器。
+[[English]]:: （English：Machine Interrupt register）
+
+[[misa]]机器ID寄存器（misa）:: 机器模式ID寄存器。
+[[English]]:: （English：Machine ID register）
+
+[[MOP]]可执行的操作（MOps):: 可执行的操作。
+[[English]]:: （English：May-be-operations）
+
+[[MCM]]多芯片模块（MCM）:: 多芯片模块。
+[[English]]:: （English：Multi-Chip Module）
+
+[[mcyclecfg]]机器计数器配置和管理寄存器（mcyclecfg）:: 机器模式计数器配置和管理寄存器。 
+[[English]]:: （English：Machine Counter Configuration registe）
+
+[[mhartid]]机器线程ID寄存器（mhartid）:: 机器模式线程ID寄存器。
+[[English]]:: （English：Hart ID register）
+
+[[mimpid]]机器状态控制寄存器（mimpid0:: 机器模式状态控制寄存器。
+[[English]]:: （English：Machine Implementation ID registe）
+
+[[mip]]机器中断寄存器（mip）:: 机器模式中断寄存器。也叫MIE。
+[[English]]:: （English： Machine Interrupt register. Also MIE）
+
+[[MIPS]]无内部互锁流水级的微处理器（MIPS）:: 无内部互锁流水级的微处理器。由总部位于美国的 MIPS Computer Systems（现为 MIPS Technologies）开发的简化指令集计算机 （RISC） 指令集架构，影响了后来的 RISC 架构。
+[[English]]:: （English： Microprocessor without Interlocked Pipelined Stages. A reduced instruction set computer (RISC) instruction set architecture developed by MIPS Computer Systems, now MIPS Technologies, based in the United States, that influenced later RISC architectures）
+
+[[MMIO]]内存映射 I/O（MMIO）:: 内存映射 I/O。
+[[English]]:: （English： Memory mapped I/O）
+
+[[MMU]]内存管理单元（MMU）:: 内存管理单元。
+[[English]]:: （English：Memory Management Unit）
+
+[[MMT]]内存跟踪表（MMT）:: 内存跟踪表。
+[[English]]:: （English：Memory Tracking Table）
+
+[[MMWP]]MMWP:: Machine-Mode When-no-PMP-match Policy.
+
+[[MODE]]MODE:: 指令或指令集中的字段，用于指定确定操作数或有效地址的方式。
+[[English]]:: （English：A field within an instruction or instruction set that specifies the way the operand or the effective address is determined）
+
+[[MPDA]]内存邻近域属性（MPDA）:: 内存邻近域属性。
+[[English]]:: （English：Memory Proximity Domain Attributes）
+
+[[MPRV]]修改权限（MPRV）:: 修改权限。
+[[English]]:: （English：Modify PRiVilege）
+
+[[MRET]]机器模式从陷阱返回（MRET）:: 机器模式从陷阱返回。
+[[English]]:: （English：Machine Return from Trap）
+
+[[mscratch]]机器模式临时存储寄存器（mscratch）:: 机器模式临时存储寄存器。
+[[English]]:: （English：Machine Scratch register）
+
+[[MSCI]]内存缓存信息（MSCI）:: 内存缓存信息。
+[[English]]:: （English：Memory Side Cache Information）
+
+[[mseccfg]]机器安全配置寄存器（mseccfg）:: 机器模式安全配置寄存器。
+[[English]]:: （English：Machine Security Configuration register）
+
+[[MSI]]消息告知中断（MSI）:: 消息信号中断。
+[[English]]:: （English：Message Signal Interrupt）
+
+[[mstatus]]机器状态寄存器（mstatus）:: 机器模式状态寄存器。 也叫做 `mstatush`。
+[[English]]:: （English：Machine Status register. Also `mstatush`）
+
+[[mtime]]机器计时器寄存器（mtime）:: 机器模式计时器寄存器。 也叫做`mtimecmp`。
+[[English]]:: （English：Machine Timer register. Also `mtimecmp`）
+
+[[mtval]]机器陷阱值寄存器（mtval）:: 机器模式陷阱值寄存器。
+[[English]]:: （English：Machine Trap Value register）
+
+[[mtvec]]机器模式异常向量基地址（mtvec）:: 机器模式异常向量基地址。
+[[English]]:: （English：Machine Trap-Vector Base-Address register）
+
+[[mvendorid]]机器制造商ID寄存器（mvendorid）:: 机器制造商ID寄存器。
+[[English]]:: （English：Machine vendor ID register）
+
+[[MXL]]MXL::机器模式基本整数指令集的最大位宽。 
+[[English]]:: （English：Machine XLEN field）
+
+[[MXR]]使可执行文件可读（MXR）:: 使可执行文件可读。
+[[English]]:: （English：Make eXecutable Readable）
+
+== N部分（9条）
+[[NaN]]非数（NaN）:: 非数。
+[[English]]:: （English：Not a number）
+
+[[NAPOT]]自然对齐的2的幂次方（NAPOT）:: 自然对齐的2的幂次方。
+[[English]]:: （English：Naturally aligned power-of-2）
+
+[[NIST]]国家标准研究所（NIST）:: 国家标准研究所。该研究所维护着一套美国的时间和测量以及加密标准，包括英寸。
+[[English]]:: （English：National Institute of STandards. This institute maintains a set of time and measurement, and cryptographic standards for the USA, including inch）
+
+[[NMI]]不可屏蔽的中断（NMI）:: 不可屏蔽的中断。
+[[English]]:: （English：Non-maskable interrupts）
+
+[[nonISA]]非标准指令集扩展(Non-ISA):: 非标准指令集扩展。非标准扩展是仅使用自定义编码的自定义扩展，或者是使用任何标准或保留编码的不符合要求的扩展。参见 1.3.RISC-V ISA 概述 在 Unprivileged 中。
+[[English]]:: （English： Non-Standard Extension. Non-standard extensions are either custom extensions that use only custom encodings or non-conforming extensions that use any standard or reserved encoding. See 1.3. RISC-V ISA Overview in Unprivileged）
+
+[[nonprefetch]]Non-prefetchable:: 遵循 PCI Express。定义设备使用的内存空间的属性。有关详细信息，请参阅 PCIe 基本规范。从广义上讲，不可预取空间涵盖了读取具有副作用或无法合并写入的任何位置。
+[[English]]:: （English： Follows PCI Express. Defines the property of the memory space used by a device. For details, see the PCIe Base Specification. Broadly, non-prefetchable space covers any locations where reads have side effects or where writes cannot be merged）
+
+[[NOP]]无操作指令（NOP）:: 无操作指令。
+[[English]]:: （English：No operation）
+
+[[NTL]]非时间局部性（NTL）:: 非时间局部性。
+[[English]]:: （English：Non-Temporal Locality）
+
+[[NUMA]]非一致性内存访问（NUMA）:: 非一致性内存访问。
+[[English]]:: （English：Non-uniform Memory Access）
+
+== O部分（8条）
+[[OBJ]]对象（OBJ）:: 对象。
+[[English]]:: （English：Object）
+
+[[objectfile]]对象文件:: 包含计算机指令、符号和重定位信息的二进制文件。通常由组装商生产。
+[[English]]:: （English：A binary file including machine instructions, symbols, and relocation information. Normally produced by an assembler）
+
+[[objectfileformat]]对象文件的格式:: 对象文件的格式。通常，特定系统的目标文件和可执行文件采用相同的格式，但可执行文件不包含任何重定位信息。
+[[English]]:: （English：The format of an object file.  Typically object files and executables for a specific system are in the same format, although executables do not contain any relocation information）
+
+[[OCF]]操作码字段（OCF）:: 操作码字段。指定要执行的操作。
+[[English]]:: （English：Operation Code Feild. Specifies the operation to be performed）
+
+[[opcode]]操作代码（Opcode）:: 操作代码。指定要执行的操作的机器语言指令。
+[[English]]:: （English：Operation code. Machine language instruction that specifies the operation to be performed）
+
+[[OS]]操作系统（OS）:: 操作系统。
+[[English]]:: （English：Operating System）
+
+[[OSV]]操作系统供应商（OSV）:: 操作系统供应商。
+[[English]]:: （English：Operating System Vendor）
+
+[[oslevelsb]]操作系统级别沙盒:: 由指针掩码提案实现的一种沙盒形式。不能保证沙盒代码无法修改指针掩码，因此，沙盒不允许在用户模式下修改指针掩码。
+[[English]]:: （English：OS-level Sandboxing.A form of sandboxing implemented by the pointer masking proposal. There is no guarantee that sandboxed code cannot modify the pointer mask and therefore, the sandbox does not allow modifying pointer masks in user mode）
+
+== P部分（35条）
+[[P2P]]点对点（P2P）:: 点对点。遵循 PCI Express。将数据直接从一个设备传输到另一个设备。如果设备位于不同的 PCIe 根端口下或位于 SoC 内部，则可能涉及跨 SoC 内部互连的数据移动。
+[[English]]:: （English：Peer-to-peer. Follows PCI Express. Transfer of data directly from one device to another. If the devices are under different PCIe Root Ports or are internal to the SoC this may involve data movement across the SoC internal interconnect.）
+
+[[pagefault]]页面错误（Page fault）:: 当正在运行的程序访问内存管理单元 (MMU) 当前未映射到进程虚拟地址空间的内存页面时，计算机硬件引发的一种异常。
+[[English]]:: （English：A type of exception raised by computer hardware when a running program accesses a memory page that is not currently mapped by the memory management unit (MMU) into the virtual address space of a process.）
+
+[[PASID]]进程地址空间标识符（PASID）:: 进程地址空间标识符。标识进程的地址空间。PASID 值在请求的 PASID TLP 前缀中提供。
+[[English]]:: （English：Process Address Space Identifier. Identifies the address space of a process. The PASID value is provided in the PASID TLP prefix of the request.）
+
+[[PBMT]]基于页面的内存类型（PBMT）:: 基于页面的内存类型。
+[[English]]:: （English：Page-Based Memory Types.）
+
+[[PBMTE]]基于页面的内存类型扩展（PBMTE）:: 基于页面的内存类型扩展。
+[[English]]:: （English：Page Based Memory Types Extension.）
+
+[[PC]]进程控制（PC）:: 进程控制。
+[[English]]:: （English：Process Control.）
+
+[[PCIeATS]]外围组件互连快速地址转换服务（PCIe ATS）:: 外围组件互连快速地址转换服务。支持 DevATC 的 PCIe 协议。也称为 ATS。
+[[English]]:: （English：Peripheral Component Interconnect Express Address Translation Services. A PCIe protocol to support DevATC. Also called ATS.）
+
+[[PDI]]进程目录索引（PDI）:: 进程目录索引：用于索引到叶或非叶 PDT 结构的唯一进程标识符的子字段。
+[[English]]:: （English：Process-directory-index: a sub field of the unique process identifier used to index into a leaf or non-leaf PDT structure.）
+
+[[PDT]]进程目录表（PDT）:: 进程目录表：使用唯一进程标识符遍历的基数树数据结构，用于定位进程上下文结构。
+[[English]]:: （English：Process-directory-table: A radix tree data structure traversed using the unique Process identifier to locate the process context structure.）
+
+[[PE]]可移植可执行格式（PE）:: 可移植可执行格式。PE 是用于 Windows（特别是 Win32）目标文件的目标文件格式。它与 COFF 非常相似，但有一些显着差异。
+[[English]]:: （English：The Portable Executable format. PE is the object file format used for Windows (specifically, Win32) object files. It is based closely on COFF, but has a few significant differences.）
+
+[[PEI]]可移植可执行映像格式（PEI）:: 可移植可执行映像格式。PEI 是用于 Windows（特别是 Win32）可执行文件的目标文件格式。它与 PE 非常相似，但包含额外的标头信息。
+[[English]]:: （English：The Portable Executable Image format. PEI is the object file format used for Windows (specifically, Win32) executables. It is very similar to PE, but includes additional header information.）
+
+[[photolithography]]光刻（Photolithography）:: 在微处理器制造中，使用光将几何图案从光掩模（也称为光学掩模）图案部分转移到薄膜（基板或晶片）上的感光基板的过程。该过程还可以利用基板上的化学光刻胶。
+[[English]]:: （English：In microprocessor manufacturing, a process of using light to transfer a geometric pattern from a photomask (also called an optical mask) pattern parts to a photosensitive substrate on a thin film (substrate or wafer). The process can also make use of chemical photoresist on the substrate.）
+
+[[platform]]平台（Platform）:: 系统平台是一组用户可以依赖的功能，包括 ISA 配置文件、软件组件、硬件系统组件、标准化硬件/软件接口和其他功能。目前，RISC-V 定义了两种平台类型：OS/A 和 M（命名待定）。
+[[English]]:: （English：A System Platform is a set of features users can depend on working together that includes things such as ISA Profiles, software components, hardware system components, standardized hardware/software interfaces, and other features. Currently RISC-V has defined two Platform types: OS/A and M (naming TBD).）
+
+[[PLDM]]平台级数据模型（PLDM）:: 平台级数据模型。遵循 DMTF 标准。
+[[English]]:: （English：Platform Level Data Model. Follows DMTF standard.）
+
+[[PLIC]]平台级中断控制器（PLIC）:: 平台级中断控制器。
+[[English]]:: （English：Platform-level interrupt controller.）
+
+[[PLL]]锁相环（PLL）:: 锁相环。一种控制系统，可生成相位与输入信号相位相关的输出信号。PLL 通常用于执行时钟合成。
+[[English]]:: （English：Phase-Locked Loop. A control system that generates anoutput signal whose phase is related to the phase of an input signal. PLLs are commonly used to perform clock synthesis.）
+
+[[PMA]]物理内存属性（PMA）:: 物理内存属性。
+[[English]]:: （English：Physical Memory Attributes.）
+
+[[PMP]]物理内存保护（PMP）:: 物理内存保护。
+[[English]]:: （English：Physical Memory Protection.）
+
+[[PPN]]物理页码（PPN）:: 物理页码。
+[[English]]:: （English：Physical Page Number.）
+
+[[PPO]]保留的程序顺序（PPO）:: 保留的程序顺序。严格的顺序一致性，要求操作按发出的顺序显示。
+[[English]]:: （English：Preserved Program Order. A strict sequential consistency that demands that operations be seen in the order in which they were issued.）
+
+[[PQC]]后量子密码学（PQC）:: 后量子密码学。该标准将取代 NIST 密码学 [PQC] 和军事 [NSA] 中的 RSA 和 ECC。
+[[English]]:: （English：Post-Quantum Cryptography. This standard is due to replace RSA and ECC in NIST cryptography [PQC] as well as military [NSA].）
+
+[[POSIX]]便携式操作系统接口（POSIX）:: 便携式操作系统接口。
+[[English]]:: （English：Portable Operating System Interface.）
+
+[[PPO]]保留的程序顺序（PPO）:: 程序顺序的子集，必须由全局内存顺序遵守。
+[[English]]:: （English：Preserved program order. A subset of the program order that must be respected by the global memory order.）
+
+[[prefetch]]可预取（Prefetchable）:: 遵循 PCI Express。定义设备使用的内存空间的属性。有关详细信息，请参阅 PCIe 基本规范。广义上讲，非预取空间涵盖读取有副作用或写入无法合并的任何位置。
+[[English]]:: （English：Follows PCI Express. Defines the property of the memory space used by a device. For details, see the PCIe Base Specification. Broadly, non-prefetchable space covers any locations where reads have side effects or where writes cannot be merged.）
+
+[[PRI]]页面请求接口（PRI):: 页面请求接口。一种 PCIe 协议，使设备能够请求 OS 内存管理器服务以使页面驻留。
+[[English]]:: （English：Page Request Interface. A PCIe protocol that enables devices to requeprist OS memory manager services to make pages resident.）
+
+[[privileged]]特权（Privileged）:: 包括机器和主管模式。特权提供安全隔离并减少代码缺陷，因为代码不必检查非法值。特权包含状态，主要用于运行应用程序，可用于调试实现。它定义 CSR 地址空间和内容 trap 被采用时增加特权模式（例如从 U 到 S） trap 被采用时保持在当前特权模式访问甚至超过 M 模式。其地址保留在 ISA 中。地址包括访问 CSR 的最高模式，如果它是 r/w/rw/none，则在更改字段时保留已经存在的位。
+[[English]]:: （English：Includes machine and supervisor mode. Privileged provides security isolation and reduces code defects because code does not have to check for illegal values. Privileged contains state, is used primarily to run applications and can be used to debug implementations. It defines CSR address space and content trap when taken increases privilege mode (say from U to S) trap when taken stays at the current privilege mode access more than even M mode. Its addresses reserved in ISA. address includes highest mode that access the CSR and if it is `r/w/rw/none` preserve bits already there when you change a field.）
+
+[[processID]]进程 ID（Process ID）:: 用于标识进程的标识号，最多 20 位。上下文。对于 PCIe 设备，这是 PASID。
+[[English]]:: （English：An identification number that is up to 20-bits to identify a process. context. For PCIe devices this is the PASID.）
+
+[[profile]]配置文件（Profile）:: （ISA 配置文件）一组扩展（指令、状态和行为），用户可以依赖它们协同工作。扩展可以是必需的、可选的、不受支持的或不兼容的。RISC-V 定义了两种配置文件类型：应用程序（RVAyy）——适用于具有更复杂 ISA 需求的 Linux 类和其他嵌入式设计——和微控制器（RVMyy）——适用于运行裸机或简单 RTOS 环境的成本敏感型应用程序优化嵌入式设计。
+[[English]]:: （English：(ISA Profile) a set of extensions (instructions, state and behaviors) that users can depend on working together. Extensions are either required, optional, unsupported, or incompatible. RISC-V has defined two Profile types: Application (RVAyy)--appropriate for Linux-class and other embedded designs with more sophisticated ISA needs--and Micro-controller (RVMyy)--appropriate for cost-sensitive application-optimized embedded designs running bare-metal or simple RTOS environments.）
+
+[[PSCID]]进程软上下文标识符（PSCID）:: 进程软上下文标识符：软件用来标识唯一地址空间的标识号。IOMMU 可以使用 PSCID 标记 IOATC 条目。
+[[English]]:: （English：Process soft-context identifier: An identification number used by software to identify a unique address space. The IOMMU may tag IOATC entries with PSCID.）
+
+[[pseudoinstructions]]伪指令（Psuedo instructions）:: 为了支持 RISC-V ISA 的核心设计目标——高性能——伪指令通常包含对汇编程序的特殊命令。伪指令的使用支持保持指令集尽可能小的策略，同时支持优化并增加软件编程的清晰度。例如，使用伪指令可以将 32 位偏移量（称为大）加载到内存中，这是不直接可用的，因为只允许 16 位偏移量。
+[[English]]:: （English：In support of a core design goal for RISC-V ISAs--high performance--pseudo instructions often include special commands to the assembler. The use of pseudo instructions supports a policy of keeping the instruction set as small as possible, while supporting optimization and adding clarity to software programming. For example, the use of a pseudo instruction enables loading into memory with a 32-bit offset (called big) that is not directly available, because only 16-bit offsets are permitted.）
+
+[[PT]]页表（PT）:: 页表。
+[[English]]:: （English：Page Table.）
+
+[[PTE]]页表条目（PTE）:: 页表条目。操作系统中虚拟内存使用的数据结构中的条目，用于存储虚拟地址和物理地址之间的映射，从而允许访问内存中的数据。
+[[English]]:: （English：Page Table Entry. An entry in the data structure used by virtual memory in the operating system to store the mapping between both virtual addresses and physical addresses, that enables access data in memory.）
+
+[[PTEP]]并行遥测处理器（PTEP）:: 并行遥测处理器。高速虚拟处理器架构。
+[[English]]:: （English：Parallel Telemetry Processor. A high- speed virtual processor architecture.）
+
+[[PTG2]]一种物理随机数生成器（PTG.2）:: AIS 31/CC 中定义的物理随机数生成器类。
+[[English]]:: （English：A physical random number generator class defined in AIS 31/CC.）
+
+[[PUD]]补丁更新（PUD）:: 补丁更新。
+[[English]]:: （English：Patch Update.）
+
+== Q部分（2条）
+[[QEMU]]快速模拟器（QEMU）:: 快速模拟器。QEMU 是一款免费的开源模拟器和虚拟化器，可以执行硬件虚拟化。
+[[English]]:: （English：Quick EMUlator. QEMU is a free and open-source emulator and virtualizer that can perform hardware virtualization.）
+
+[[QOS]]服务质量（QOS）:: 服务质量。定义为服务级别协议 (SLA) 提前向工作负载保证的最低端到端性能。
+[[English]]:: （English：Quality of Service. Defined as the minimal end-to-end performance that is guaranteed in advance by a service level agreement (SLA) to a workload.）
+
+== R部分（30条）
+[[RAS]]返回地址堆栈（RAS）:: 返回地址堆栈。
+[[English]]:: （English：Return-Address Stack.）
+
+[[RelAvSe]]可靠性、可用性和可服务性（RAS）:: 可靠性、可用性和可服务性。
+[[English]]:: （English：Reliability, Availability, and Serviceability.）
+
+[[RCiEP]]根复合体集成端点（RCiEP）:: 根复合体集成端点。遵循 PCI Express。枚举并按照 PCIe 标准中规定的方式运行的内部外围设备。
+[[English]]:: （English：Root Complex Integrated Endpoint. Follows PCI Express. An internal peripheral that enumerates and behaves as specified in the PCIe standard.）
+
+[[RCEC]]根复合体事件收集器（RCEC）:: 根复合体事件收集器。用于以标准方式从各种内部外围设备收集错误和 PME 消息的块。遵循 PCI Express。
+[[English]]:: （English：Root Complex Event Collector. A block for collecting errors and PME messages in a standard way from various internal peripherals. Follows PCI Express.）
+
+[[relyparty]]依赖方（Relying party）:: 依赖于有关另一个实体的信息有效性的实体，通常用于授权目的。
+[[English]]:: （English：An entity that depends on the validity of information about another entity, typically for purposes of authorization ）
+
+[[RERI]]可靠性、可用性和可服务性 (RAS) 错误记录寄存器接口（RERI）:: 可靠性、可用性和可服务性 (RAS) 错误记录寄存器接口。
+[[English]]:: （English：Reliability, Availability, and Serviceability (RAS) error record register interface.）
+
+[[RID]]请求者 ID（RID）:: 请求者 ID。遵循 PCI Express。在 PCIe 层次结构中唯一标识请求者的标识符。需要使用层次结构 ID 进行扩展，以确保其在整个平台上是唯一的。
+[[English]]:: （English：Requester ID. Follows PCI Express. An identifier that uniquely identifies the requester within a PCIe Hierarchy. Needs to be extended with a Hierarchy ID to ensure it is unique across the platform.）
+
+[[RC]]根复合体（RC）:: 根复合体。遵循 PCI Express。SoC 的一部分，包括主机桥、根端口和 RCiEP。
+[[English]]:: （English：Root Comple. Follows PCI Express. Part of the SoC that includes the Host Bridge, Root Port, and RCiEP.）
+
+[[RD]]资源数据（RD）:: 资源数据。
+[[English]]:: （English：Resource Data.）
+
+[[RDS]]小型资源数据（RDS）:: 小型资源数据。
+[[English]]:: （English：Resource Data Small.）
+
+[[RDL]]大型资源数据（RDL）:: 大型资源数据。
+[[English]]:: （English：Resource Data Large.）
+
+[[register]]寄存器（Register）:: 一组触发器，每个触发器能够存储一位信息。最简单的寄存器是仅由触发器组成而没有外部门的寄存器。
+[[English]]:: （English：A group of flip-flops with each flip-flop capable of storing one bit of information. The simplest register is one that consists of only flip-flops with no external gates.）
+
+[[relocation]]重定位（Relocations）:: 链接器用来调整节内容的信息。也称为“relocs”。
+[[English]]:: （English：Information used by the linker to adjust section contents. Also called relocs.）
+
+[[relocs]]重定位（Relocs）:: 请参阅“Relocations”。
+[[English]]:: （English：See Relocations.）
+
+[[reserved]]保留（Reserved）:: 保留以备将来使用的寄存器或数据结构字段。数据结构中的保留字段必须由软件设置为 0。软件必须忽略寄存器中的保留字段，并在将值写入同一寄存器中的其他字段时保留这些字段中保存的值。
+[[English]]:: （English：A register or data structure field that is reserved for future use. Reserved fields in data structures must be set to 0 by software. Software must ignore reserved fields in registers and preserve the value held in these fields when writing values to other fields in the same register.）
+
+[[RID]]路由标识符（RID）:: PCIe 路由标识符。也称为“PCIe RID”。
+[[English]]:: （English：PCIe routing identifier. Also called PCIe RID.）
+
+[[RISC]]精简指令集计算机体系结构（RISC）:: 精简指令集计算机体系结构。使用任何微处理器系列进行信息处理，这些微处理器旨在以最短的时间用最简单的指令执行计算任务。基于 RISC 的机器每个时钟周期执行一条指令，而 CISC（复杂指令集计算机）机器可以有特殊指令以及需要多个周期才能执行的指令。
+[[English]]:: （English：Reduced Instruction Set Computer architecture. Information processing that uses any of a family of microprocessors that are designed to execute computing tasks with the simplest instructions in the shortest amount of time. RISC-based machines execute one instruction per clock cycle as opposed to CISC (Complex Instruction Set Computer) machines that can have special instructions as well as instructions that take more than one cycle to execute.）
+
+[[RNMI]]可恢复不可屏蔽中断（RNMI）:: 可恢复不可屏蔽中断。
+[[English]]:: （English：Resumable Non-Maskable Interrupts.）
+
+[[RO]]只读（RO）:: 只读。寄存器位是只读的，不能由软件更改。在明确定义的情况下，这些位用于反映不断变化的硬件状态，因此可以观察到位值在运行时发生变化。如果未实现设置位的可选功能，则必须将这些位硬连线为零。
+[[English]]:: （English：Read-only. Register bits are read-only and cannot be altered by software. Where explicitly defined, these bits are used to reflect changing hardware state, and as a result bit values can be observed to change at run time. If the optional feature that would Set the bits is not implemented, the bits must be hardwired to Zero.）
+
+[[rocket]]一种 SoC 生成器（Rocket）:: 用 Chisel 编写的参数化 SoC 生成器，旨在帮助在不同性能、功率、面积约束和不同技术节点下调整设计。
+[[English]]:: （English：Parameterized SoC generator written in Chisel, designed to helps tune the design under different performance, power, area constraints, and diverse technology nodes.）
+
+[[RoT]]信任根（RoT）:: 信任根 (RoT) 是具有不可变 ROM 固件和独立计算和内存元素的独立硬件或软件子系统，它们构成了 TEE 系统的可信计算基 (TCB)。RoT 管理加密密钥和其他安全关键功能，例如系统生命周期和调试授权。 RoT 为平台上的其他软件提供可信服务，例如验证启动、密钥配置和管理、安全生命周期管理、密封存储、设备管理、加密服务、证明等。RoT 可以是集成或离散元件。
+[[English]]:: （English：Root of trust (RoT) is the isolated hardware or software subsystem with an immutable ROM firmware and isolated compute and memory elements that form the Trusted Compute Base (TCB) of a TEE system. The RoT manages cryptographic keys and other security critical functions such as system lifecycle and debug authorization. The RoT provides trusted services to other software on the platform such as verified boot, key provisioning, and management, security lifecycle management, sealed storage, device management, crypto services, attestation etc. The RoT may be an integrated or discrete element.）
+
+[[RP]]根端口（RP）:: 根端口。遵循 PCI Express。根复合体中的 PCIe 端口，用于使用 PCI-PCI 桥映射层次结构域。
+[[English]]:: （English：Root Port. Follows PCI Express. A PCIe port in a Root Complex used to map a Hierarchy Domain using a PCI-PCI bridge.）
+
+[[RTC]]实时时钟（RTC）:: 实时时钟。
+[[English]]:: （English：Real-time clock.）
+
+[[RV]]可靠性验证（RV）:: 可靠性验证。一种物理验证类别，通过考虑原理图和布局信息的上下文来执行用户可定义的检查，以根据各种电气和物理设计规则来确保设计的稳健性，从而降低过早或灾难性电气故障（通常随着时间的推移）的可能性。
+[[English]]:: （English：Reliability Verification. A category of physical verification that helps ensure the robustness of a design by considering the context of schematic and layout information to perform user-definable checks against various electrical and physical design rules that reduce susceptibility to premature or catastrophic electrical failures, usually over time.）
+
+[[RVA]]相对虚拟地址（RVA）:: 相对虚拟地址。Windows 可执行文件或 DLL 不是位置独立的；它们链接到称为映像基址的固定地址。RVA 是与映像基址的偏移量。
+[[English]]:: （English：Relative Virtual Address. Windows executables or DLLs are not position-independent; they are linked against a fixed address called an image base. RVAs are offsets from an image base.）
+
+[[RVWMO]]RISC-V 弱内存排序（RVWMO）:: RISC-V 弱内存排序。默认内存排序模型，将最新存储写入的返回值加载到程序内和内存顺序中较晚的地址（有关公理和操作规则列表，请参阅规范）。
+[[English]]:: （English：RISC-V Weak Memory Ordering. Default memory ordering model that loads return value written by latest store to the address of the later of in-program and memory order (see specifications for list of axiomatic and operational rules).）
+
+[[RVC]]RISC-V 压缩（RVC）:: RISC-V 压缩。
+[[English]]:: （English：RISC-V compression.）
+
+[[RW]]读写（RW）:: 读写。寄存器位是可读写的，允许通过软件将其设置或清除为所需状态。如果未实现与位关联的可选功能，则允许将这些位硬连线为零 (0)。
+[[English]]:: （English：Read-Write. Register bits are read-write and are permitted to be either set or cleared by software to the desired state. If the optional feature that is associated with the bits is not implemented, the bits are permitted to be hardwired to zero (0).）
+
+[[RW1C]]读写 1 以清除（RW1C）:: 读写 1 以清除状态。读取时指示状态的寄存器位。设置位表示通过写入 1b 清除的状态事件。将 0b 写入 RW1C 位没有效果。如果未实现设置该位的可选功能，则该位必须是只读的并硬连线为零 (0)。
+[[English]]:: （English：Read-Write-1-to-clear status. Register bits that indicate status when read. A set bit indicates a status event that is Cleared by writing a 1b. Writing a 0b to RW1C bits has no effect. If the optional feature that sets the bit is not implemented, the bit must be read-only and hardwired to zero (0).）
+
+[[RW1S]]读写 1 以设置（RW1S）:: 读写 1 以设置。读取时指示状态的寄存器位。可以通过写入 1b 来设置该位。将 0b 写入 RW1S 位没有效果。如果未实现引入该位的可选功能，则该位必须是只读的并且硬连线为零 (0)。
+
+== S部分（47条）
+[[S]]S:: 监管模式。为操作系统 （如 Linux） 提供支持的引导模式。也称为 S 模式。参见 1.2.权限级别。
+[[English]]:: (English: Supervisor mode. The boot mode that provides support for operating systems, such as Linux. Also called S-mode. See 1.2. Privilege Levels)
+
+[[SAR]]SAR:: 重置时的样本。
+[[English]]:: (English: Sample At Reset)
+
+[[satp]]监管模式地址转换和保护（satp）:: 监管模式地址转换和保护。XLEN 位读/写寄存器，控制监控器模式地址转换和保护，并保存根页表的物理页码 （PPN），一个地址空间标识符 （ASID），便于地址转换栅栏 基于每个地址空间，以及 MODE 字段，用于选择当前地址转换方案。
+[[English]]:: (English: Supervisor Address Translation and Protection. XLEN-bit read/write register that controls supervisor-mode address translation and protection and holds the physical page number (PPN) of the root page table--an address space identifer (ASID) that facilitates address-translation fences
+on a per-address-space basis, and the MODE field, which selects the current address-translation scheme)
+
+[[SBBR]]服务器基础引导要求（SBBR）:: 服务器基础引导要求。
+[[English]]:: (English: Server Base Boot Requirements)
+
+[[SBE]]监管督模式大数端（SBE）:: 监管者模式大数端。
+[[English]]:: (English: Supervisor Big Endian)
+
+[[SysBI]]SBI:: 系统二进制接口。SBI 抽象了运行操作系统所需的接口。
+[[English]]:: (English: System Binary Interface. SBI abstracts the interfaces that are required to run operating systems)
+
+[[SuperBI]]SBI:: 监管模式二进制接口。将操作系统与 supervisor 执行环境 （SEE） 连接的接口。参见 1.1.RISC-V 特权软件堆栈术语。
+[[English]]:: (English: Supervisor Binary Interface. The interface that connects the operating system with the supervisor execution environment (SEE). See 1.1. RISC-V Privileged Software Stack Terminology)
+
+[[SBSA]]SBSA:: 服务器基本系统架构。
+[[English]]:: (English: Server Base System Architecture)
+
+[[scala]]Scala:: 一种静态类型的通用编程语言，同时支持面向对象的编程和函数式编程。Scala 的设计简洁明了，旨在解决对 Java 的批评，并提供与 Java 的语言互操作性，以便以任一语言编写的库都可以在 Scala 和 Java 代码中直接引用。Scala 源代码可以编译为 Java 字节码并在 Java 虚拟机 （JVM） 上运行。
+[[English]]:: (English: A statically-typed, general-purpose programming language that supports both object-oriented programming and functional programming. Designed to be concise, Scala's design aims to address criticisms of Java, and it provides language interoperability with Java so that libraries written in either language can be referenced directly in both Scala and Java code. Scala source code can be compiled to Java bytecode and run on a Java virtual machine (JVM))
+
+[[scause]]监管模式中断原因寄存器（scause）:: 监管模式中断原因寄存器。
+[[English]]:: (English: Supervisor Cause register)
+
+[[scounteren]]监管模式性能监管寄存器（scounteren）:: 监管模式性能监管寄存器。
+[[English]]:: (English: Supervisor Counter-enable register)
+
+[[scountinhibit]]监管模式计数器控制寄存器（scountinhibit）:: 监管模式计数器控制寄存器。
+[[English]]:: (English: Supervisor Counter Inhibit register)
+
+[[SDE]]SDE:: 静默数据错误。
+[[English]]:: (English: Silent Data Error)
+
+[[section]]Section:: 各节由目标文件和可执行文件组成，并包含可选数据和重定位信息。
+[[English]]:: (English: Sections make up object files and executables and contain optional data and relocation information)
+
+[[SEE]]监管模式执行环境（SEE）:: 监管模式执行环境。运行操作系统的环境，可以是 BIOS 样式的界面，但这不是必需的。参见 1.1.RISC-V 特权软件堆栈术语。
+[[English]]:: (English: Supervisor Execution Environment. An environment where the operating systems run, which can be BIOS style interfaces, although it is not required. See 1.1. RISC-V Privileged Software Stack Terminology)
+
+[[segmentID]]分层ID:: 请求者 ID 唯一的 PCIe 层次结构的标识符。也称为层次结构 ID。
+[[English]]:: (English: An identifier of a PCIe Hierarchy within which the Requester IDs are unique. Also called Hierarchy ID)
+
+[[segfault]]存储器区块错误 :: 由使用内存保护运行的硬件中的内存访问冲突导致的故障情况。故障进程通知操作系统 （OS） 软件已尝试访问内存的受限区域。
+[[English]]:: (English: A failure condition caused by a memory access violation in hardware operating with memory protection. The fault process notifies the operating system (OS) that software has attempted to access a restricted area of memory)
+
+[[senvcfg]]监管模式环境配置寄存器（senvcfg）:: 监管模式环境配置寄存器。
+[[English]]:: (English: Supervisor Environment Configuration register)
+
+[[sepc]]监管模式程序异常计数器寄存器（sepc）:: 监管模式程序异常计数器寄存器。
+[[English]]:: (English: Supervisor Exception Program Counter register)
+
+[[SEW]]所选元素位宽（SEW）:: 所选元素位宽。
+[[English]]:: (English: Selected Element Width)
+
+[[SFENCE]]存储栅栏（SFENCE）:: 存储栅栏。存储栅栏对处理器执行进行排序，与所有内存存储相关。请参阅 Priv ISA 手册中的 10.2.1 Supervisor Memory-Management Fence 说明。
+[[English]]:: (English: Store fence. A store fence orders the processor execution, releative to all memory stores. See 10.2.1 Supervisor Memory-Management Fence Instruction in the Priv ISA manual)
+
+[[SHA]]SHA:: 安全哈希算法。由美国国家标准与技术研究院作为美国联邦信息处理标准发布的加密哈希函数系列，以现在称为 SHA-0 的内容开头，SHA-0 是用于原始 （1993） 160 位哈希函数的逆名，名称为“SHA”。
+[[English]]:: (English: Secure Hash Algorithms. A family of cryptographic hash functions published by the National Institute of Standards and Technology as a U.S. Federal Information Processing Standard that started with what is now known as SHA-0, a retronym used for the original (1993) 160-bit hash function published under the name "SHA")
+
+[[sharedlibrary]]共享库:: 一个函数库，可由许多可执行文件使用，而无需链接到每个可执行文件。共享库有几种不同的实现，每种实现的功能略有不同。
+[[English]]:: (English: A library of functions that can be used by many executables without requiring a link into each executable. There are several different implementations of shared libraries, each having slightly different features)
+
+[[sip]]监管模式中断寄存器（sip）:: 监管模式中断寄存器。
+[[English]]:: (English: Supervisor Interrupt register)
+
+[[SLLBI]]系统位置延迟和带宽信息（SLLBI）:: 系统位置延迟和带宽信息。
+[[English]]:: (English: 系统位置延迟和带宽信息)
+
+[[SMAP]]监管模式内存访问限制（SMAP）:: 监管模式内存访问保护。
+[[English]]:: (English: Supervisor Memory Access Prevention)
+
+[[SMBIOS]]系统管理 BIOS（SMBIOS）:: 系统管理 BIOS。
+[[English]]:: (English: System Management BIOS)
+
+[[SMEP]]监管模式内存执行保护（SMEP）:: 监管模式内存执行保护。
+[[English]]:: (English: Supervisor Memory Execution Prevention)
+
+[[smrnmi]]smrnmi:: 监管模式可恢复的非掩码中断寄存器。
+[[English]]:: (English: Supervisor Resumable Non-Maskable Interrupts register)
+
+[[SOC]]SoC:: 单片系统。也称为 system-on-a-chip 和 system-on-chip。
+[[English]]:: (English: System on Chip. Also referred as system-on-a-chip and system-on-chip)
+
+[[SP800900]]SP 800 90B:: 用于军事和美国政府随机安全评估，由 NIST 编写。
+[[English]]:: (English: Used in military and US government random security evaluations, written by NIST)
+
+[[SP]]堆栈指针（SP）:: 堆栈指针。
+[[English]]:: (English: Stack pointer)
+
+[[SPA]]监管模式物理地址（SPA）:: 监管模式物理地址。用于访问内存和内存映射资源的物理地址。
+[[English]]:: (English: Supervisor Physical Address. Physical address used to to access memory and memory-mapped resources)
+
+[[SPDM]]安全协议和数据模型（SPDM）:: 安全协议和数据模型。遵循 DMTF 标准。用于身份验证、证明和密钥交换的标准，用于协助提供基础设施安全支持。
+[[English]]:: (English: Security Protocols and Data Models. Follows DMTF Standard. A standard for authentication, attestation and key exchange to assist in providing infrastructure security enablement)
+
+[[SRAM]]静态随机存取存储器（SRAM）:: 静态随机存取存储器。
+[[English]]:: (English: Static Random Access Memory)
+
+[[SRET]]监管模式从陷阱模式返回（SRET）:: 监管模式从陷阱模式返回。
+[[English]]:: (English: Supervisor Return from Trap)
+
+[[SRIOV]]单根 I/O 虚拟化（SR-IOV）:: 单根 I/O 虚拟化。遵循 PCI Express。
+[[English]]:: (English: Single-Root I/O Virtualization. Follows PCI Express)
+
+[[srmcfg]]主管资源管理配置寄存器（srmcfg）:: 主管资源管理配置寄存器。
+[[English]]:: (English: Supervisor Resource Management Configuration register)
+
+[[sscratch]]sscratch:: 监管模式上下文保存寄存器。
+[[English]]:: (English: Supervisor Scratch register)
+
+[[sstatus]]监管模式状态寄存器（sstatus）:: 监管模式状态寄存器。
+[[English]]:: (English: Supervisor status register)
+
+[[STCE]]监管模式时间戳扩展（STCE）:: 监管模式时间戳扩展。
+[[English]]:: (English: Supervisor TimeCmp Extension)
+
+[[STD]]标准（STD）:: 标准。
+[[English]]:: (English: Standard)
+
+[[standardextension]]标准扩展:: 一类仅使用标准编码的扩展，并且在使用这些编码时不会相互冲突。参见 1.3.RISC-V ISA 概述 在 Unprivileged 中。
+[[English]]:: (English: A category of extensions that use only standard encodings, and do not conflict with each other in their uses of these encodings. See 1.3. RISC-V ISA Overview in Unprivileged)
+
+[[stval]]监管模式陷阱值寄存器（stval）:: 监管模式陷阱值寄存器。
+[[English]]:: (English: Supervisor Trap Value register)
+
+[[stvec]]监管模式中断向量控制寄存器（stvec）:: 监管模式中断向量控制寄存器。该寄存器包含了陷阱向量配置、基址和模式。
+[[English]]:: (English: Supervisor trap vector base register. This register contains trap vector configuration, base address, and mode)
+
+[[SUM]]监管模式用户内存访问（SUM）:: 监管模式用户内存访问。
+[[English]]:: (English: Supervisor User Memory access)
+
+[[SVN]]安全版本号（SVN）:: 安全版本号。SVN 是有关可信计算基础 （TCB） 组件的元数据，用于传达 TCB 的安全状况。
+[[English]]:: (English: Security version number. SVN is the meta-data about the Trusted Compute Base (TCB) components that conveys the security posture of the TCB)
+
+[[symbol]]符号:: 符号是名称和地址。每个对象文件和可执行文件都有一个符号列表，通常称为符号表。此外，符号表还包含其他信息，例如符号类型等。通常，C 程序中的每个全局函数和变量都包含一个关联的符号。
+[[English]]:: (English: A symbol is a name and an address. Each object file and executable has a list of symbols, often referred to as the symbol table. In addition, the symbol table contains additional information, such as the symbol type. Typically every global function and variable in a C program includes an associated symbol)
+
+== T部分（12条）
+[[targetvector]]目标向量:: 实现对特定对象文件格式的支持的一组函数。
+[[English]]:: (English: Target vector.A set of functions which implement support for a particular object file format)
+
+[[TAP]]TVM 证明负载（TAP）:: TVM 证明负载。TAP 是 VM 中的一个内存块，TSM 使用它来执行本地证明，作为将 VM 提升到 TVM 的一部分
+[[English]]:: (English: TVM attestation payload. TAP is a block of memory in a VM that TSM uses to perform local attestation as part of promoting a VM to a TVM)
+
+[[TCB]]可信计算库（TCB）:: 可信计算库。TCB 是依赖方信任的硬件、软件和固件元素，用于保护依赖方工作负载数据和执行的机密性和完整性，以抵御定义的对手模型。在套接字上的包中具有单独处理元素的系统中，TCB 边界是包。在多插槽系统中，硬件 TCB 通过套接字到插槽接口进行扩展，并作为一个系统 TCB 进行管理。软件 TCB 还可以跨多个套接字进行扩展.
+[[English]]:: (English: Trusted Compute Base. TCB is the hardware, software, and firmware elements that are trustedby a relying party to protect the confidentiality and integrity of the relying parties' workload data and execution against a defined adversary model. In a system with separate processing elements within a package on a socket, the TCB boundary is the package. In a multi-socket system the Hardware TCB extends across the socket-tosocket interface, and is managed as one system TCB. The software TCB may also extends across multiple sockets)
+
+[[TEE]]可信执行环境（TEE）:: 可信执行环境。TEE 是一组硬件和软件机制，允许可证明的创建和隔离的执行环境。
+[[English]]:: (English: Trusted Execution Environment. TEE is a set of hardware and software mechanisms that allow attestable creation and isolated execution environment)
+
+[[tenantsoft]]租户软件:: 多租户托管环境中的租户拥有和部署的所有软件元素。这些元素包括 VS 模式来宾内核和 VU 模式来宾用户空间软件。
+[[English]]:: (English:  Tenant software.All software elements owned and deployed by a tenant in a multi-tenant hosting environment. These elements include VS-mode guest kernel and VU-mode guest user-space software)
+
+[[TLB]]转译后备缓冲器（TLB）:: 转译后备缓冲器。一种内存缓冲区，通过存储内存地址来提高检索值的速度。
+[[English]]:: (English: Translation Lookaside Buffer. A memory buffer that enhances speed in retrieving a value by storing a memory address)
+
+[[TLP]]事务层数据包（TLP）:: 事务层数据包。
+[[English]]:: (English: Transaction Layer Packet)
+
+[[TRNG]]真随机数生成器（TRNG）:: 真随机数生成器。也称为 HRNG 或硬件随机数生成器。一种从物理过程生成随机数的设备，而不是通过算法生成随机数。此类设备通常基于产生低级、统计随机“噪声”信号的微观现象，例如热噪声、涉及分束器的光电效应和其他量子现象。
+[[English]]:: (English: True Random Number Generator. Also known as HRNG, or Hardware Random Number Generator. A device that generates random numbers from a physical process, rather than by means of an algorithm. Such devices are often based on microscopic phenomena that generate low-level, statistically random "noise" signals, like thermal noise, the photoelectric effect involving a beam splitter, and other quantum phenomena)
+
+[[TSM]]TEE安全管理器（TSM）:: TEE安全管理器。TSM 是一个软件模块，用于在平台上实施 TEE 安全保证。它充当 VMM 和 TVM 之间的可信中介。
+[[English]]:: (English: TEE security manager. TSM is a software module that enforces TEE security guarantees on a platform. It acts as the trusted intermediary between the VMM and the TVM)
+
+[[TVM]]陷阱虚拟内存（TVM）:: 陷阱虚拟内存。
+[[English]]:: (English: Trap Virtual Memory)
+
+[[TVM2]]TEE虚拟机（TVM）:: TEE虚拟机。请参阅机密 VM。
+[[English]]:: (English: TEE VM. See <<convm>>)
+
+[[TW]]超时等待位（TW）:: 超时等待位。
+[[English]]:: (English: Timeout Wait bit)
+
+== U部分（9条）
+[[U]]用户模式（U）:: 用户模式。运行应用程序代码的引导模式。属于 Unprivileged 的一部分。也称为 U 模式。参见 1.2.权限级别。
+[[English]]:: (English: User mode. The boot mode that runs the application code. Part of Unprivileged. Also called U-mode. See 1.2. Privilege Levels)
+
+[[UEC]]未更正的错误严重（UEC）:: 未更正的错误严重。
+[[English]]:: (English: Uncorrected Error Critical)
+
+[[UED]]未更正的延迟错误（UED）:: 未更正的延迟错误。
+[[English]]:: (English: Uncorrected Error Deferred)
+
+[[UBE]]用户大序端（UBE）:: 用户大序端。
+[[English]]:: (English: User Big Endian)
+
+[[UEIF]]统一的可扩展固件接口（UEIF）:: 统一的可扩展固件接口。
+[[English]]:: (English: Unified Extensible Firmware Interface)
+
+[[unprivileged]]非特权指令:: 非特权指令是那些通常可以在所有特权体系结构的所有特权模式下使用的指令，尽管行为可能会有所不同，具体取决于特定的特权模式和特权体系结构。
+[[English]]:: (English: Unprivileged.Unprivileged instructions are those that are generally usable in all privilege modes in all privileged architectures, though behavior can vary, depending on the specific privilege mode and privilege architecture)
+
+[[UR]]访问PCIe层次结构时返回错误（UR）:: 访问PCIe层次结构时返回错误。
+[[English]]:: (English: Error returns to an access made to a PCIe hierarchy)
+
+[[URET]]用户从陷阱指令中返回（URET）:: 用户从陷阱指令中返回。
+[[English]]:: (English: User Return from Trap)
+
+[[userlevelsb]]用户级沙盒:: 一种可通过指针掩码建议实现的沙盒形式，其中运行时和沙盒代码都在用户模式下运行，并且运行时检查沙盒代码无法更改指针掩码。
+[[English]]:: (English: User level sandboxing.A form of sandboxing that can be implemented by the pointer masking proposal where runtime and sandboxed code all run within the user mode and the sandboxed code was checked by the runtime to be unable to change pointer masks)
+
+== V部分（23条）
+[[VA]]虚拟地址（VA）:: 虚拟地址。
+[[English]]:: (English: Virtual Address)
+
+[[vcsr]]矢量控制和状态寄存器（vcsr）:: 矢量控制和状态寄存器。
+[[English]]:: (English: Vector Control and Status register)
+
+[[vill]]虚拟类型非法（vill）:: 虚拟类型非法。
+[[English]]:: (English: Virtual Type Illegal)
+
+[[virtualtraps]]垂直陷阱:: 触发时增加特权模式的陷阱。例如，从 U 增加到 S。
+[[English]]:: (English: A trap that increases privilege mode when triggered. For example, increasing from U to S)
+
+[[vl]]向量长度寄存器（vl）:: 向量长度寄存器。
+[[English]]:: (English: Vector Length register)
+
+[[vlenb]]字节向量长度（vlenb）:: 字节向量长度。
+[[English]]:: (English: Vector Byte Length)
+
+[[VM]]虚拟机（VM）:: 虚拟机。物理计算机系统的高效、隔离副本。
+[[English]]:: (English: Virtual Machine. An efficient, isolated duplicate of a physical computer system)
+
+[[VMA]]虚拟内存分配（VMA）:: 虚拟内存分配。
+[[English]]:: (English: Virtual Memory Allocation)
+
+[[VMM]]虚拟机监管器（VMM）:: 虚拟机监管器。也称为 Hypervisor。
+[[English]]:: (English: Virtual Machine Monitor. Also referred to as hypervisor)
+
+[[VS]]虚拟监管模式（VS）:: 虚拟监管模式。虚拟化模式下的主管权限。
+[[English]]:: (English: Virtual Supervisor. Supervisor privilege in virtualization mode)
+
+[[vsatp]]虚拟监管模式地址转换和保护寄存器（vsatp）:: 虚拟监管模式地址转换和保护寄存器。
+[[English]]:: (English: Virtual Supervisor Address Translation and Protection register)
+
+[[vscause]]虚拟监管模式异常原因寄存器（vscause）:: 虚拟监管模式异常原因寄存器。
+[[English]]:: (English: Virtual Supervisor Cause register)
+
+[[vsepc]]虚拟监管模式程序异常程序计数器寄存器（vsepc）:: 虚拟监管模式程序异常程序计数器寄存器。
+[[English]]:: (English: Virtual Supervisor Exception Program Counter register)
+
+[[vsew]]选定矢量元素宽度（vsew）:: 选定矢量元素宽度。
+[[English]]:: (English: Vector Selected Element Width)
+
+[[vstart]]矢量起始索引寄存器（vstart）:: 矢量起始索引寄存器。
+[[English]]:: (English: Vector Start Index register)
+
+[[vstatus]]虚拟监管模式状态寄存器（vstatus）:: 虚拟监管模式状态寄存器。 也叫做 `vsstatus`.
+[[English]]:: (English: Virtual Supervisor Status register. Also `vsstatus`)
+
+[[vsip]]虚拟监管模式中断寄存器（vsip）:: 虚拟监管模式中断寄存器。也叫做`vsie`.
+[[English]]:: (English: Virtual Supervisor Interrupt register. Also `vsie`)
+
+[[vsscratch]]虚拟监管者寄存器（vsscratch）:: 虚拟监管者寄存器。
+[[English]]:: (English: Virtual Supervisor Scratch register)
+
+[[vstimecmp]]虚拟监管模式定时器寄存器（vstimecmp）:: 虚拟监管模式定时器寄存器。
+[[English]]:: (English: Virtual Supervisor Timer register)
+
+[[vstval]]虚拟监管模式陷阱值寄存器（vstval）:: 虚拟监管模式陷阱值寄存器。
+[[English]]:: (English: Virtual Supervisor Trap Value register)
+
+[[vstvec]]虚拟监管模式异常向量地址寄存器（vstvec）:: 虚拟监管模式陷阱向量地址寄存器。
+[[English]]:: (English: Virtual Supervisor Trap Vector Base Address register)
+
+[[vtype]]向量类型寄存器（vtype）:: 向量类型寄存器。
+[[English]]:: (English: Vector Type register)
+
+[[vxrm]]矢量定点舍入模式寄存器（vxrm）:: 矢量定点舍入模式寄存器。
+[[English]]:: (English: Vector Fixed-Point Rounding Mode register)
+
+== W部分（6条）
+[[WeightedARL]]加权平均运行长度（WARL）:: 加权平均运行长度。
+[[English]]:: （English：Weighted Average Run Length）
+
+[[WriteARL]]任写读合法化（WARL）:: 任写读合法化。寄存器字段的属性，该字段仅为位编码的子集定义，但允许写入任何值，同时保证在读取时返回合法值。
+[[English]]:: （English：Write Any Read Legal. Attribute of a register field that is defined for only a subset of bit encodings, but allows any value to be written while guaranteeing to return a legal value whenever read）
+
+[[WFI]]等待中断指令（WFI）:: 等待中断指令。
+[[English]]:: （English：Wait for Interrupt instruction）
+
+[[WLRL]]读写合法（WLRL）:: 读写合法。检查写时，但不需要异常。对于非法写入的值，读回的值是确定性的，但取决于实现。
+[[English]]:: （English：Write Legal Read Legal. Check on writes, but no exception is required. The value that is read back for illegal written values is deterministic, but up to implementation）
+
+[[WPRI]]写入保留读取忽略（WPRI）:: 写入保留读取忽略。保留供将来使用的寄存器字段的属性。
+[[English]]:: （English：Write Preserve Read Ignore. Attribute of a register field that is reserved for future use）
+
+[[WRS]]等待预定设置（WRS）:: 等待预定设置。
+[[English]]:: （English：Wait-on-Reservation-Set）
+
+== X部分（2条）
+[[XCOFF]]XCOFF:: 在 AIX 操作系统上使用的扩展公共对象文件格式。XCOFF 是 COFF 的变体，具有完全不同的符号表实现。
+[[English]]:: （English：The eXtended Common Object File Format that is used on AIX operating systems. XCOFF is variant of COFF, with a completely different symbol table implementation）
+
+[[XLEN]]寄存器位宽（XLEN）:: 寄存器位宽。该词是数学X的引用，是“length”的缩写。
+[[English]]:: （English：Register width. The word is a reference to mathematical `X` and an abbreviation of the word "length."）
+
+== Z部分（1条）
+[[ZBT]]零总线周转（ZBT):: 零总线周转。
+[[English]]:: （English：Zero Bus Turnaround）
+

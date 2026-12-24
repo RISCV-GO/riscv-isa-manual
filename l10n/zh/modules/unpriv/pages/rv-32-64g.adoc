@@ -1,0 +1,27 @@
+[[rv32-64g]]
+
+== RV32/64G 指令列表
+
+RISC-V项目的一个目标是将其用作稳定的软件开发架构。为此，我们将基础ISA（RV32I或RV64I）加上选定的标准扩展（IMAFD、Zicsr、Zifencei）的组合定义为“通用”ISA，我们使用缩写G表示指令集扩展的IMAFDZicsr_Zifencei-组合。本章介绍RV32G和RV64G的操作码映射和指令集列表。
+
+[[opcodemap]]
+
+[%autowidth.stretch,float="center",align="center",cols=  ">.^4m,  ^.^4m,    ^.^4m,      ^.^4m,    ^.^4m,  ^.^4m,      ^.^4m,           ^.^6m, ^.^4h"]
+
+<<opcodemap>>显示了RVG的主要操作码的映射。具有3个或更多低位设置的主要操作码保留用于大于32位的指令长度。对于自定义指令集扩展，应避免标记为_reserved_的操作码，因为它们可能会被未来的标准扩展使用。在未来可能进行的标准扩展会避开标记为_custom-0_和_custom-1_的主要操作码，建议在基本32位指令格式中由自定义指令集扩展使用。标记为_custom-2/rv128_和_custom-3/rf128_的操作码保留供rv128将来使用，也可用于RV32和RV64中的自定义指令集扩展。
+
+我们相信RV32G和RV64G为广泛的通用计算提供了简单但完整的指令集。可以添加<<压缩>>中描述的可选压缩指令集（形成RV32GC和RV64GC），以提高性能、代码大小和能效，但会增加一些硬件复杂性。
+
+随着我们的应用范围超越IMAFDC，为了给有限类别的应用程序提供更好的支撑，新添加的指令往往更具有领域特定性。例如多媒体或安全。与大多数商业ISA不同，RISC-V ISA设计明确地将基础ISA和广泛适用的标准扩展与这些更专业的补充分开。<<extending>>对向RISC-V ISA添加扩展的方法进行了更广泛的讨论。
+
+[%autowidth.stretch,float="center",align="center",cols="^2m,^2m,^2m,^2m,<2m,>3m, <4m, >4m, <4m, >4m, <4m, >4m, <4m, >4m, <6m"]
+
+[%autowidth.stretch,float="center",align="center",cols="^m,^m,^m,^m,^m,^m,^m,<m",options="header"]
+
+[%autowidth.stretch,float="center",align="center",cols="^2m,^2m,^2m,^2m,<2m,>3m, <4m, >4m, <4m, >4m, <4m, >4m, <4m, >4m, <6m"]
+
+<<rvgcsrnames>>列出了当前已分配CSR地址的CSR。定时器、计数器和浮点CSR是本规范中定义的唯一CSR。
+
+[[rvgcsrnames]]
+
+[%autowidth,float="center",align="center",cols="<m,<,<m,<",options="header"]

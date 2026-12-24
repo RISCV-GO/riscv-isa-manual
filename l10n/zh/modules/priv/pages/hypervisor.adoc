@@ -1,0 +1,1084 @@
+[[hypervisor]]
+
+== “H”扩展：虚拟机管理程序支持，版本 1.0
+
+本章节阐述了RISC-V虚拟机监控程序（hypervisor）扩展，该扩展通过虚拟化监督模式（supervisor-level）架构，以支持在类型1或类型2虚拟机监控程序之上高效托管客户操作系统。此扩展将监督模式转变为支持虚拟机监控的扩展监督模式（HS-mode，简称hypervisor模式），在此模式下运行的是具备托管能力的操作系统或虚拟机监控程序本身。此外，hypervisor扩展还引入了另一层地址转换机制，即从客户物理地址到监督物理地址的转换，以此来为运行在虚拟机中的操作系统虚拟化内存及内存映射I/O子系统。HS-mode在功能上与S-mode相同，但增加了控制新地址转换阶段和支持在虚拟S-mode（VS-mode）下托管客户操作系统的额外指令和控制状态寄存器（CSRs）。标准的S-mode操作系统无需修改即可在HS-mode下运行，或作为VS-mode下的客户系统运行。
+
+如同操作系统通常在S模式下所做的那样，在HS模式下，操作系统或虚拟机监控程序通过相同的SBI（系统二进制接口）与机器交互。预计HS模式的虚拟机监控程序会为其VS模式的客户操作系统实现相应的SBI接口。
+
+虚拟机监控程序扩展依赖于具有32个x寄存器的“I”基础整数指令集架构（RV32I或RV64I），而非仅有16个x寄存器的RV32E或RV64E。控制状态寄存器mtval不能是只读且值为零的，并且必须支持基于页面的标准地址转换机制，对于RV32是Sv32，而对于RV64至少需要支持Sv39。
+
+通过设置控制状态寄存器misa中的第7位（对应字母H），可以启用虚拟机监控程序扩展。鼓励实现此扩展的RISC-V硬件线程（harts）不要将misa[7]固定为某一值，以便能够根据需要禁用该扩展功能。
+
+[NOTE]
+
+====
+基础特权架构旨在简化经典虚拟化技术的应用，即让客户操作系统在用户级别运行，因为少数特权指令能够被轻易检测并捕获。虚拟机监控程序扩展通过减少这类捕获操作的频率，从而提升了虚拟化的性能表现。
+
+虚拟机监控程序扩展在设计时已考虑到在未实现该扩展的平台上的高效模拟能力，通过在S模式下运行虚拟机监控程序，并在访问虚拟机监控程序的控制状态寄存器（CSR）及维护影子页表时陷入M模式来实现。对于类型2的虚拟机监控程序而言，大多数CSR访问属于有效的S模式访问，因此无需陷入。同样地，虚拟机监控程序也能以类似方式支持嵌套虚拟化。
+====
+
+=== 特权模式
+
+当前的_虚拟化模式_，用V表示，指示硬件线程（hart）当前是否正在客户环境中执行。当V=1时，hart要么处于虚拟S模式（VS-mode），要么位于运行在VS-mode上的客户操作系统之上的虚拟U模式（VU-mode）。当V=0时，hart可能处于M模式、HS模式，或者在运行于HS-mode的操作系统之上的U模式。虚拟化模式同时也标志着两阶段地址转换是否激活（V=1）或未激活（V=0）。<<HPrivModes>>列出了支持虚拟机监控程序扩展的RISC-V hart可能拥有的特权模式。
+
+[[HPrivModes]]
+
+具有管理程序扩展的特权模式
+
+[float="center",align="center",cols="~,~,~,~,~"]
+
+对于特权模式U和VU，_nominal privilege mode_为U，而对于特权模式HS和VS，其名义特权模式为S。
+
+HS模式比VS模式更有特权，VS模式比VU模式更有特权。在U模式下执行时，VS模式中断被全局禁用。
+
+[NOTE]
+
+====
+此描述未考虑用户模式（U-mode）或虚拟用户模式（VU-mode）中断的可能性，若未来采纳了关于用户级别中断的扩展，将会对此进行修订。
+====
+
+=== 管理程序和虚拟主管CSR
+
+在HS模式下运行的操作系统或管理程序使用监督CSR与异常、中断和地址转换子系统进行交互。为HS模式提供了额外的控制状态寄存器（CSRs），但不对VS模式开放，这些寄存器用于管理两阶段地址转换及控制VS模式客户系统的行为，包括：hstatus、hedeleg、hideleg、hvip、hip、hie、hgeip、hgeie、henvcfg、henvcfgh、hcounteren、htimedelta、htimedeltah、htval、htinst以及hgatp。
+
+此外，几个虚拟监管者控制状态寄存器（VS CSRs）是普通监管者CSRs的副本。例如，vsstatus 是VS CSR，它复制了通常的 sstatus CSR。
+
+当V=1时，虚拟监管者控制状态寄存器（VS CSRs）将替代相应的监管者CSRs，接管通常监管者CSRs的所有功能，除非另有规定。在正常情况下读取或修改监管者CSR的指令，此时将转而访问对应的VS CSR。当V=1时，尝试通过其独立的CSR地址直接读取或写入VS CSR将引发虚拟指令异常。（从用户模式（U-mode）尝试访问则如常引发非法指令异常。）VS CSRs仅能在机器模式（M-mode）或超级监管者模式（HS-mode）下以其自身地址被访问。
+
+当V=1时，被VS CSRs取代的常规HS级别监管者CSRs将保留其值，但不会影响机器的行为，除非有特别说明。相反，当V=0时，VS CSRs通常不会影响机器的行为，除了可以通过CSR指令进行读取和写入操作。
+
+一些标准的监管者CSRs（例如senvcfg、scounteren和scontext，可能还有其他）没有对应的VS CSR。这些监管者CSRs即使在V=1时也继续保留其常规功能和可访问性，只是用VS模式和VU模式分别替代HS模式和U模式。虚拟机监控软件（Hypervisor）需要根据需要手动交换这些寄存器的内容。
+
+[NOTE]
+
+====
+匹配与CSR（控制和状态寄存器）仅存在于那些必须被复制的监管者CSR中，这些主要是那些在陷阱发生时自动写入的寄存器，或者在陷阱进入后和/或SRET指令执行前立即影响指令执行的寄存器，当软件无法在精确的时机交换CSR时。目前，大多数监管者CSR都属于这一类，但未来的CSR可能不会。
+====
+
+在本章节中，我们使用术语_HSXLEN_来指代在HS模式下执行时的有效XLEN，而_VSXLEN_则指代在VS模式下执行时的有效XLEN。
+
+[[sec:hstatus]]
+
+==== 管理程序状态（'hstatus'）寄存器
+
+hstatus寄存器是一个HSXLEN位的读写寄存器，其格式在HSXLEN=32时如<<hstatusreg-rv32>>所示，在HSXLEN=64时如<<hstatusreg>>所示。hstatus寄存器提供了类似于mstatus寄存器的功能，用于追踪和控制VS模式客体的异常行为。
+
+[[hstatusreg-rv32]]
+
+include::images/bytefield/hstatusreg-rv32.edn[]
+
+[[hstatusreg]]
+
+include::images/bytefield/hstatusreg.edn[]
+
+VSXL字段控制着VS模式下的有效XLEN（称为VSXLEN），它可能与HS模式下的XLEN（HSXLEN）不同。当HSXLEN=32时，VSXL字段不存在，且VSXLEN=32。当HSXLEN=64时，VSXL是一个WARL字段，其编码方式与misa的MXL字段相同，如<<misabase>>所示。特别地，实现可以将VSXL设置为只读字段，其值始终确保VSXLEN=HSXLEN。
+
+如果HSXLEN从32位更改为更宽的宽度，并且如果字段VSXL未被限制为单一值，则它将获得对应于不超过新HSXLEN的最宽支持宽度的值。
+
+hstatus寄存器的字段VTSR、VTW和VTVM与mstatus寄存器的字段TSR、TW和TVM类似地定义，但它们仅在VS模式下影响执行，并引发虚拟指令异常而非非法指令异常。当VTSR=1时，在VS模式下尝试执行SRET会引发虚拟指令异常。当VTW=1时（并假设mstatus.TW=0），在VS模式下尝试执行WFI如果未在实现特定的有限时间限制内完成，则会引发虚拟指令异常。实现可以在VTW=1（且mstatus.TW=0）时，使WFI在VS模式下总是引发虚拟指令异常，即使执行该指令时有挂起的全局禁用中断。当VTVM=1时，在VS模式下尝试执行SFENCE.VMA或SINVAL.VMA或访问CSR satp会引发虚拟指令异常。
+
+VGEIN（虚拟客体外中断号）字段用于选择VS级别外中断的客体外中断源。VGEIN是一个WLRL字段，必须能够容纳从零到最大客体外中断号（称为GEILEN）之间的值，包括零和GEILEN。当VGEIN=0时，没有选择任何客体外中断源用于VS级别外中断。GEILEN可能为零，此时VGEIN可能为只读的零。客体外中断的解释见<<hgeinterruptregs>>，VGEIN的使用在<<hinterruptregs>>中有进一步说明。
+
+字段HU（用户模式下的超级用户）控制虚拟机加载/存储指令HLV、HLVX和HSV是否也可以在用户模式（U-mode）下使用。当HU=1时，这些指令可以在用户模式下执行，与在HS模式下相同。当HU=0时，所有超级用户指令在用户模式下都会引发非法指令异常。
+
+[NOTE]
+
+====
+HU位允许超级用户的一部分在用户模式（U-mode）下运行，以增强对软件错误的防护，同时仍保留对虚拟机内存的访问权限。
+====
+
+SPV位（超级用户先前的虚拟化模式）在发生陷阱进入HS模式时由实现写入。正如sstatus中的SPP位在陷阱发生时被设置为（名义上的）特权模式一样，hstatus中的SPV位在陷阱发生时被设置为虚拟化模式V的值。当V=0时执行SRET指令，V将被设置为SPV。
+
+当V=1且发生陷阱进入HS模式时，SPVP位（超级用户先前的虚拟特权模式）被设置为陷阱发生时的名义特权模式，与sstatus.SPP相同。但如果陷阱发生前V=0，则在陷阱进入时SPVP保持不变。SPVP控制由虚拟机加载/存储指令HLV、HLVX和HSV执行的显式内存访问的有效特权。
+
+[NOTE]
+
+====
+如果没有SPVP，如果指令HLV、HLVX和HSV改为依赖sstatus.SPP来确定其内存访问的有效特权，那么即使HU=1，用户模式（U-mode）也无法访问VS级别的虚拟机内存，因为使用SRET进入用户模式总是会使得SPP=0。与SPP不同，字段SPVP在HS模式和用户模式之间来回切换时不会被改变。
+====
+
+字段GVA（客户虚拟地址）在发生陷阱进入HS模式时由实现写入。对于任何将客户虚拟地址写入stval的陷阱（断点、地址未对齐、访问故障、页面故障或客户页面故障），GVA被设置为1。对于任何其他进入HS模式的陷阱，GVA被设置为0。
+
+[NOTE]
+
+====
+对于将非零值写入stval的断点和内存访问陷阱，GVA与字段SPV是冗余的（这两个位的设置相同），除非HLV、HLVX或HSV指令的显式内存访问导致故障。在这种情况下，SPV=0但GVA=1。
+====
+
+VSBE位是一个WARL字段，用于控制从VS模式进行的显式内存访问的字节序。如果VSBE=0，从VS模式进行的显式加载和存储内存访问为小端序，如果VSBE=1，则为大端序。VSBE还控制对所有VS级内存管理数据结构（如页表）的隐式访问的字节序。实现可以将VSBE设置为只读字段，始终指定与HS模式相同的字节序。
+
+==== 管理程序陷阱委派（“hedeleg”和“hideleg”）寄存器
+
+寄存器hedeleg是一个64位的读写寄存器，其格式如<<hedelegreg>>所示。寄存器hideleg是一个HSXLEN位的读写寄存器，其格式如<<hidelegreg>>所示。默认情况下，所有特权级别的陷阱都在M模式下处理，尽管M模式通常使用medeleg和mideleg CSR将一些陷阱委托给HS模式。hedeleg和hideleg CSR允许将这些陷阱进一步委托给VS模式客户；它们的布局与medeleg和mideleg相同。
+
+[[hedelegreg]]
+
+include::images/bytefield/hedelegreg.edn[]
+
+[[hidelegreg]]
+
+include::images/bytefield/hidelegreg.edn[]
+
+已委托给HS模式的同步陷阱（使用medeleg）如果陷阱发生前V=1且相应的hedeleg位被设置，则进一步委托给VS模式。hedeleg的每一位应为可写或只读零。hedeleg的许多位被特别要求为可写或零，如<<hedeleg-bits>>中所列举。位0对应于指令地址未对齐异常，如果IALIGN=32，则必须为可写。
+
+[NOTE]
+
+====
+要求hedeleg的某些位为可写，减轻了超级用户处理实现变体的部分负担。
+====
+
+当XLEN=32时，hedelegh是一个32位的读写寄存器，它是hedeleg的63:32位的别名。
+当XLEN=64时，寄存器hedelegh不存在。
+
+已委托给HS模式的中断（使用mideleg）如果相应的hideleg位被设置，则进一步委托给VS模式。在hideleg的15:0位中，位10、6和2（对应于标准的VS级别中断）是可写的，而位12、9、5和1（对应于标准的S级别中断）是只读零。
+
+当虚拟超级用户外部中断（代码10）被委托给VS模式时，机器会自动将其转换为VS模式的超级用户外部中断（代码9），包括在中断陷阱时写入vscause的值。同样，虚拟超级用户定时器中断（6）被转换为VS模式的超级用户定时器中断（5），虚拟超级用户软件中断（2）被转换为VS模式的超级用户软件中断（1）。对于平台中断原因（代码16及以上），可能会或可能不会进行类似的转换。
+
+[[hedeleg-bits]]
+
+[%autowidth,float="center",align="center",cols=">,<,<",options="header"]
+
+[[hinterruptregs]]
+
+==== 管理程序中断（“hvip”、“hip”和“hie”）寄存器
+
+寄存器hvip是一个HSXLEN位的读写寄存器，超级用户可以写入该寄存器以指示针对VS模式的虚拟中断。hvip中不可写的位为只读零。
+
+[[hvipreg]]
+
+include::images/bytefield/hvipreg.edn[]
+
+hvip的标准部分（位15:0）的格式如<<hvipreg-standard>>所示。hvip的VSEIP、VSTIP和VSSIP位是可写的。在hvip中设置VSEIP=1会触发VS级别外部中断；设置VSTIP会触发VS级别定时器中断；设置VSSIP会触发VS级别软件中断。
+
+[[hvipreg-standard]]
+
+include::images/bytefield/hvipreg-standard.edn[]
+
+寄存器hip和hie是HSXLEN位的读写寄存器，分别补充HS级别的sip和sie。hip寄存器指示挂起的VS级别和超级用户特定的中断，而hie包含相同中断的使能位。
+
+[[hipreg]]
+
+include::images/bytefield/hipreg.edn[]
+
+[[hiereg]]
+
+include::images/bytefield/hiereg.edn[]
+
+对于sie中的每个可写位，hip和hie中的相应位应为只读零。因此，sie和hie中的非零位始终互斥，sip和hip也是如此。
+
+[NOTE]
+
+====
+hip和hie的有效位不能放置在HS级别的sip和sie中，因为这样做会使软件无法在未实现硬件超级用户扩展的平台上模拟该扩展。
+====
+
+当以下所有条件为真时，中断_i_将陷入HS模式：(a) 当前操作模式为HS模式且sstatus寄存器中的SIE位被设置，或当前操作模式的特权低于HS模式；(b) 位_i_在sip和sie中均被设置，或在hip和hie中均被设置；以及(c) 位_i_未在hideleg中设置。
+
+如果sie的位_i_为只读零，则寄存器hip中的相同位可以是可写的或只读的。当hip中的位_i_为可写时，可以通过向该位写入0来清除挂起的中断_i_。如果中断_i_可以在hip中挂起但hip中的位_i_为只读，则可以通过清除hvip的位_i_来清除中断，或者实现必须提供其他机制来清除挂起的中断（这可能涉及调用执行环境）。
+
+如果相应的中断可以在hip中挂起，则hie中的位应为可写的。hie中不可写的位应为只读零。
+
+寄存器hip和hie的标准部分（位15:0）的格式分别如<<hipreg-standard>>和<<hiereg-standard>>所示。
+
+[[hipreg-standard]]
+
+include::images/bytefield/hipreg-standard.edn[]
+
+[[hiereg-standard]]
+
+include::images/bytefield/hiereg-standard.edn[]
+
+位hip.SGEIP和hie.SGEIE是超级用户级别（HS级别）的客体外中断的中断挂起和中断使能位。SGEIP在hip中是只读的，当且仅当CSR hgeip和hgeie的按位逻辑与在任何位中非零时，SGEIP为1。（参见<<hgeinterruptregs>>。）
+
+位hip.VSEIP和hie.VSEIE是VS级别外部中断的中断挂起和中断使能位。VSEIP在hip中是只读的，并且是以下中断源的逻辑：
+
+位hip.VSTIP和hie.VSTIE是VS级别定时器中断的中断挂起和中断使能位。VSTIP在hip中是只读的，并且是hvip.VSTIP和任何其他定向到VS级别的平台特定定时器中断信号的逻辑或。
+
+位hip.VSSIP和hie.VSSIE是VS级别软件中断的中断挂起和中断使能位。hip中的VSSIP是hvip中相同位的别名（可写）。
+
+多个同时发生且目标为HS模式的中断按以下优先级递减顺序处理：SEI、SSI、STI、SGEI、VSEI、VSSI、VSTI。
+
+[[hgeinterruptregs]]
+
+==== 管理程序访客外部中断寄存器（“hgeip”和“hgeie”）
+
+hgeip寄存器是一个HSXLEN位的只读寄存器，其格式如<<hgeipreg>>所示，用于指示此hart挂起的客体外中断。hgeie寄存器是一个HSXLEN位的读写寄存器，其格式如<<hgeiereg>>所示，包含此hart客体外中断的使能位。客体外中断号_i_对应于hgeip和hgeie中的位_i_。
+
+[[hgeipreg]]
+
+管理程序访客外部中断挂起寄存器（`hgeip`）。
+
+include::images/bytefield/hgeipreg.edn[]
+
+[[hgeiereg]]
+
+管理程序访客外部中断启用寄存器（`hgeie`）。
+
+include::images/bytefield/hgeiereg.edn[]
+
+客体外中断表示定向到VS级别单个虚拟机的中断。如果RISC-V平台支持将物理设备直接置于客户操作系统的控制下，且超级用户干预最少（称为虚拟机与物理设备之间的_直通_或_直接分配_），那么在这种情况下，来自设备的中断是针对特定虚拟机的。hgeip的每一位汇总了定向到一个虚拟hart的_所有_挂起中断，这些中断由中断控制器收集和报告。为了区分来自多个设备的特定挂起中断，软件必须查询中断控制器。
+
+[NOTE]
+
+====
+支持客体外中断需要一个能够将虚拟机定向的中断与其他中断分开收集的中断控制器。
+====
+
+hgeip和hgeie中实现的客体外中断位数未指定，可能为零。该数字称为_GEILEN_。最低有效位首先实现，除了位0。因此，如果GEILEN不为零，则位GEILEN:1在hgeie中应为可写的，并且所有其他位在hgeip和hgeie中都应为只读零。
+
+[NOTE]
+
+====
+在一个物理hart上接收和处理的客体外中断集可能与其他hart上接收的中断集不同。一个物理hart上的客体外中断号_i_通常预期与任何其他hart上的客体外中断_i_不同。对于任何一个物理hart，可以直接接收客体外中断的虚拟hart的最大数量受GEILEN限制。对于任何实现，每个物理hart的最大数量在RV32中为31，在RV64中为63。
+
+超级用户始终可以自由地为任意数量的虚拟hart_模拟_设备，而不受GEILEN的限制。只有中断的直接直通（直接分配）受GEILEN限制，并且该限制是针对接收此类中断的虚拟hart数量，而不是接收的不同中断数量。单个虚拟hart可以接收的不同中断数量由中断控制器决定。
+====
+
+寄存器hgeie选择导致超级用户级别（HS级别）客体外中断的客体外中断子集。hgeie中的使能位不影响由hstatus.VGEIN从hgeip中选择的VS级别外部中断信号。
+
+[[sec:henvcfg]]
+
+==== 管理程序环境配置寄存器（'henvcfg'）
+
+henvcfg CSR 是一个 64 位的读写寄存器，其格式如 <<henvcfg>> 所示，用于在虚拟化模式 V=1 时控制执行环境的某些特性。
+
+[[henvcfg]]
+
+[wavedrom, ,svg]
+
+如果 henvcfg 中的 FIOM 位（I/O 的 Fence 隐含内存）设置为 1，则在 V=1 时执行的 FENCE 指令会被修改，使得对设备 I/O 访问的排序要求也隐含对主内存访问的排序要求。<<henvcfg-FIOM>> 详细说明了当 FIOM=1 且 V=1 时，FENCE 指令的 PI、PO、SI 和 SO 位的修改解释。
+
+类似地，当 FIOM=1 且 V=1 时，如果访问被排序为设备 I/O 区域的原子指令设置了其 aq 和/或 rl 位，则该指令的排序方式就像它同时访问设备 I/O 和内存一样。
+
+[[henvcfg-FIOM]]
+
+当FIOM=1和虚拟化模式V=1时，对FENCE前导集和后继集的解释进行了修改。
+
+[%autowidth,float="center",align="center",cols="^,<",options="header"]
+
+PBMTE 位控制 Svpbmt 扩展是否可用于 VS 级地址转换。当 PBMTE=1 时，Svpbmt 可用于 VS 级地址转换。当 PBMTE=0 时，实现的行为就像 Svpbmt 未在 VS 级地址转换中实现一样。如果未实现 Svpbmt，则 PBMTE 为只读零。
+
+如果实现了 Svadu 扩展，ADUE 位控制是否在 VS 级地址转换期间启用 PTE A/D 位的硬件更新。当 ADUE=1 时，在 VS 级地址转换期间启用 PTE A/D 位的硬件更新，并且实现的行为就像 Svade 扩展未在 VS 模式地址转换中实现一样。当 ADUE=0 时，实现的行为就像 Svade 在 VS 级地址转换中实现一样。如果未实现 Svadu，则 ADUE 为只读零。
+
+STCE字段的定义由Sstc扩展提供。
+
+Zicboz扩展提供了CBZE字段的定义。
+
+CBCFE和CBIE字段的定义由Zicbom扩展提供。
+
+PMM字段的定义由Ssnpm扩展提供。
+
+Zicfilp 扩展在 henvcfg 中添加了 LPE 字段。当 LPE 字段设置为 1 时，Zicfilp 扩展在 VS 模式下启用。当 LPE 字段为 0 时，Zicfilp 扩展在 VS 模式下未启用，并且以下规则适用于 VS 模式：
+
+硬件线程（hart）不会更新 ELP 状态；它保持为 NO_LP_EXPECTED
+
+LPAD 指令的操作等同于空操作（no-op）
+
+Zicfiss 扩展在 henvcfg 中添加了 SSE 字段。如果 SSE 字段设置为 1，则 Zicfiss 扩展在 VS 模式下激活。当 SSE 字段为 0 时，Zicfiss 扩展在 VS 模式下保持未激活状态，并且在 V=1 时适用以下规则：
+
+32 位 Zicfiss 指令将恢复为 Zimop 定义的行为。
+
+16 位 Zicfiss 指令将恢复为 Zcmop 定义的行为。
+
+VS 级页表中的 pte.xwr=010b 编码变为保留。
+
+senvcfg.SSE 字段将读取为零并且是只读的。
+
+当 menvcfg.SSE 为 1 时，SSAMOSWAP.W/D 会引发虚拟指令异常。
+
+Ssdbltrp 扩展在 henvcfg 中添加了双陷阱使能（DTE）字段。当 henvcfg.DTE 为零时，实现的行为就像 Ssdbltrp 未在 VS 模式下实现一样，并且 vsstatus.SDT 位为只读零。
+
+当 XLEN=32 时，henvcfgh 是一个 32 位的读写寄存器，它是 henvcfg 的 63:32 位的别名。当 XLEN=64 时，寄存器 henvcfgh 不存在。
+
+==== 管理程序计数器启用（“hcountren”）寄存器
+
+计数器使能寄存器 hcounteren 是一个 32 位寄存器，用于控制硬件性能监控计数器对客户虚拟机的可用性。
+
+include::images/bytefield/hcounterenreg.edn[]
+
+当 hcounteren 寄存器中的 CY、TM、IR 或 HPM_n_ 位清零时，如果在 V=1 时尝试读取 cycle、time、instret 或 hpmcounter n 寄存器，且 mcounteren 中的相同位为 1，则会导致虚拟指令异常。当这些位中的某一位被设置时，除非因其他原因被阻止，否则在 V=1 时允许访问相应的寄存器。在 VU 模式下，除非在 hcounteren 和 scounteren 中都设置了适用的位，否则计数器不可读。
+
+hcounteren 必须实现。然而，任何位都可以是只读零，表示在 V=1 时读取相应的计数器将导致异常。因此，它们实际上是 WARL 字段。
+
+==== 管理程序时间增量（`htimedelta`）寄存器
+
+htimedelta CSR 是一个 64 位的读写寄存器，包含 time CSR 的值与在 VS 模式或 VU 模式下返回的值之间的差值。也就是说，在 VS 或 VU 模式下读取 time CSR 会返回 htimedelta 的内容与 time 的实际值之和。
+
+[NOTE]
+
+====
+由于在将 htimedelta 和 time 相加时忽略溢出，因此可以使用较大的 htimedelta 值来表示负时间偏移。
+====
+
+include::images/bytefield/htimedelta.edn[]
+
+当 XLEN=32 时，htimedeltah 是一个 32 位的读写寄存器，它是 htimedelta 的 63:32 位的别名。当 XLEN=64 时，寄存器 htimedeltah 不存在。
+
+如果实现了 time CSR，则必须实现 htimedelta（对于 XLEN=32，还需实现 htimedeltah）。
+
+==== 管理程序陷阱值（'htval'）寄存器
+
+htval 寄存器是一个 HSXLEN 位的读写寄存器，其格式如 <<htvalreg>> 所示。当发生陷阱进入 HS 模式时，htval 会与 stval 一起写入额外的异常特定信息，以帮助软件处理陷阱。
+
+[[htvalreg]]
+
+include::images/bytefield/htvalreg.edn[]
+
+当客户页错误陷阱进入HS模式时，htval会被写入零或出错的客户物理地址，并右移2位。对于其他陷阱，htval被设置为零，但未来的标准或扩展可能会重新定义htval对其他陷阱的设置。
+
+客户页错误可能由于第一阶段（VS阶段）地址转换期间的隐式内存访问而产生，在这种情况下，写入htval的客户物理地址是出错的隐式内存访问的地址——例如，无法读取的VS级页表项的地址。（当VS阶段转换未能完成时，与原始虚拟地址对应的客户物理地址未知。）CSR htinst中提供了额外的信息以消除此类情况的歧义。
+
+否则，对于导致客户页错误的未对齐加载和存储，htval中的非零客户物理地址对应于stval中虚拟地址指示的访问出错部分。对于具有可变长度指令的系统上的指令客户页错误，非零htval对应于stval中虚拟地址指示的指令出错部分。
+
+[NOTE]
+
+====
+写入htval的客户物理地址右移2位，以适应比当前XLEN更宽的地址。对于RV32，超级用户扩展允许客户物理地址宽达34位，htval报告地址的33:2位。这种客户物理地址的右移2位编码与PMP地址寄存器（<<pmp>>）和页表项（<<sv32>>、<<sv39>>、<<sv48>>和<<sv57>>）中的物理地址编码相匹配。
+
+如果需要出错客户物理地址的最低两位，这些位通常与stval中出错虚拟地址的最低两位相同。对于由于VS阶段地址转换的隐式内存访问导致的错误，最低两位为零。可以使用寄存器htinst中提供的值来区分这些情况。
+====
+
+htval是一个WARL寄存器，必须能够保存零，并且可能只能保存其他2位移位客户物理地址的任意子集（如果有的话）。
+
+[NOTE]
+
+====
+除非有理由假设其他情况（例如平台标准），否则向htval写入值的软件应从htval读取以确认存储的值。
+管理程序陷阱指令（htinst）寄存器
+
+htinst寄存器是一个HSXLEN位的读写寄存器，其格式如<<htinstreg>>所示。当发生陷阱进入HS模式时，htinst会被写入一个值，如果该值非零，则提供有关触发陷阱的指令的信息，以帮助软件处理陷阱。<<tinst-vals>>中记录了在陷阱时可能写入htinst的值。
+
+[[htinstreg]]
+
+include::images/bytefield/htinstreg.edn[]
+
+htinst是一个WARL寄存器，只需要能够保存在陷阱时实现可能自动写入的值。
+
+[[hgatp]]
+
+==== 管理程序访客地址转换和保护（hgatp）寄存器
+
+hgatp寄存器是一个HSXLEN位的读写寄存器，其格式在HSXLEN=32时如<<rv32hgatp>>所示，在HSXLEN=64时如<<rv64hgatp>>所示，它控制G级地址转换和保护，即客户虚拟地址的两级转换的第二阶段（见<<two-stage-translation>>）。与CSR satp类似，该寄存器保存客户物理根页表的物理页号（PPN）；一个虚拟机标识符（VMID），用于在每虚拟机基础上进行地址转换隔离；以及MODE字段，用于选择客户物理地址的地址转换方案。当mstatus.TVM=1时，在HS模式下执行时尝试读取或写入hgatp将引发非法指令异常。
+
+[[rv32hgatp]]
+
+当HSXLEN=32时，管理程序访客地址转换和保护寄存器“hgatp”。
+
+include::images/bytefield/rv32hgatp.edn[]
+
+[[rv64hgatp]]
+
+当HSXLEN=64时，对于MODE值Bare、Sv39x4和Sv57x4，管理程序访客地址转换和保护寄存器“hgatp”。
+
+include::images/bytefield/rv64hgatp.edn[]
+
+<<hgatp-mode>> 显示了当 HSXLEN=32 和 HSXLEN=64 时 MODE 字段的编码。当 MODE=Bare 时，客户物理地址等于超级用户物理地址，并且除了 <<pmp>> 中描述的物理内存保护方案外，没有对客户虚拟机的进一步内存保护。在这种情况下，hgatp 中的其余字段必须设置为零。
+
+当 HSXLEN=32 时，MODE 的唯一其他有效设置是 Sv32x4，这是对通常的 Sv32 分页虚拟内存方案的修改，扩展为支持 34 位客户物理地址。当 HSXLEN=64 时，模式 Sv39x4、Sv48x4 和 Sv57x4 被定义为对 Sv39、Sv48 和 Sv57 分页虚拟内存方案的修改。所有这些分页虚拟内存方案在 <<guest-addr-translation>> 中描述。
+
+当 HSXLEN=64 时，其余的 MODE 设置保留供将来使用，并且可能定义 hgatp 中其他字段的不同解释。
+
+[[hgatp-mode]]
+
+[%autowidth,float="center",align="center",cols="^,^,<",options="header"]
+
+当 HSXLEN=64 时，实现不需要支持所有定义的 MODE 设置。
+
+使用不支持的 MODE 值写入 hgatp 不会像 satp 那样被忽略。相反，hgatp 的字段在正常情况下是 WARL 的，如所示。
+
+如 <<guest-addr-translation>> 中所述，对于分页虚拟内存方案（Sv32x4、Sv39x4、Sv48x4 和 Sv57x4），根页表为 16 KiB，并且必须对齐到 16 KiB 边界。在这些模式下，hgatp 中物理页号（PPN）的最低两位始终读取为零。仅支持定义的分页虚拟内存方案和/或 Bare 的实现可以使 PPN[1:0] 为只读零。
+
+VMID 位的数量未指定，可能为零。实现的 VMID 位数，称为 VMIDLEN，可以通过向 VMID 字段的每个位位置写入 1，然后读取 hgatp 中的值来确定 VMID 字段中哪些位位置保持为 1。VMID 的最低有效位首先实现：也就是说，如果 VMIDLEN > 0，则 VMID[VMIDLEN-1:0] 是可写的。VMIDLEN 的最大值，称为 VMIDMAX，对于 Sv32x4 为 7，对于 Sv39x4、Sv48x4 和 Sv57x4 为 14。
+
+除非有效特权模式为 U 且 hstatus.HU=0，否则 hgatp 寄存器在地址转换算法中被视为活动的。
+
+[NOTE]
+====
+
+此定义简化了 HLV、HLVX 和 HSV 指令的推测执行的实现。
+
+====
+请注意，写入 hgatp 并不意味着页表更新和后续 G 级地址转换之间存在任何排序约束。如果新虚拟机的客户物理页表已被修改，或者如果 VMID 被重用，则可能需要在写入 hgatp 之前或之后执行 HFENCE.GVMA 指令（参见 <<hfence.vma>>）。
+
+[[vsstatus]]
+
+==== 虚拟主管状态（“vsstatus”）注册
+
+vsstatus 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的超级用户寄存器 sstatus 的版本，其格式在 VSXLEN=32 时如 <<vsstatusreg-rv32>> 所示，在 VSXLEN=64 时如 <<vsstatusreg>> 所示。当 V=1 时，vsstatus 替代了通常的 sstatus，因此通常读取或修改 sstatus 的指令实际上访问的是 vsstatus。
+
+[[vsstatusreg-rv32]]
+
+当VSXLEN=32时，虚拟监控器状态（“vsstatus”）会被注册。
+
+[wavedrom, ,svg]
+
+[[vsstatusreg]]
+
+当VSXLEN=64时，虚拟监控器状态（“vsstatus”）会注册。
+
+[wavedrom, ,svg]
+
+UXL 字段控制 VU 模式的有效 XLEN，它可能与 VS 模式的 XLEN（VSXLEN）不同。当 VSXLEN=32 时，UXL 字段不存在，VU 模式 XLEN=32。当 VSXLEN=64 时，UXL 是一个 WARL 字段，其编码与 misa 的 MXL 字段相同，如 <<misabase>> 所示。特别是，实现可以使 UXL 成为 hstatus 的 VSXL 字段的只读副本，强制 VU 模式 XLEN=VSXLEN。
+
+如果 VSXLEN 从 32 更改为更宽的宽度，并且如果字段 UXL 未被限制为单一值，则它将获得对应于不超过新 VSXLEN 的最宽支持宽度的值。
+
+当 V=1 时，vsstatus.FS 和 HS 级别的 sstatus.FS 都有效。当任一字段为 0（关闭）时尝试执行浮点指令会引发非法指令异常。当 V=1 时修改浮点状态会导致两个字段都设置为 3（Dirty）。
+
+[NOTE]
+====
+
+为了使超级用户从扩展上下文状态中受益，它必须在 HS 级别的 sstatus 中拥有自己的副本，独立于在 VS 模式下运行的客户操作系统进行维护。虽然 vsstatus 中显然必须存在 VS 模式的扩展上下文状态版本，但由于 VS 级别软件可以任意更改 vsstatus.FS，超级用户不能依赖此版本的正确维护。如果 HS 级别的 sstatus.FS 在 V=1 时没有独立激活并由硬件与 vsstatus.FS 并行维护，超级用户在虚拟机之间进行上下文切换时将始终被迫保守地交换所有浮点状态。
+
+====
+类似地，当 V=1 时，vsstatus.VS 和 HS 级别的 sstatus.VS 都有效。当任一字段为 0（关闭）时尝试执行向量指令会引发非法指令异常。当 V=1 时修改向量状态会导致两个字段都设置为 3（Dirty）。
+
+只读字段 SD 和 XS 总结了仅对 VS 模式可见的扩展上下文状态。例如，HS 级别的 sstatus.FS 的值不会影响 vsstatus.SD。
+
+实现可以使字段 UBE 成为 hstatus.VSBE 的只读副本。
+
+当 V=0 时，vsstatus 不会直接影响机器的行为，除非使用虚拟机加载/存储（HLV、HLVX 或 HSV）或 mstatus 寄存器中的 MPRV 功能来执行加载或存储 仿佛 V=1。
+
+Zicfilp 扩展添加了 SPELP 字段，该字段保存先前的 ELP，并按照 <<ZICFILP_FORWARD_TRAPS>> 中的规定进行更新。SPELP 字段的编码如下：
+
+0 - NO_LP_EXPECTED - 不期望有着陆垫指令。
+
+1 - LP_EXPECTED - 期望有着陆垫指令。
+
+Ssdbltrp 添加了一个 S 模式禁用陷阱（SDT）字段扩展，以解决 VS 模式中的双陷阱问题（参见 <<supv-double-trap>>）。
+
+==== 虚拟监控器中断（“vsip”和“vsie”）寄存器
+
+vsip 和 vsie 寄存器是 VSXLEN 位的读写寄存器，它们是 VS 模式下超级用户 CSR sip 和 sie 的版本，其格式分别如 <<vsipreg>> 和 <<vsiereg>> 所示。当 V=1 时，vsip 和 vsie 替代了通常的 sip 和 sie，因此通常读取或修改 sip/sie 的指令实际上访问的是 vsip/vsie。然而，当 V=1 时，定向到 HS 级别的中断继续在 HS 级别的 sip 寄存器中指示，而不是在 vsip 中。
+
+[[vsipreg]]
+
+include::images/bytefield/vsipreg.edn[]
+
+[[vsiereg]]
+
+include::images/bytefield/vsiereg.edn[]
+
+寄存器 vsip 和 vsie 的标准部分（位 15:0）的格式分别如 <<vsipreg-standard>> 和 <<vsiereg-standard>> 所示。
+
+[[vsipreg-standard]]
+
+include::images/bytefield/vsipreg-standard.edn[]
+
+[[vsiereg-standard]]
+
+include::images/bytefield/vsiereg-standard.edn[]
+
+扩展 Shlcofideleg 支持将 LCOFI 中断委托给 VS 模式。如果实现了 Shlcofideleg 扩展，hideleg 的位 13 是可写的；否则，它是只读零。当 hideleg 的位 13 为零时，vsip.LCOFIP 和 vsie.LCOFIE 是只读零。否则，vsip.LCOFIP 和 vsie.LCOFIE 是 sip.LCOFIP 和 sie.LCOFIE 的别名。
+
+当 hideleg 的位 10 为零时，vsip.SEIP 和 vsie.SEIE 是只读零。否则，vsip.SEIP 和 vsie.SEIE 是 hip.VSEIP 和 hie.VSEIE 的别名。
+
+当 hideleg 的位 6 为零时，vsip.STIP 和 vsie.STIE 是只读零。否则，vsip.STIP 和 vsie.STIE 是 hip.VSTIP 和 hie.VSTIE 的别名。
+
+当 hideleg 的位 2 为零时，vsip.SSIP 和 vsie.SSIE 是只读零。否则，vsip.SSIP 和 vsie.SSIE 是 hip.VSSIP 和 hie.VSSIE 的别名。
+
+==== 虚拟监控器陷阱向量基址（`vstvec`）寄存器
+
+vstvec 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的 stvec 寄存器的版本，其格式如 <<vstvecreg>> 所示。当 V=1 时，vstvec 会替代通常的 stvec，因此通常读取或修改 stvec 的指令实际上会访问 vstvec。当 V=0 时，vstvec 不会直接影响机器的行为。
+
+[[vstvecreg]]
+
+include::images/bytefield/vstvecreg.edn[]
+
+==== 虚拟监管者暂存 (vsscratch) 寄存器
+
+vsscratch 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的 sscratch 寄存器的版本，其格式如 <<vsscratchreg>> 所示。当 V=1 时，vsscratch 会替代通常的 sscratch，因此通常读取或修改 sscratch 的指令实际上会访问 vsscratch。vsscratch 寄存器的内容永远不会直接影响机器的行为。
+
+[[vsscratchreg]]
+
+include::images/bytefield/vsscratchreg.edn[]
+
+==== 虚拟监管者异常程序计数器 (vsepc) 寄存器
+
+vsepc 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的 sepc 寄存器的版本，其格式如 <<vsepcreg>> 所示。当 V=1 时，vsepc 会替代通常的 sepc，因此通常读取或修改 sepc 的指令实际上会访问 vsepc。当 V=0 时，vsepc 不会直接影响机器的行为。
+
+vsepc 是一个 WARL（Write-Any-Read-Legal，写任意值读合法值）寄存器，它必须能够存储与 sepc 寄存器相同的值集。
+
+[[vsepcreg]]
+
+include::images/bytefield/vsepcreg.edn[]
+
+==== 虚拟监管者异常原因 (vscause) 寄存器
+
+vscause 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的 scause 寄存器的版本，其格式如 <<vscausereg>> 所示。当 V=1 时，vscause 会替代通常的 scause，因此通常读取或修改 scause 的指令实际上会访问 vscause。当 V=0 时，vscause 不会直接影响机器的行为。
+
+vscause 是一个 WLRL（Write-Legal-Read-Legal，写合法值读合法值）寄存器，它必须能够存储与 scause 寄存器相同的值集。
+
+[[vscausereg]]
+
+include::images/bytefield/vscausereg.edn[]
+
+==== 虚拟监管者陷阱值 (vstval) 寄存器
+
+vstval 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的 stval 寄存器的版本，其格式如 <<vstvalreg>> 所示。当 V=1 时，vstval 会替代通常的 stval，因此通常读取或修改 stval 的指令实际上会访问 vstval。当 V=0 时，vstval 不会直接影响机器的行为。
+
+vstval 是一个 WARL（Write-Any-Read-Legal，写任意值读合法值）寄存器，它必须能够存储与 stval 寄存器相同的值集。
+
+[[vstvalreg]]
+
+include::images/bytefield/vstvalreg.edn[]
+
+==== 虚拟监管者地址转换与保护 (vsatp) 寄存器
+
+中文翻译：vsatp 寄存器是一个 VSXLEN 位的读写寄存器，它是 VS 模式下的 satp 寄存器的版本，其格式在 VSXLEN=32 时如 <<rv32vsatpreg>> 所示，在 VSXLEN=64 时如 <<rv64vsatpreg>> 所示。当 V=1 时，vsatp 会替代通常的 satp，因此通常读取或修改 satp 的指令实际上会访问 vsatp。vsatp 控制 VS 阶段的地址转换，这是客户虚拟地址两级转换的第一阶段（参见 <<two-stage-translation>>）。
+
+[[rv32vsatpreg]]
+
+虚拟监管者地址转换与保护 vsatp 寄存器（当 VSXLEN=32 时）。
+
+include::images/bytefield/rv32vsatpreg.edn[]
+
+[[rv64vsatpreg]]
+
+虚拟监管者地址转换与保护 vsatp 寄存器（当 VSXLEN=64 时）。
+
+include::images/bytefield/rv64vsatpreg.edn[]
+
+vsatp 寄存器在地址转换算法中被视为 有效，除非 有效特权模式为 U 且 hstatus.HU=0。然而，即使 vsatp 有效，VS 阶段的页表项的 A 位（访问位）也不得因推测执行而被设置，除非有效特权模式为 VS 或 VU。
+
+[NOTE]
+====
+
+特别是，错误推测执行的虚拟机加载/存储指令（HLV、HLVX 或 HSV）不得导致 VS 阶段的 A 位（访问位）被设置。
+
+====
+=== 管理程序说明
+
+虚拟机扩展增加了虚拟机加载和存储指令以及两条特权隔离指令。
+
+==== 虚拟机管理程序的虚拟机加载与存储指令
+
+include::images/wavedrom/hypv-virt-load-and-store.edn[]
+
+虚拟机管理程序的虚拟机加载与存储指令仅在 M 模式或 HS 模式下有效，或在 U 模式下当 hstatus.HU=1 时有效。每条指令执行显式内存访问时，仿佛 V=1；即使用适用于 VS 模式或 VU 模式的内存访问的地址转换与保护机制以及字节序。hstatus 的 SPVP 字段控制访问的特权级别。当 SPVP=0 时，显式内存访问仿佛在 VU 模式下进行；当 SPVP=1 时，仿佛在 VS 模式下进行。与通常 V=1 时一样，应用两级地址转换，并且忽略 HS 级别的 sstatus.SUM。HS 级别的 sstatus.MXR 使得仅可执行页面在地址转换的两个阶段（VS 阶段和 G 阶段）对显式加载可读，而 vsstatus.MXR 仅影响第一个转换阶段（VS 阶段）。
+
+对于每条 RV32I 或 RV64I 加载指令（LB、LBU、LH、LHU、LW、LWU 和 LD），都有对应的虚拟机加载指令：HLV.B、HLV.BU、HLV.H、HLV.HU、HLV.W、HLV.WU 和 HLV.D。对于每条 RV32I 或 RV64I 存储指令（SB、SH、SW 和 SD），都有对应的虚拟机存储指令：HSV.B、HSV.H、HSV.W 和 HSV.D。当然，指令 HLV.WU、HLV.D 和 HSV.D 在 RV32 中无效。
+
+指令 HLVX.HU 和 HLVX.WU 与 HLV.HU 和 HLV.WU 相同，除了在地址转换期间用 执行 权限替代 读取 权限。也就是说，被读取的内存必须在地址转换的两个阶段中都是可执行的，但不需要读取权限。对于地址转换后得到的监管者物理地址，监管者物理内存属性必须同时授予 执行 和 读取 权限。（监管者物理内存属性 是机器的物理内存属性，经过物理内存保护（<<pmp>>）在监管者级别修改后的结果。）
+
+[NOTE]
+====
+
+HLVX 指令无法覆盖机器级别的物理内存保护（PMP），因此尝试读取被 PMP 标记为仅可执行的内存仍然会导致访问故障异常。
+
+尽管 HLVX 指令的显式内存访问需要执行权限，但它们仍然会引发与其他加载指令相同的异常，而不是引发取指异常。
+
+====
+HLVX.WU 在 RV32 中有效，尽管 LWU 和 HLV.WU 在 RV32 中无效。（对于 RV32，HLVX.WU 可以视为 HLV.W 的变体，因为符号扩展对 32 位值无关紧要。）
+
+当 V=1 时，尝试执行虚拟机加载/存储指令（HLV、HLVX 或 HSV）会导致虚拟指令异常。当 hstatus.HU=0 时，尝试从 U 模式执行这些指令会导致非法指令异常。
+
+[[hfence.vma]]
+
+==== 虚拟机管理程序内存管理隔离指令
+
+include::images/wavedrom/hypv-mm-fence.edn[]
+
+虚拟机管理程序内存管理隔离指令 HFENCE.VVMA 和 HFENCE.GVMA 的功能类似于 SFENCE.VMA（<<sfence.vma>>），但分别适用于由 CSR vsatp 控制的 VS 级别内存管理数据结构（HFENCE.VVMA）或由 CSR hgatp 控制的客户物理内存管理数据结构（HFENCE.GVMA）。指令 SFENCE.VMA 仅适用于由当前 satp 控制的内存管理数据结构（当 V=0 时为 HS 级别的 satp，当 V=1 时为 vsatp）。
+
+HFENCE.VVMA 仅在 M 模式或 HS 模式下有效。其效果类似于暂时进入 VS 模式并执行 SFENCE.VMA。执行 HFENCE.VVMA 可以确保当前硬件线程（hart）之前的所有存储操作在该硬件线程为 VS 阶段地址转换执行的隐式读取之前完成，这些隐式读取用于满足以下条件的指令：
+
+在 HFENCE.VVMA 之后执行，并且
+
+在 hgatp.VMID 与 HFENCE.VVMA 执行时设置相同的情况下执行。
+
+当 hgatp.VMID 与 HFENCE.VVMA 执行时不同时，隐式读取不需要排序。如果操作数 rs1≠x0，它指定一个客户虚拟地址；如果操作数 rs2≠x0，它指定一个客户地址空间标识符（ASID）。
+
+[NOTE]
+====
+
+HFENCE.VVMA 指令仅适用于由 HFENCE.VVMA 执行时 hgatp.VMID 的设置标识的单个虚拟机。
+
+====
+当 rs2≠x0 时，寄存器 rs2 中值的 XLEN-1:ASIDMAX 位保留供未来标准使用。在标准扩展定义其用途之前，软件应将其置零，当前实现应忽略这些位。此外，如果 ASIDLEN < ASIDMAX，实现应忽略寄存器 rs2 中值的 ASIDMAX-1:ASIDLEN 位。
+
+[NOTE]
+====
+
+更简单的 HFENCE.VVMA 实现可以忽略 rs1 中的客户虚拟地址和 rs2 中的客户 ASID 值，以及 hgatp.VMID，并始终为所有虚拟机的 VS 级别内存管理执行全局隔离，甚至为所有内存管理数据结构执行全局隔离。
+
+====
+mstatus.TVM 和 hstatus.VTVM 都不会导致 HFENCE.VVMA 产生陷阱。
+
+HFENCE.GVMA 仅在 mstatus.TVM=0 时的 HS 模式或 M 模式下有效（无论 mstatus.TVM 的值如何）。执行 HFENCE.GVMA 指令可以确保在当前 hart 上已经可见的任何先前存储操作，都在该 hart 为后续指令的 G 阶段地址转换所做的所有隐式读取操作之前被排序。如果操作数 rs1≠x0，它指定一个客户物理地址，右移 2 位；如果操作数 rs2≠x0，它指定一个虚拟机标识符 (VMID)。
+
+[NOTE]
+====
+
+从概念上讲，一个实现可能包含两个地址转换缓存：一个将客户虚拟地址映射到客户物理地址，另一个将客户物理地址映射到监管者物理地址。HFENCE.GVMA 不需要刷新前者缓存，但它必须刷新与 HFENCE.GVMA 的地址和 VMID 参数匹配的后者缓存中的条目。
+
+更常见的情况是，实现中包含的地址转换缓存直接将客户虚拟地址映射到监管者物理地址，从而减少了一层间接性。对于这种实现，任何客户虚拟地址映射到与 HFENCE.GVMA 的地址和 VMID 参数匹配的客户物理地址的条目都必须被刷新。以这种方式选择性刷新条目需要为它们标记客户物理地址，这是成本较高的操作，因此一种常见的技术是刷新与 HFENCE.GVMA 的 VMID 参数匹配的所有条目，而不管地址参数如何。
+
+与在陷阱时写入 htval 的客户物理地址类似，在 rs1 中指定的客户物理地址会右移 2 位，以适应比当前 XLEN 更宽的地址。
+
+====
+当 rs2≠x0 时，rs2 中值的 XLEN-1:VMIDMAX 位保留供未来标准使用。在标准扩展定义其用途之前，软件应将这些位清零，并且当前实现应忽略这些位。此外，如果 VMIDLEN < VMIDMAX，实现应忽略 rs2 中值的 VMIDMAX-1:VMIDLEN 位。
+
+[NOTE]
+====
+
+HFENCE.GVMA 的简单实现可以忽略 rs1 中的客户物理地址和 rs2 中的 VMID 值，并始终对所有虚拟机的客户物理内存管理执行全局屏障，甚至对所有内存管理数据结构执行全局屏障。
+
+====
+如果为给定的 VMID 更改了 hgatp.MODE，则必须执行一条 rs1=x0（且 rs2 设置为 x0 或 VMID）的 HFENCE.GVMA 指令，以确保后续的客户地址转换与 MODE 更改的顺序一致——即使旧的 MODE 或新的 MODE 是 Bare 模式。
+
+当 V=1 时尝试执行 HFENCE.VVMA 或 HFENCE.GVMA 会导致虚拟指令异常，而在 U 模式下尝试执行这些指令则会导致非法指令异常。在 HS 模式下，当 mstatus.TVM=1 时尝试执行 HFENCE.GVMA 也会导致非法指令异常。
+
+=== 机器级控制状态寄存器
+
+管理程序扩展增强或修改机器CSR“mstatus”，`mstatush、mideleg、mip和mie，并添加CSR“mtval2”和`mtinst。
+
+==== Machine Status (`mstatus` and `mstatush`) Registers
+
+虚拟机监控程序扩展向机器级 mstatus 或 mstatush 控制状态寄存器（CSR）添加了两个字段，MPV 和 GVA，并修改了多个现有 mstatus 字段的行为。
+<<hypervisor-mstatus>> 展示了在实现虚拟机监控程序扩展且 MXLEN=64 时修改后的 mstatus 寄存器。当 MXLEN=32 时，虚拟机监控程序扩展将 MPV 和 GVA 添加到 mstatush 而非 mstatus。
+<<hypervisor-mstatush>> 展示了在实现虚拟机监控程序扩展且 MXLEN=32 时的 mstatush 寄存器。
+
+[[hypervisor-mstatus]]
+
+实现管理程序扩展时，为RV64注册机器状态（“mstatus”）。
+
+include::images/bytefield/hypv-mstatus.edn[]
+
+[[hypervisor-mstatush]]
+
+实现管理程序扩展时，为RV32注册其他机器状态（“mstatush”）。RV32的“mstatus”格式不变。
+
+include::images/bytefield/hypv-mstatush.edn[]
+
+MPV位（机器先前虚拟化模式）在每次陷入M模式时由实现写入。正如MPP字段在陷入时被设置为（名义上的）特权模式一样，MPV位也被设置为陷入时的虚拟化模式V的值。当执行MRET指令时，虚拟化模式V被设置为MPV，除非MPP=3，在这种情况下V保持为0。
+
+字段GVA（客户虚拟地址）在每次陷入M模式时由实现写入。对于任何将客户虚拟地址写入mtval的陷入（断点、地址未对齐、访问故障、页面故障或客户页面故障），GVA被设置为1。对于任何其他陷入M模式的情况，GVA被设置为0。
+
+mstatus的TSR和TVM字段仅在HS模式下影响执行，而不在VS模式下影响执行。TW字段在所有模式（除M模式外）下影响执行。
+
+设置TVM=1会阻止HS模式访问hgatp或执行HFENCE.GVMA或HINVAL.GVMA，但对访问vsatp或执行HFENCE.VVMA或HINVAL.VVMA没有影响。
+
+[NOTE]
+====
+
+TVM位存在于mstatus中，是为了允许机器级软件修改由监管级操作系统（OS）管理的地址转换，通常是为了在OS控制的地址转换之下插入另一级地址转换。TVM=1启用的指令陷入允许机器级软件同时接管satp和hgatp，并用影子页表替换OS选择的页表转换与机器级低阶段转换的合并结果，而这一切都在OS不知情的情况下完成。机器级软件需要这种能力，不仅是为了在不支持虚拟化管理器扩展的情况下模拟它，还为了模拟未来可能修改或增加地址转换阶段的RISC-V扩展，例如，可能是为了改进对嵌套虚拟化管理器的支持，即在其他虚拟化管理器之上运行虚拟化管理器。
+
+然而，设置TVM=1并不会导致对vsatp的访问或执行HFENCE.VVMA或HINVAL.VVMA指令的陷入，也不会对在VS模式下采取的任何操作触发陷入，因为机器级软件不需要介入VS阶段的地址转换。对于虚拟机来说，保持VS阶段的地址转换不变，并将所有其他转换阶段合并到由hgatp控制的G阶段影子页表中，应该是足够的，并且在大多数情况下也会更快。这一假设确实对当前机器能够高效模拟的未来RISC-V扩展施加了一些限制。
+
+====
+虚拟化管理器扩展改变了mstatus中修改特权字段MPRV的行为。当MPRV=0时，地址转换和保护行为正常进行。当MPRV=1时，显式内存访问的地址转换、保护以及字节序处理会按照当前虚拟化模式设置为MPV且当前名义特权模式设置为MPP的方式执行。<<h-mprv>>列举了这些情况。
+
+[[h-mprv]]
+
+MPRV对外显记忆访问的翻译和保护的影响。
+
+[float="center",align="center",cols="^15,^10,^10,<70",options="header"]
+
+|===
+|0 |- |- |正常访问；当前特权模式适用。
+
+|1 |0 |0 |仅使用HS级地址转换和保护的U级访问。
+
+|1 |0 |1 |仅使用HS级地址转换和保护的HS级访问。
+
+|1 |- |3 |无地址转换的M级访问。
+
+|1 |1 |0 |使用两级地址转换和保护的VU级访问。HS级的MXR位使任何可执行页面可读。vsstatus.MXR使在VS转换阶段标记为可执行的页面可读，但仅当在客户物理转换阶段可读时。
+
+|1 |1 |1 |使用两级地址转换和保护的VS级访问。HS级的MXR位使任何可执行页面可读。vsstatus.MXR使在VS转换阶段标记为可执行的页面可读，但仅当在客户物理转换阶段可读时。vsstatus.SUM取代HS级的SUM位。
+|===
+
+MPRV不会影响虚拟机加载/存储指令HLV、HLVX和HSV。这些指令的显式加载和存储始终表现为V=1且名义特权模式为hstatus.SPVP，覆盖MPRV。
+
+mstatus寄存器是HS级sstatus寄存器的超集，但不是vsstatus的超集。
+
+==== 机器中断委派（“mideleg”）寄存器
+
+当实现了虚拟化管理器扩展时，mideleg的第10、6和2位（对应于标准的VS级中断）均为只读的1。此外，如果实现了任何客户外部中断（GEILEN不为零），mideleg的第12位（对应于监管级客户外部中断）也是只读的1。VS级中断和客户外部中断始终被委托绕过M模式到HS模式。
+
+对于mideleg中为0的位，hideleg、hip和hie中的相应位为只读的0。
+
+==== 机器中断（“mip”和“mie”）寄存器
+
+虚拟机监控程序扩展为寄存器 mip 和 mie 增加了额外的有效位，用于处理虚拟机监控程序新增的中断。<<hypervisor-mipreg-standard>> 和 <<hypervisor-miereg-standard>> 展示了在实现虚拟机监控程序扩展时，寄存器 mip 和 mie 的标准部分（位 15:0）。
+
+[[hypervisor-mipreg-standard]]
+
+include::images/bytefield/hypv-mipreg-standard.edn[]
+
+[[hypervisor-miereg-standard]]
+
+include::images/bytefield/hypv-miereg-standard.edn[]
+
+'mip'中的位SGEIP、VSEIP、VSTIP和VSSIP是相同的别名管理程序CSR“hip”中的位，而SGEIE、VSEIE、VSTIE和VSSIE中的位`mie是hie中相同位的别名。
+
+==== 机器第二陷阱值（'mtval2'）寄存器
+
+mtval2寄存器是一个MXLEN位的读/写寄存器，其格式如<<mtval2reg>>所示。当发生陷阱并进入M模式时，mtval2会与mtval一起被写入额外的异常特定信息，以协助软件处理该陷阱。
+
+[[mtval2reg]]
+
+include::images/bytefield/mtval2reg.edn[]
+
+当发生客户页错误陷阱并进入M模式时，mtval2会被写入零或导致错误的客户物理地址，该地址右移2位。对于其他陷阱，mtval2被设置为零，但未来的标准或扩展可能会重新定义mtval2在其他陷阱中的设置。
+
+如果客户页错误是由于第一阶段（VS阶段）地址转换期间的隐式内存访问引起的，写入mtval2的客户物理地址是导致错误的隐式内存访问的地址。CSR mtinst中提供了额外的信息，以消除此类情况的歧义。
+
+否则，对于导致客户页错误的未对齐加载和存储操作，mtval2中的非零客户物理地址对应于由mtval中的虚拟地址指示的访问的错误部分。对于具有可变长度指令的系统上的指令客户页错误，mtval2中的非零值对应于由mtval中的虚拟地址指示的指令的错误部分。
+
+mtval2是一个WARL寄存器，必须能够保存零，并且可能只能保存其他2位移位客户物理地址的任意子集（如果有）。
+
+Ssdbltrap扩展（参见<<ssdbltrp>>）要求实现mtval2 CSR。
+
+==== 机器陷阱指令（'mtinst'）寄存器
+
+mtinst寄存器是一个MXLEN位的读/写寄存器，其格式如<<mtinstreg>>所示。当发生陷阱并进入M模式时，mtinst会被写入一个值，如果该值非零，则提供有关触发陷阱的指令的信息，以协助软件处理该陷阱。在<<tinst-vals>>中记录了陷阱发生时可能写入mtinst的值。
+
+[[mtinstreg]]
+
+include::images/bytefield/mtinstreg.edn[]
+
+mtinst是一个WARL寄存器，仅需能够保存实现中在发生陷阱时可能自动写入的值。
+
+[[two-stage-translation]]
+
+=== 两阶段地址转换
+
+当当前的虚拟化模式V为1时，两级地址转换和保护机制生效。对于任何虚拟内存访问，原始的虚拟地址在第一阶段通过VS级地址转换（由vsatp寄存器控制）转换为客户物理地址。然后，客户物理地址在第二阶段通过客户物理地址转换（由hgatp寄存器控制）转换为监管者物理地址。这两个阶段分别称为VS级转换和G级转换。尽管在V=1时无法禁用两级地址转换，但可以通过将相应的vsatp或hgatp寄存器置零来有效禁用某一级转换。
+
+vsstatus字段中的MXR位（使仅可执行的页面通过显式加载变为可读）仅覆盖VS级页面保护。在VS级设置MXR不会覆盖客户物理页面保护。然而，在HS级设置MXR会同时覆盖VS级和G级的仅可执行权限。
+
+当V=1时，通常会绕过地址转换的内存访问仅受G级地址转换的约束。这包括为支持VS级地址转换而进行的内存访问，例如对VS级页表的读写。
+
+机器级的物理内存保护适用于监管者物理地址，并且无论虚拟化模式如何都生效。
+
+[[guest-addr-translation]]
+
+==== 访客物理地址转换
+
+客户物理地址到监管者物理地址的映射由CSR hgatp控制（参见<<hgatp>>）。
+
+当hgatp的MODE字段选择的地址转换方案为Bare时，客户物理地址与监管者物理地址相等，无需修改，并且在客户物理地址到监管者物理地址的简单转换中不应用内存保护。
+
+当hgatp.MODE指定为Sv32x4、Sv39x4、Sv48x4或Sv57x4转换方案时，G级地址转换是基于Sv32、Sv39、Sv48或Sv57的常规页式虚拟地址转换方案的变体。在每种情况下，输入地址的大小增加了2位（分别变为34、41、50或59位）。为了容纳这2个额外的位，根页表（仅根页表）扩展了四倍，变为16 KiB，而不是通常的4 KiB。与其更大的尺寸相匹配，根页表还必须对齐到16 KiB边界，而不是通常的4 KiB页边界。除非另有说明，Sv32、Sv39、Sv48或Sv57的所有其他方面在G级转换中保持不变。非根页表和所有页表项（PTE）的格式与<<sv32>>、<<sv39>>、<<sv48>>和<<sv57>>中记录的格式相同。
+
+对于Sv32x4，输入的客户物理地址被划分为虚拟页号（VPN）和页偏移量，如<<sv32x4va>>所示。这种划分与Sv32虚拟地址的划分（如<<sv32va>>所示）相同，只是在VPN[1]的高端多了2位。（请注意，划分后的客户物理地址的字段也与Sv32分配给物理地址的结构一一对应，如<<sv32va>>所示。）
+
+[[sv32x4va]]
+
+include::images/bytefield/sv32x4va.edn[]
+
+对于Sv39x4，输入的客户物理地址被划分为如<<sv39x4va>>所示。这种划分与Sv39虚拟地址的划分（如<<sv39va>>所示）相同，只是在VPN[2]的高端多了2位。地址位63:41必须全部为零，否则会发生客户页错误异常。
+
+[[sv39x4va]]
+
+include::images/bytefield/sv39x4va.edn[]
+
+对于Sv48x4，输入的客户物理地址被划分为如<<sv48x4va>>所示。这种划分与Sv48虚拟地址的划分（如<<sv48va>>所示）相同，只是在VPN[3]的高端多了2位。地址位63:50必须全部为零，否则会发生客户页错误异常。
+
+[[sv48x4va]]
+
+include::images/bytefield/sv48x4va.edn[]
+
+对于Sv57x4，输入的客户物理地址被划分为如<<sv57x4va>>所示。这种划分与Sv57虚拟地址的划分（如<<sv57va>>所示）相同，只是在VPN[4]的高端多了2位。地址位63:59必须全部为零，否则会发生客户页错误异常。
+
+[[sv57x4va]]
+
+include::images/bytefield/sv57x4va.edn[]
+
+[NOTE]
+====
+
+基于页的G级地址转换方案RV32 Sv32x4被定义为支持34位客户物理地址，以便RV32管理程序在虚拟化实际的32位RISC-V机器时不受限制，即使是那些具有33位或34位物理地址的机器。这可能包括机器虚拟化自身的可能性，如果它恰好使用33位或34位物理地址。将根页表的大小和对齐方式扩大四倍是将Sv32扩展到覆盖34位地址的最经济的方式。对于大多数（可能是所有）实际用途，根页表过大可能导致的12 KiB浪费预计可以忽略不计。
+
+一致地支持虚拟化具有物理地址空间是虚拟地址空间四倍的机器，对于RV64也被认为具有一定的实用性。例如，对于实现39位虚拟地址（Sv39）的机器，这允许管理程序扩展支持高达41位的客户物理地址空间，而无需硬件支持48位虚拟地址（Sv48）或回退到使用影子页表模拟更大的地址空间。
+
+====
+Sv32x4、Sv39x4、Sv48x4或Sv57x4客户物理地址的转换通过使用与Sv32、Sv39、Sv48或Sv57相同的算法完成，如<<sv32algorithm>>所示，但有以下例外：
+
+hgatp替代了通常的satp；
+
+为了开始转换，有效特权模式必须是VS模式或VU模式；
+
+在检查U位时，当前特权模式始终被视为U模式；并且
+
+引发客户页错误异常，而不是常规页错误异常。
+
+对于G级地址转换，所有内存访问（包括为访问VS级地址转换数据结构而进行的访问）都被视为用户级访问，就像在U模式下执行一样。访问类型权限——可读、可写或可执行——在G级转换期间进行检查，与VS级转换相同。对于为支持VS级地址转换而进行的内存访问（例如读取/写入VS级页表），权限和在G级设置A和/或D位的需求被检查，就像对于隐式加载或存储，而不是原始访问类型。然而，任何异常总是针对原始访问类型（指令、加载或存储/AMO）报告。
+
+所有G级PTE中的G位保留供未来标准使用。在标准扩展定义其用途之前，软件应清除该位以确保向前兼容性，并且硬件必须忽略该位。
+
+[NOTE]
+====
+
+G级地址转换使用与常规地址转换相同的PTE格式，甚至包括U位，这是因为G级转换和常规HS级地址转换之间有可能共享部分（或全部）页表。无论这种用法是否会变得普遍，我们选择不排除这种可能性。
+访客页面错误
+
+客户页错误陷阱可以从M模式委托到HS模式，受CSR medeleg的控制，但不能委托到其他特权模式。在客户页错误发生时，CSR mtval或stval会像往常一样写入导致错误的客户虚拟地址，而mtval2或htval会写入零或导致错误的客户物理地址，该地址右移2位。CSR mtinst或htinst也可能写入有关导致错误的指令或访问原因的信息，如<<tinst-vals>>中所述。
+
+当指令获取或未对齐的内存访问跨越页边界时，涉及两种不同的地址转换。在这种情况下发生客户页错误时，写入mtval/stval的错误虚拟地址与常规页错误所需的地址相同。因此，错误虚拟地址可能是高于指令原始虚拟地址的页边界地址，如果该页边界的字节在被访问的字节中。
+
+当客户页错误不是由于VS级地址转换的隐式内存访问引起时，写入mtval2/htval的非零客户物理地址应与写入mtval/stval的确切虚拟地址相对应。
+
+[[hyp-mm-fences]]
+
+==== 内存管理围栏
+
+SFENCE.VMA指令的行为受当前虚拟化模式V的影响。当V=0时，虚拟地址参数是HS级虚拟地址，ASID参数是HS级ASID。该指令仅对HS级地址转换结构的存储进行排序，并随后进行HS级地址转换。
+
+当V=1时，SFENCE.VMA的虚拟地址参数是当前虚拟机内的客户虚拟地址，ASID参数是当前虚拟机内的VS级ASID。当前虚拟机由CSR hgatp的VMID字段标识，有效ASID可以被视为该VMID与VS级ASID的组合。SFENCE.VMA指令仅对同一虚拟机的VS级地址转换结构的存储进行排序，并随后进行VS级地址转换，即仅在hgatp.VMID与执行SFENCE.VMA时相同时才生效。
+
+管理程序指令HFENCE.VVMA和HFENCE.GVMA提供了额外的内存管理栅栏，以补充SFENCE.VMA。这些指令在<<hfence.vma>>中描述。
+
+<<pmp-vmem>>讨论了物理内存保护（PMP）与基于页的地址转换之间的交集。文中指出，当以影响保存页表的物理内存或页表指向的物理内存的方式修改PMP设置时，M模式软件必须将PMP设置与虚拟内存系统同步。对于HS级地址转换，这是在M模式下执行SFENCE.VMA指令（rs1=x0和_rs2_=x0）后完成的，在PMP CSR被写入之后。与G级和VS级数据结构的同步也是必要的。执行HFENCE.GVMA指令（rs1=x0和_rs2_=x0）足以刷新所有缓存了与最终转换的监管者物理地址对应的PMP设置的G级或VS级地址转换缓存条目。不需要HFENCE.VVMA指令。
+
+类似地，如果menvcfg中的PBMTE位被更改，执行HFENCE.GVMA指令（rs1=x0和_rs2_=x0）足以同步G级和VS级PTE的PBMT字段的更改解释。
+
+相比之下，如果henvcfg中的PBMTE位被更改，执行HFENCE.VVMA指令（rs1=x0和_rs2_=x0）足以同步当前活动VMID的VS级PTE的PBMT字段的更改解释。
+
+注意：没有提供机制来原子地更改vsatp和hgatp。因此，为了防止推测执行导致一个客户的VS级转换在另一个客户的VMID下被缓存，世界切换代码应将vsatp置零，然后交换hgatp，最后写入新的vsatp值。类似地，如果需要切换henvcfg.PBMTE，应在将vsatp置零后但在写入新的vsatp值之前进行切换，从而无需执行HFENCE.VVMA指令。
+
+=== Traps
+
+[[sec:hcauses]]
+
+==== 陷阱原因代码
+
+管理程序扩展对陷阱原因编码进行了扩充。<<hcauses>>列出了在实现管理程序扩展时可能的M模式和HS模式陷阱原因代码。新增了VS级中断（中断2、6、10）、监管者级客户外部中断（中断12）、虚拟指令异常（异常22）以及客户页错误（异常20、21、23）的代码。此外，来自VS模式的环境调用被分配原因代码10，而来自HS模式或S模式的环境调用则像往常一样使用原因代码9。
+
+[[hcauses]]
+
+[%autowidth,float="center",align="center",cols=">,>,<",options="header"]
+
+HS模式和VS模式的ECALL使用不同的原因值，以便可以分别委托。
+
+当V=1时，如果尝试执行的指令是_HS限定的_但由于权限不足或由于监管者或管理程序CSR（如scounteren或hcounteren）明确禁用该指令而无法执行时，通常会引发虚拟指令异常（代码22）而不是非法指令异常。如果指令在HS模式下（对于指令的寄存器操作数的某些值）执行是有效的，假设CSR mstatus的字段TSR和TVM都为零，则该指令是_HS限定的_。
+
+对于访问32位高半CSR（如cycleh和htimedeltah）的CSR指令，适用特殊规则。当V=1且XLEN=32时，如果对相应_低半_CSR（例如cycle或htimedelta）的相同CSR指令是HS限定的，则尝试访问高半CSR的无效操作会引发虚拟指令异常而不是非法指令异常。
+
+[NOTE]
+
+====
+当XLEN>32时，试图访问高半CSR总是会引发非法指令异常。
+====
+
+具体来说，以下情况会引发虚拟指令异常：
+
+在VS模式下，当hcounteren中的相应位为0且mcounteren中的相同位为1时，尝试访问非高半计数器CSR；
+
+在VS模式下，如果XLEN=32，当hcounteren中的相应位为0且mcounteren中的相同位为1时，尝试访问高半计数器CSR；
+
+在VU模式下，当hcounteren或scounteren中的相应位为0且mcounteren中的相同位为1时，尝试访问非高半计数器CSR；
+
+在VU模式下，如果XLEN=32，当hcounteren或scounteren中的相应位为0且mcounteren中的相同位为1时，尝试访问高半计数器CSR；
+
+在VS模式或VU模式下，尝试执行管理程序指令（HLV、HLVX、HSV或HFENCE）；
+
+在VS模式或VU模式下，尝试访问已实现的非高半管理程序CSR或VS CSR，假设mstatus.TVM=0，且相同的访问（读/写）在HS模式下是允许的；
+
+在VS模式或VU模式下，如果XLEN=32，尝试访问已实现的高半管理程序CSR或高半VS CSR，假设mstatus.TVM=0，且对CSR的低半伙伴的相同访问（读/写）在HS模式下是允许的；
+
+在VU模式下，当mstatus.TW=0时，尝试执行WFI，或尝试执行监管者指令（SRET或SFENCE）；
+
+在VU模式下，尝试访问已实现的非高半监管者CSR，假设mstatus.TVM=0，且相同的访问（读/写）在HS模式下是允许的；
+
+在VU模式下，如果XLEN=32，尝试访问已实现的高半监管者CSR，假设mstatus.TVM=0，且对CSR的低半伙伴的相同访问在HS模式下是允许的；
+
+在VS模式下，当hstatus.VTW=1且mstatus.TW=0时，尝试执行WFI，除非指令在实现特定的有限时间内完成；
+
+在VS模式下，当hstatus.VTSR=1时，尝试执行SRET；以及
+
+在VS模式下，当hstatus.VTVM=1时，尝试执行SFENCE.VMA或SINVAL.VMA指令或访问satp。
+
+RISC-V特权架构的其他扩展可能会增加在V=1时引发虚拟指令异常的情况。
+
+在虚拟指令陷阱发生时，mtval或stval的写入方式与非法指令陷阱相同。
+
+[NOTE]
+
+====
+管理程序通常需要模拟引发虚拟指令异常的指令，以支持嵌套管理程序或其他原因。机器级别通常会将虚拟指令陷阱直接委托给HS级别，而非法指令陷阱可能会首先在M模式下处理，然后有条件地（由软件）委托给HS级别。因此，虚拟指令陷阱通常预计比非法指令陷阱处理得更快。
+
+当不模拟陷阱指令时，管理程序应将虚拟指令陷阱转换为客户虚拟机的非法指令异常。
+
+由于mstatus中的TSR和TVM仅影响S模式（HS模式），因此在确定VS模式中的异常时忽略它们。
+====
+
+寄存器sstatus和vsstatus中的FS和VS字段偏离了通常的_HS限定_规则。如果由于sstatus或vsstatus中的FS或VS为零而阻止指令执行，引发的异常始终是非法指令异常，而不是虚拟指令异常。
+
+[NOTE]
+
+====
+早期的H扩展实现以这种方式特殊处理sstatus和vsstatus中的FS和VS，这种行为已被规范化以保持软件的兼容性。
+====
+
+[[HSyncExcPrio]]
+
+实现管理程序扩展时的同步异常优先级。
+
+[%autowidth,float="center",align="center",cols="<,>,<",options="header"]
+
+如果一条指令可能引发多个同步异常，<<HSyncExcPrio>>中的优先级递减顺序指示了哪个异常会被捕获并报告在mcause或scause中。
+
+==== 陷阱进入
+
+当在HS模式或U模式下发生陷阱时，它会进入M模式，除非被medeleg或mideleg委托，在这种情况下它会进入HS模式。当在VS模式或VU模式下发生陷阱时，它会进入M模式，除非被medeleg或mideleg委托，在这种情况下它会进入HS模式，除非进一步被hedeleg或hideleg委托，在这种情况下它会进入VS模式。
+
+当陷阱进入M模式时，虚拟化模式V被设置为0，并且mstatus（或mstatush）中的字段MPV和MPP根据<<h-mpp>>进行设置。进入M模式的陷阱还会写入mstatus/mstatush中的字段GVA、MPIE和MIE，并写入CSR mepc、mcause、mtval、mtval2和mtinst。
+
+[[h-mpp]]
+
+进入M模式后mstatus/mstatush字段MPV和MPP的值。在陷阱返回时，当MPP=3时忽略MPV。
+
+[%autowidth,float="center",align="center",cols="<,^,^",options="header"]
+
+当陷阱进入HS模式时，虚拟化模式V被设置为0，并且hstatus.SPV和sstatus.SPP根据<<h-spp>>进行设置。如果陷阱发生前V为1，则hstatus中的字段SPVP设置为与sstatus.SPP相同；否则，SPVP保持不变。进入HS模式的陷阱还会写入hstatus中的字段GVA、sstatus中的字段SPIE和SIE，以及CSR sepc、scause、stval、htval和htinst。
+
+[[h-spp]]
+
+[%autowidth,float="center",align="center",cols="<,^,^",options="header"]
+
+当陷阱进入VS模式时，vsstatus.SPP根据<<h-vspp>>进行设置。寄存器hstatus和HS级别的sstatus不会被修改，虚拟化模式V保持为1。进入VS模式的陷阱还会写入vsstatus中的字段SPIE和SIE，并写入CSR vsepc、vscause和vstval。
+
+[[h-vspp]]
+
+[%autowidth,float="center",align="center",cols="<,^",options="header"]
+
+[[tinst-vals]]
+
+==== “mtinst”或“htinst”的转换指令或伪指令`
+
+在任何进入M模式或HS模式的陷阱中，以下值之一会自动写入相应的陷阱指令CSR mtinst或htinst：
+
+零；
+陷阱指令的转换；
+自定义值（仅在陷阱指令是非标准指令时允许）；或
+特殊的伪指令。
+
+除非需要伪指令值（稍后描述），否则写入mtinst或htinst的值可能始终为零，表示硬件在此特定陷阱中未提供寄存器中的信息。
+
+[NOTE]
+
+====
+写入陷阱指令CSR的值有两个目的。第一个目的是提高陷阱处理程序中指令模拟的速度，部分原因是允许处理程序跳过从内存加载陷阱指令，部分原因是避免了解码和执行指令的部分工作。第二个目的是通过伪指令提供有关由VS级地址转换的隐式内存访问引起的客户页错误异常的额外信息。
+
+写入陷阱指令的_转换_而不是简单地复制原始指令，是为了最小化硬件的负担，同时仍然为陷阱处理程序提供模拟指令所需的信息。实现可以随时通过用零替换转换后的指令来减少其工作量。
+====
+
+在中断时，写入陷阱指令寄存器的值始终为零。在同步异常时，如果写入非零值，则该值必须满足以下条件之一：
+
++
+位0为1，并且将位1替换为1会使该值成为标准指令的有效编码。
+
++
+在这种情况下，陷阱指令的类型与寄存器值指示的类型相同，并且寄存器值是陷阱指令的转换，如后面所定义。例如，如果位1:0为二进制11，并且寄存器值是标准LW（加载字）指令的编码，则陷阱指令是LW，并且寄存器值是陷阱LW指令的转换。
+
+这是一个_自定义值_。陷阱指令是非标准指令。自定义值的解释不由本标准另行规定。
+
+该值是后面定义的特殊伪指令之一，所有这些伪指令的位1:0等于00。
+
+这三种情况排除了许多其他可能的值，例如所有位1:0等于二进制10的值。未来的标准或扩展可能会定义其他情况，从而允许当前被排除的值。软件可以安全地将陷阱指令寄存器中无法识别的值视为零。
+
+[NOTE]
+
+====
+为了与未来修订的本标准向前兼容，解释mtinst或htinst中非零值的软件必须完全验证该值是否符合上述列出的情况之一。例如，对于RV64，发现mtinst的位6:0为0000011且位14:12为010并不足以确定第一种情况适用且陷阱指令是标准LW指令；相反，软件还必须确认mtinst的位63:32全为零。未来的标准可能会为64位mtinst定义新值，这些值在位63:32中非零，但可能在位31:0中巧合地具有与标准RV64指令相同的位模式。
+与标准指令不同，对于自定义值，没有要求其指令编码与陷阱指令的“类型”相同（甚至与陷阱指令有任何关联）。
+====
+
+<<tinst-values>>显示了可能自动写入陷阱指令寄存器的每个标准异常原因的值。对于阻止指令获取的异常，只能写入零或伪指令值。只有在陷阱指令是非标准指令时，才能自动写入自定义值。未来的标准或扩展可能会允许写入其他值，这些值从先前建立的允许值集合中选择。
+<<<
+
+[[tinst-values]]
+
+可以自动写入异常陷阱上的陷阱指令（“mtinst”或“htinst”）寄存器的值。
+
+[float="center",align="center",cols="2,^,^,^,^",options="header"]
+
+如表中所列，同步异常可能会将陷阱指令的标准转换写入陷阱指令寄存器，仅适用于由显式内存访问（来自加载、存储和AMO指令）引起的异常。因此，目前仅为这些内存访问指令定义了标准转换。如果发生同步陷阱的标准指令未定义转换，则陷阱指令寄存器应写入零（或在某些情况下，写入特殊的伪指令值）。
+
+对于不是压缩指令且是LB、LBU、LH、LHU、LW、LWU、LD、FLW、FLD、FLQ或FLH的标准加载指令，转换后的指令具有<<transformedloadinst>>中所示的格式。
+
+[[transformedloadinst]]
+
+.转换后的非压缩加载指令（LB、LBU、LH、LHU、LW、LWU、LD、FLW、FLD、FLQ或FLH）。字段funct3、rd和opcode与陷阱加载指令相同。
+
+include::images/wavedrom/transformedloadinst.edn[]
+
+对于不是压缩指令且是SB、SH、SW、SD、FSW、FSD、FSQ或FSH的标准存储指令，转换后的指令具有<<transformedstoreinst>>中所示的格式。
+
+[[transformedstoreinst]]
+
+.转换后的非压缩存储指令（SB、SH、SW、SD、FSW、FSD、FSQ或FSH）。字段rs2、funct3和opcode与陷阱存储指令相同。
+
+include::images/wavedrom/transformedstoreinst.edn[]
+
+对于标准原子指令（加载保留、存储条件或AMO指令），转换后的指令具有<<transformedatomicinst>>中所示的格式。
+
+[[transformedatomicinst]]
+
+.转换后的原子指令（加载保留、存储条件或AMO指令）。除位19:15（Addr. Offset）外，所有字段与陷阱指令相同。
+
+include::images/wavedrom/transformedatomicinst.edn[]
+
+对于标准虚拟机加载/存储指令（HLV、HLVX或HSV），转换后的指令具有<<transformedvmaccessinst>>中所示的格式。
+
+[[transformedvmaccessinst]]
+
+.转换后的虚拟机加载/存储指令（HLV、HLVX、HSV）。除位19:15（Addr. Offset）外，所有字段与陷阱指令相同。
+
+include::images/wavedrom/transformedvmaccessinst.edn[]
+
+在上述所有转换后的指令中，替换指令rs1字段的Addr. Offset字段（位19:15）是故障虚拟地址（写入mtval或stval）与原始虚拟地址的正差。此差值仅在对齐错误的内存访问中可能非零。还要注意，对于基本加载和存储指令，转换将指令的立即偏移字段替换为零。
+
+对于标准压缩指令（16位大小），转换后的指令按以下步骤找到：
+
+将压缩指令扩展为其32位等效指令。
+转换32位等效指令。
+将位1替换为0。
+
+如果陷阱指令是压缩指令，则转换后的标准指令的位1:0为二进制01；如果不是，则为11。
+
+[NOTE]
+
+====
+在解码mtinst或htinst的内容时，一旦软件确定寄存器包含标准基本加载（LB、LBU、LH、LHU、LW、LWU、LD、FLW、FLD、FLQ或FLH）或基本存储（SB、SH、SW、SD、FSW、FSD、FSQ或FSH）的编码，就不需要再确认立即偏移字段（31:25，以及24:20或11:7）是否为零。知道寄存器的值是基本加载/存储的编码足以证明陷阱指令是相同类型的。
+
+本标准的未来版本可能会在当前为零的字段中添加信息。然而，为了向后兼容，任何此类信息将仅用于性能目的，并且可以安全地忽略。
+====
+
+对于客户页错误，如果满足以下条件，陷阱指令寄存器将写入特殊的伪指令值：(a) 错误是由VS级地址转换的隐式内存访问引起的，并且(b) 非零值（错误的客户物理地址）被写入mtval2或htval。如果这两个条件都满足，写入mtinst或htinst的值必须取自<<pseudoinsts>>；不允许为零。
+
+[[pseudoinsts]]
+
+访客页面错误的特殊伪指令值。当VSXLEN=32时使用RV32值，当VSXLEN=64时使用RV64值。
+
+[%autowidth,float="center",align="center",cols="<,<",options="header"]
+
+定义的伪指令值设计为与基本加载和存储的编码紧密对应，如<<pseudoinsts-basis>>所示。
+
+[[pseudoinsts-basis]]
+
+与<<伪指令>>的特殊伪指令相对应的标准指令。
+
+[%autowidth,float="center",align="center",cols="<,<",options="header"]
+
+_写入_伪指令（0x00002020或0x00003020）用于机器尝试自动更新VS级页表中的A和/或D位的情况。所有其他用于VS级地址转换的隐式内存访问将是读取。如果机器从不自动更新VS级页表中的A或D位（将此留给软件），则_写入_情况永远不会发生。伪指令忽略了此类页表更新实际上必须是原子的，而不仅仅是简单写入的事实。
+
+[NOTE]
+
+====
+如果M模式下可能出现需要伪指令值的条件，则mtinst不能完全为只读零；同样适用于HS模式和htinst。然而，在这种情况下，陷阱指令寄存器可能仅支持值0和0x00002000或0x00003000，以及可能的0x00002020或0x00003020，每个寄存器在硬件中只需要一两个触发器。
+
+在这里忽略页表更新的原子性要求没有害处，因为在这些情况下，管理程序不期望模拟失败的隐式内存访问。相反，管理程序获得了足够的信息来使内存可访问（例如，通过恢复缺失的虚拟内存页），然后通过重试故障指令恢复执行。
+陷阱返回
+
+MRET指令用于从进入M模式的陷阱返回。MRET首先根据mstatus或mstatush中的MPP和MPV值确定新的特权模式，如<<h-mpp>>中编码所示。然后，MRET在mstatus/mstatush中设置MPV=0、MPP=0、MIE=MPIE和MPIE=1。最后，MRET设置先前确定的特权模式，并设置pc=mepc。
+
+SRET指令用于从进入HS模式或VS模式的陷阱返回。其行为取决于当前的虚拟化模式。
+
+在M模式或HS模式下执行时（即V=0），SRET首先根据hstatus.SPV和sstatus.SPP的值确定新的特权模式，如<<h-spp>>中编码所示。然后，SRET设置hstatus.SPV=0，并在sstatus中设置SPP=0、SIE=SPIE和SPIE=1。最后，SRET设置先前确定的特权模式，并设置pc=sepc。
+
+在VS模式下执行时（即V=1），SRET根据<<h-vspp>>设置特权模式，在vsstatus中设置SPP=0、SIE=SPIE和SPIE=1，最后设置pc=vsepc。
+如果实现了Ssdbltrp扩展，当在HS模式下执行SRET时，如果新的特权模式是VU，则SRET指令将vsstatus.SDT设置为0。在VS模式下执行时，vsstatus.SDT被设置为0。

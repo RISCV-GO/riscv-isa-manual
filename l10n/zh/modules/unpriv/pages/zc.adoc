@@ -1,0 +1,779 @@
+[#Zc]
+
+== “Zc*”扩展：代码大小缩减扩展，版本 1.0.0
+
+=== Zc* 概述
+
+Zc* 是一组定义了现有 C 扩展（Zca、Zcd、Zcf）的子集和仅包含 16 位编码的新扩展。
+
+Zcm* 重用了 _c.fld_、_c.fsd_、_c.fldsp_、_c.fsdsp_ 的编码。
+
+.Zc* 扩展概述
+
+[width="100%",options=header,cols="3,1,1,1,1,1,1"]
+
+|====================================================================================
+
+[#C]
+
+=== C
+
+C 扩展是以下扩展的超集：
+
+* 如果指定 F，则为 Zcf（仅 RV32）
+* 如果指定 D，则为 Zcd
+
+由于 C 定义了与 Zca、Zcf 和 Zcd 相同的指令，规则是：
+
+* C 总是意味着 Zca
+* C+F 意味着 Zcf（仅 RV32）
+* C+D 意味着 Zcd
+
+[reftext="Zce"]
+
+=== Zce
+
+Zce 扩展旨在用于微控制器，并包括所有相关的 Zc 扩展。
+
+* 在不支持 F 扩展的 RV32 上的 Zce 包括 Zca、Zcb、Zcmp、Zcmt
+* 在支持 F 扩展的 RV32 上的 Zce 包括 Zca、Zcb、Zcmp、Zcmt 和 Zcf
+* 在 RV64 上的 Zce 总是包括 Zca、Zcb、Zcmp、Zcmt
+** Zcf 不存在于 RV64
+
+因此，常见的 ISA 字符串可以更新为包含相关的 Zc 扩展，例如：
+
+* RV32IMC 变为 RV32IM_Zce
+* RV32IMCF 变为 RV32IMF_Zce
+
+[#misaC]
+
+=== MISA.C
+
+如果支持以下扩展，则设置 MISA.C：
+
+* 支持 Zca 并且不支持 F
+* 同时支持 Zca、Zcf 和 F（仅 RV32）
+* 在支持 D 扩展的情况下支持 Zca、Zcf 和 Zcd（仅 RV32）
+** 此配置排除 Zcmp、Zcmt
+* 在支持 D 扩展的情况下支持 Zca、Zcd（仅 RV64）
+** 此配置排除 Zcmp、Zcmt
+
+[reftext="Zca"]
+
+=== Zca
+
+Zca 扩展被添加为引用 C 扩展中不包括浮点加载和存储的指令。
+
+因此，它不包括所有 16 位浮点加载和存储：_c.flw_、_c.flwsp_、_c.fsw_、_c.fswsp_、_c.fld_、_c.fldsp_、_c.fsd_、_c.fsdsp_。
+
+[NOTE]
+
+====
+C 扩展仅在同时支持 D 扩展和 F 扩展时包括 F/D 指令
+====
+
+[reftext="Zcf"]
+
+=== Zcf (RV32 only)
+
+Zcf 是现有的压缩单精度浮点加载和存储指令集合：_c.flw_、_c.flwsp_、_c.fsw_、_c.fswsp_。
+
+Zcf 仅与 RV32 相关，不能在 RV64 上指定。
+
+Zcf 扩展依赖于 <<Zca>> 和 F 扩展。
+
+[reftext="Zcd"]
+
+=== Zcd
+
+Zcd 是现有的压缩双精度浮点加载和存储指令集合：_c.fld_、_c.fldsp_、_c.fsd_、_c.fsdsp_。
+
+Zcd 扩展依赖于 <<Zca>> 和 D 扩展。
+
+[reftext="Zcb"]
+
+=== Zcb
+
+Zcb 具有简单的代码大小节省指令，这些指令易于在所有 CPU 上实现。
+
+所有编码目前都为所有架构保留，并且与任何现有扩展没有冲突。
+
+NOTE: Zcb 可以在任何 CPU 上实现，因为这些指令是应用类配置文件中现有 32 位指令的 16 位版本。
+
+Zcb 扩展依赖于 <<Zca>> 扩展。
+
+如单独指令页所示，Zcb 中的许多指令依赖于另一个扩展的实现。例如，_c.mul_ 仅在实现 M 或 Zmmul 时实现，_c.sext.b_ 仅在实现 Zbb 时实现。
+
+_c.mul_ 编码使用 CA 寄存器格式以及其他指令，例如 _c.sub_、_c.xor_ 等。
+
+[NOTE]
+
+_c.sext.w_ 是 _c.addiw rd, 0_（RV64）的伪指令
+
+[%header,cols="^1,^1,4,8"]
+
+[#Zcmp]
+
+=== Zcmp
+
+Zcmp 扩展是一组指令，这些指令可以作为一系列现有的 32 位 RISC-V 指令执行。
+
+该扩展重用了来自 c.fsdsp 的一些编码。因此，它与 <<Zcd>> 不兼容，而 Zcd 是在同时包含 C 扩展和 D 扩展时使用的。
+
+NOTE: 由于实现复杂性， Zcmp 主要面向嵌入式 CPU。此外，它与架构类配置文件不兼容。
+
+Zcmp 扩展依赖于 <<Zca>> 扩展。
+
+PUSH/POP 汇编语法使用几个变量，其含义如下：
+
+* _reg_list_ 是包含 1 到 13 个寄存器（ra 和 0 到 12 个 s 寄存器）的列表
+** 有效值：{ra}、{ra, s0}、{ra, s0-s1}、{ra, s0-s2}、...、{ra, s0-s8}、{ra, s0-s9}、{ra, s0-s11}
+** 注意 {ra, s0-s10} 是无效的，给出 12 个列表而不是 13 个，以便更好地编码
+* _stack_adj_ 是堆栈帧的总大小。
+** 有效值随寄存器列表长度和特定编码而变化，详见指令页面。
+
+[%header,cols="^1,^1,4,8"]
+
+[#Zcmt]
+
+=== Zcmt
+
+Zcmt 添加了表跳转指令，并添加了 jvt 控制状态寄存器。如果实现了 Smstateen，则 jvt 控制状态寄存器需要进入启用状态。详见 <<csrs-jvt>>。
+
+该扩展重用了来自 c.fsdsp 的一些编码。因此，它与 <<Zcd>> 不兼容，而 Zcd 是在同时包含 C 扩展和 D 扩展时使用的。
+
+NOTE: 由于实现复杂性，Zcmt 主要面向嵌入式类别的 CPU。此外，它与 RVA 配置文件不兼容。
+
+Zcmt 扩展依赖于 <<Zca>> 和 Zicsr 扩展。
+
+[%header,cols="^1,^1,4,8"]
+
+[#Zc_formats]
+
+=== Zc 指令格式
+
+本规范中的若干指令使用以下新的指令格式。
+
+[%header,cols="2,3,2,1,1,1,1,1,1,1,1,1,1"]
+
+====
+c.mul 使用现有的 CA 格式。
+====
+
+[#Zcb_instructions]
+
+=== Zcb instructions
+
+[#insns-c_lbu,reftext="Load unsigned byte, 16-bit encoding"]
+
+==== c.lbu
+
+[wavedrom, , svg]
+
+立即数偏移量的形成方式如下：
+
+[source,sail]
+
+描述：
+
+该指令从 _rs1'_ 加上零扩展的立即数 _uimm'_ 形成的内存地址处加载一个字节。结果字节被零扩展到 XLEN 位，并写入 _rd'_。
+
+[NOTE]
+
+====
+_rd'_ 和 _rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+操作：
+
+[source,sail]
+
+----
+这不是 SAIL，这是伪代码。SAIL 尚未编写。
+----
+
+[#insns-c_lhu,reftext="Load unsigned halfword, 16-bit encoding"]
+
+==== c.lhu
+
+简述：
+
+加载无符号半字，16 位编码
+
+助记符：
+
+[wavedrom, , svg]
+
+[source,sail]
+
+描述：
+
+此指令从由 _rs1'_ 和零扩展的立即数 _uimm_ 形成的内存地址处加载一个半字。结果半字被零扩展到 XLEN 位，并写入 _rd'_。
+
+[NOTE]
+
+====
+_rd'_ 和 _rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+操作：
+
+[source,sail]
+
+--
+//这不是 SAIL，这是伪代码。SAIL 尚未编写。
+--
+
+[#insns-c_lh,reftext="Load signed halfword, 16-bit encoding"]
+
+==== c.lh
+
+简述：
+
+加载有符号半字，16 位编码
+
+助记符：
+
+[wavedrom, , svg]
+
+立即数偏移按照如下规则形成：
+
+[source,sail]
+
+描述：
+
+该指令从 _rs1'_ 加上零扩展的立即数 _uimm_ 形成的内存地址处加载一个半字。结果半字被符号扩展到 XLEN 位，并写入 _rd'_。
+
+[NOTE]
+
+====
+_rd'_ 和 _rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+操作：
+
+[source,sail]
+
+----
+这不是 SAIL，这是伪代码。SAIL 尚未编写。
+----
+
+[#insns-c_sb,reftext="Store byte, 16-bit encoding"]
+
+==== c.sb
+
+简述：
+
+存储字节，16 位编码
+
+助记符：
+
+编码（RV32，RV64）：
+
+[wavedrom, , svg]
+
+立即数偏移按照如下规则形成：
+
+[source,sail]
+
+描述：
+
+该指令将 _rs2'_ 中的最低有效字节存储到 _rs1'_ 加上零扩展的立即数 _uimm_ 所形成的内存地址中。
+
+[NOTE]
+
+====
+_rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+操作：
+
+[source,sail]
+
+[#insns-c_sh,reftext="Store halfword, 16-bit encoding"]
+
+==== c.sh
+
+简述：
+
+存储半字，16 位编码
+
+助记符：
+
+编码（RV32，RV64）：
+
+[wavedrom, , svg]
+
+立即数偏移按照如下规则形成：
+
+[source,sail]
+
+描述：
+
+该指令将 _rs2'_ 中的最低有效半字节存储到 _rs1'_ 加上零扩展的立即数 _uimm_ 所形成的内存地址中。
+
+[NOTE]
+
+====
+_rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+[source,sail]
+
+[#insns-c_zext_b,reftext="Zero extend byte, 16-bit encoding"]
+
+==== c.zext.b
+
+简述：
+
+零扩展字节，16 位编码
+
+助记符：
+
+编码（RV32，RV64）：
+
+[wavedrom, , svg]
+
+描述：
+
+该指令使用一个源/目的操作数。它将操作数的最低有效字节零扩展到 XLEN 位，通过在高于第 7 位的所有位中插入零来实现。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+32 位等效：
+
+[source,sail]
+
+====
+SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
+====
+
+操作：
+
+[source,sail]
+
+[#insns-c_sext_b,reftext="Sign extend byte, 16-bit encoding"]
+
+==== c.sext.b
+
+简述：
+
+符号扩展字节，16 位编码
+
+助记符：
+
+编码（RV32，RV64）：
+
+[wavedrom, , svg]
+
+描述：
+
+该指令使用一个源/目的操作数。它将操作数中最低有效字节的符号扩展到 XLEN 位，通过将字节中的最高有效位（即第 7 位）复制到所有更高位来实现。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+需要实现 Zbb。
+
+[NOTE]
+
+SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
+
+[source,sail]
+
+[#insns-c_zext_h,reftext="Zero extend halfword, 16-bit encoding"]
+
+==== c.zext.h
+
+简述：
+
+零扩展半字，16 位编码
+
+助记符：
+
+编码（RV32，RV64）：
+
+[wavedrom, , svg]
+
+描述：
+
+该指令使用一个源/目的操作数。它将操作数中最低有效半字零扩展到 XLEN 位，通过在高于第 15 位的所有位中插入零来实现。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+需要实现 Zbb。
+//
+//32-bit equivalent:
+//
+//<<insns-zext_h>> from Zbb
+
+[NOTE]
+
+====
+SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
+====
+
+操作：
+
+[source,sail]
+
+[#insns-c_sext_h,reftext="Sign extend halfword, 16-bit encoding"]
+
+==== c.sext.h
+
+简述：
+
+符号扩展半字，16 位编码
+
+助记符：
+
+编码（RV32，RV64）：
+
+[wavedrom, , svg]
+
+描述：
+
+该指令使用一个源/目的操作数。它将操作数中最低有效半字的符号扩展到 XLEN 位，通过将半字中的最高有效位（即第 15 位）复制到所有更高位来实现。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+需要实现 Zbb。
+//
+//32-bit equivalent:
+//
+//<<insns-sext_h>> from Zbb
+
+[NOTE]
+
+====
+SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
+====
+
+操作：
+
+[source,sail]
+
+[#insns-c_zext_w,reftext="Zero extend word, 16-bit encoding"]
+
+==== c.zext.w
+
+简述：
+
+零扩展字，16 位编码
+
+助记符：
+
+编码（RV64）：
+
+[wavedrom, , svg]
+
+描述：
+
+该指令使用一个源/目的操作数。它将操作数中最低有效字的零扩展到 XLEN 位，通过在高于第 31 位的所有位中插入零来实现。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+先决条件：
+
+需要实现 Zba。
+
+32 位等效：
+
+[source,sail]
+
+====
+SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
+====
+
+操作：
+
+[source,sail]
+
+[#insns-c_not,reftext="Bitwise not, 16-bit encoding"]
+
+==== c.not
+
+简述：
+
+按位取反，16 位编码
+
+助记符：
+
+[wavedrom, , svg]
+
+描述：
+
+此指令对 _rd'/rs1'_ 进行按位取反，并将结果写入同一寄存器。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+[source,sail]
+
+====
+SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
+====
+
+[source,sail]
+
+[#insns-c_mul,reftext="Multiply, 16-bit encoding"]
+
+==== c.mul
+
+乘法，16 位编码
+
+[wavedrom, , svg]
+
+描述：
+
+此指令将 _rsd'_ 和 _rs2'_ 的源操作数的 XLEN 位相乘，并将结果的最低 XLEN 位写入 _rsd'_。
+
+[NOTE]
+
+====
+_rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
+====
+
+[NOTE]
+
+[source,sail]
+
+[#insns-pushpop,reftext="PUSH/POP Register Instructions"]
+
+=== PUSH/POP register instructions
+
+==== PUSH/POP functional overview
+
+==== Example usage
+
+[source,SAIL]
+
+[NOTE]
+
+[#pushpop-areg-list]
+
+===== Stack pointer adjustment handling
+
+===== Register list handling
+
+[#pushpop-idempotent-memory]
+
+==== PUSH/POP Fault handling
+
+[#pushpop-software-view]
+
+==== Software view of execution
+
+===== Software view of the PUSH sequence
+
+[NOTE]
+
+[source,sail]
+
+===== Software view of the POP/POPRET sequence
+
+[source,sail]
+
+[[pushpop_non-idem-mem,Non-idempotent memory handling]]
+
+==== Non-idempotent memory handling
+
+==== Example RV32I PUSH/POP sequences
+
+===== cm.push  {ra, s0-s2}, -64
+
+[source,sail]
+
+===== cm.push {ra, s0-s11}, -112
+
+[source,sail]
+
+===== cm.pop   {ra}, 16
+
+[source,sail]
+
+===== cm.pop {ra, s0-s3}, 48
+
+[source,sail]
+
+===== cm.pop {ra, s0-s4}, 64
+
+[source,sail]
+
+[#insns-cm_push,reftext="cm.push"]
+
+==== cm.push
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_pop,reftext="cm.pop"]
+
+==== cm.pop
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_popretz,reftext="cm.popretz"]
+
+==== cm.popretz
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_popret,reftext="cm.popret"]
+
+==== cm.popret
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_mvsa01,reftext="Move a0-a1 into two different s0-s7 registers"]
+
+==== cm.mvsa01
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_mva01s,reftext="Move two s0-s7 registers into a0-a1"]
+
+==== cm.mva01s
+
+[wavedrom, , svg]
+
+[source,sail]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-tablejump,reftext="Table Jump Overview"]
+
+=== Table Jump Overview
+
+==== jvt
+
+[#tablejump-fault-handling]
+
+==== Table Jump Fault handling
+
+[#csrs-jvt,reftext="jvt CSR, table jump base vector and control register"]
+
+==== jvt CSR
+
+[wavedrom, , svg]
+
+[#JVT-config-table]
+
+[width="60%",options=header]
+
+|=============================================================================================
+
+[NOTE]
+
+[#insns-cm_jt,reftext="Jump via table"]
+
+==== cm.jt
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_jt-SAIL,reftext="cm.jt SAIL code"]
+
+[source,sail]
+
+[#insns-cm_jalt,reftext="Jump and link via table"]
+
+==== cm.jalt
+
+[wavedrom, , svg]
+
+[NOTE]
+
+[source,sail]
+
+[#insns-cm_jalt-SAIL,reftext="cm.jalt SAIL code"]
+
+[source,sail]
