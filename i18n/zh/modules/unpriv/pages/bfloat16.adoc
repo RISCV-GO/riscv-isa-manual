@@ -84,6 +84,8 @@ IEEE合规性：虽然BF16（也称为BFloat16）不是IEEE-754_standard_格式�
 ====
 未来的浮点扩展，包括那些对BF16值进行操作的扩展，可能会选择高于正常值的数字。关于支持低于正常值的BF16值的评论仅限于本规范中定义的指令。
 
+====
+
 =  Infinities:
 
 无穷大用于表示太大而无法用目标格式表示的值。这些通常是溢出的结果（取决于舍入模式），但也可以作为输入提供。无穷大有一个与之相关的符号：有正无穷大和负无穷大。
@@ -192,6 +194,17 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 
 [%header,cols="2,4"]
 
+|===
+|Mnemonic
+|Instruction
+|FCVT.BF16.S    | <<insns-fcvt.bf16.s>>
+|FCVT.S.BF16    | <<insns-fcvt.s.bf16>>
+|FLH            |
+|FSH            |
+|FMV.H.X        |
+|FMV.X.H        |
+|===
+
 [[zvfbfmin,Zvfbfmin]]
 
 ==== `Zvfbfmin `-矢量BF16转换
@@ -222,6 +235,13 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 
 [%header,cols="^2,4"]
 
+|===
+|Mnemonic
+|Instruction
+| vfncvtbf16.f.f.w   | <<insns-vfncvtbf16.f.f.w>>
+| vfwcvtbf16.f.f.v   | <<insns-vfwcvtbf16.f.f.v>>
+|===
+
 [[zvfbfwma,Zvfbfwma]]
 
 ==== `Zvfbfwma`-矢量BF16加宽多加
@@ -233,6 +253,13 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 [%autowidth]
 
 [%header,cols="2,4"]
+
+|===
+|Mnemonic
+|Instruction
+
+|VFWMACCBF16 | <<insns-vfwmaccbf16>>
+|===
 
 [[BF16_insns, reftext="BF16 Instructions"]]
 
@@ -341,6 +368,16 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 
 [%header,cols="4,2,2,2"]
 
+|===
+|Register
+|Direction
+|EEW
+|Definition
+
+| Vs2 | input  | 32  | FP32 Source
+| Vd  | output | 16  | BF16 Result
+|===
+
 从FP32到BF16的缩小转换。根据_frm_寄存器进行取整。
 
 此指令类似于`vfncvt.f.f.w`，它将2*SEW宽度格式的浮点值转换为SEW宽度形式。然而，这里的SEW宽度格式仅限于BF16。
@@ -373,6 +410,16 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 [%autowidth]
 
 [%header,cols="4,2,2,2"]
+
+|===
+|Register
+|Direction
+|EEW
+|Definition
+
+| Vs2 | input  | 16  | BF16 Source
+| Vd  | output | 32  | FP32 Result
+|===
 
 描述
 
@@ -429,6 +476,18 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 
 [%header,cols="4,2,2,2"]
 
+|===
+|Register
+|Direction
+|EEW
+|Definition
+
+| Vd      | input  | 32  | FP32 Accumulate
+| Vs1/rs1 | input  | 16  | BF16 Source
+| Vs2     | input  | 16  | BF16 Source
+| Vd      | output | 32  | FP32 Result
+|===
+
 描述
 
 此指令执行加宽融合乘法累加操作，其中每对BF16值被相乘，其未舍入的乘积被添加到相应的FP32累加值中。根据_frm_寄存器对总和进行四舍五入。
@@ -446,6 +505,16 @@ IEEE定义的下溢异常要求结果不精确且微小，其中微小性可以�
 指令序列
 
 [source,asm]
+--
+vfwcvtbf16.f.f.v T1, vs1, vm
+vfwcvtbf16.f.f.v T2, vs2, vm
+vfmacc.vv        vd, T1, T2, vm
+--
 
 同样，`vfwmaccbf16.vf`等效于以下指令序列
 [source,asm]
+--
+fcvt.s.bf16      T1, rs1
+vfwcvtbf16.f.f.v T2, vs2, vm
+vfmacc.vf        vd, T1, T2, vm
+--

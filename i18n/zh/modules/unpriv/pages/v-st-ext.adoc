@@ -40,6 +40,18 @@ VLEN 的上限使得软件可以知道索引将适用于 16 位（最大的 VLMA
 
 [%autowidth,float="center",align="center",options="header"]
 
+|===
+| Address | Privilege | Name   | Description
+
+| 0x008 | URW | vstart | Vector start element index
+| 0x009 | URW | vxsat  | Fixed-Point Saturate Flag
+| 0x00A | URW | vxrm   | Fixed-Point Rounding Mode
+| 0x00F | URW | vcsr   | Vector control and status register
+| 0xC20 | URO | vl     | Vector length
+| 0xC21 | URO | vtype  | Vector data type register
+| 0xC22 | URO | vlenb  | VLEN/8 (vector register length in bytes)
+|===
+
 四个控制和状态寄存器（CSR）编号 0x00B-0x00E 暂时保留给未来的向量 ，其中一些可能会镜像到 `vcsr`。
 
 ==== 向量寄存器
@@ -102,11 +114,30 @@ vsew 中的值设置了动态选定的元素宽度（SEW）。默认情况下，
 
 [%autowidth,float="center",align="center",options="header"]
 
+|===
+3+| vsew[2:0] | SEW
+
+| 0 | 0 | 0 |    8
+| 0 | 0 | 1 |   16
+| 0 | 1 | 0 |   32
+| 0 | 1 | 1 |   64
+| 1 | X | X |   Reserved
+|===
+
 虽然预计较大的 `vsew[2:0]` 编码（`100`-`111`）将用于编码更大的 SEW，但这些编码目前是保留的。
 
 [cols=">,>"]
 
 [%autowidth,float="center",align="center",options="header"]
+
+|===
+| SEW | Elements per vector register
+
+| 64 |  2
+| 32 |  4
+| 16 |  8
+|  8 | 16
+|===
 
 支持的元素宽度可能会随着 LMUL 的变化而变化。
 
@@ -142,6 +173,19 @@ LMUL 由 `vtype` 中的带符号 `vlmul` 字段设置（即 LMUL = 2^vlmul[2:0]^
 
 [%autowidth,float="center",align="center",options="header"]
 
+|===
+  3+| vlmul[2:0] | LMUL | #groups | VLMAX      | Registers grouped with register __n__
+
+| 1 | 0 | 0 |   -  |     -   |     -      | reserved
+| 1 | 0 | 1 |   1/8|     32  | VLEN/SEW/8 | `v` __n__ (single register in group)
+| 1 | 1 | 0 |   1/4|     32  | VLEN/SEW/4 | `v` __n__ (single register in group)
+| 1 | 1 | 1 |   1/2|     32  | VLEN/SEW/2 | `v` __n__ (single register in group)
+| 0 | 0 | 0 |   1  |     32  |   VLEN/SEW | `v` __n__ (single register in group)
+| 0 | 0 | 1 |   2  |     16  | 2*VLEN/SEW | `v` __n__, `v` __n__+1
+| 0 | 1 | 0 |   4  |      8  | 4*VLEN/SEW | `v` __n__, ..., `v` __n__+3
+| 0 | 1 | 1 |   8  |      4  | 8*VLEN/SEW | `v` __n__, ..., `v` __n__+7
+|===
+
 当 LMUL=2 时，向量寄存器组包含向量寄存器 `v` __n__ 和向量寄存器 `v` __n__+1，提供两倍的向量长度（以位为单位）。指定 LMUL=2 向量寄存器组且使用奇数编号的向量寄存器的指令是保留的。
 
 当 LMUL=4 时，向量寄存器组包含四个向量寄存器，且指定 LMUL=4 向量寄存器组并使用非四的倍数的寄存器编号的指令是保留的。
@@ -161,6 +205,15 @@ LMUL 由 `vtype` 中的带符号 `vlmul` 字段设置（即 LMUL = 2^vlmul[2:0]^
 [cols="1,1,3,3"]
 
 [%autowidth,float="center",align="center",options="header"]
+
+|===
+| `vta` | `vma` | Tail Elements | Inactive Elements
+
+|   0   |   0   | undisturbed   | undisturbed
+|   0   |   1   | undisturbed   | agnostic
+|   1   |   0   | agnostic      | undisturbed
+|   1   |   1   | agnostic      | agnostic
+|===
 
 掩码目标尾元素总是被视为与尾部无关的，无论 `vta` 的设置如何。
 
@@ -185,6 +238,19 @@ LMUL 由 `vtype` 中的带符号 `vlmul` 字段设置（即 LMUL = 2^vlmul[2:0]^
 汇编语法为 vsetvli 指令添加了两个必要的标志：
 
 在 v0.9 之前，当 `vsetvli` 指令未指定这些标志时，它们默认为掩码未干扰/尾部未干扰。然而，现在已经不推荐使用没有这些标志的 `vsetvli`，并且指定标志设置现在是强制性的。默认值可能应该是尾部无关/掩码无关，这样软件就必须在关心非参与元素时明确指定。但是，考虑到这些标志引入之前指令的历史意义，我们决定在未来的汇编代码中始终要求指定这些标志。
+
+
+----
+ ta   # Tail agnostic
+ tu   # Tail undisturbed
+ ma   # Mask agnostic
+ mu   # Mask undisturbed
+
+ vsetvli t0, a0, e32, m4, ta, ma   # Tail agnostic, mask agnostic
+ vsetvli t0, a0, e32, m4, tu, ma   # Tail undisturbed, mask agnostic
+ vsetvli t0, a0, e32, m4, ta, mu   # Tail agnostic, mask undisturbed
+ vsetvli t0, a0, e32, m4, tu, mu   # Tail undisturbed, mask undisturbed
+----
 
 ===== 向量类型非法 `vill`
 
@@ -257,7 +323,22 @@ vlenb 中的值在任何实现中都是设计时确定的常量。
 
 [%autowidth,float="center",align="center",cols="<,<,<,<,<",options="header"]
 
+|===
+2+| `vxrm[1:0]` | Abbreviation | Rounding Mode | Rounding increment, `r`
+
+| 0 | 0 | rnu | round-to-nearest-up (add +0.5 LSB)          | `v[d-1]`
+| 0 | 1 | rne | round-to-nearest-even                       | `v[d-1] & (v[d-2:0]{ne}0 \| v[d])`
+| 1 | 0 | rdn | round-down                                  | `0`
+| 1 | 1 | rod | round-to-odd (OR bits into LSB, aka "jam")  | `!v[d] & v[d-1:0]{ne}0`
+|===
+
 在下面的指令描述中用于表示此操作。
+
+
+----
+roundoff_unsigned(v, d) = (unsigned(v) >> d) + r
+roundoff_signed(v, d) = (signed(v) >> d) + r
+----
 
 ==== 向量定点饱和标志 `vxsat`
 
@@ -273,6 +354,14 @@ vlenb 中的值在任何实现中都是设计时确定的常量。
 [cols=">2,4,10"]
 
 [%autowidth,float="center",align="center",options="header"]
+
+|===
+| Bits | Name   | Description
+
+| XLEN-1:3 |       | Reserved
+|  2:1 | vxrm[1:0] | Fixed-point rounding mode
+|    0 | vxsat     | Fixed-point accrued saturation flag
+|===
 
 ==== 复位时的向量扩展状态
 
@@ -310,11 +399,83 @@ vlenb 中的值在任何实现中都是设计时确定的常量。
 当 LMUL < 1 时，向量寄存器中仅使用前 LMUL * VLEN / SEW 个元素。
 寄存器中的其余空间被视为向量尾部的一部分，因此必须遵循 vta（向量尾部操作）设置。
 
+
+----
+ Example, VLEN=128b, LMUL=1/4
+
+ Byte        F E D C B A 9 8 7 6 5 4 3 2 1 0
+
+ SEW=8b      - - - - - - - - - - - - 3 2 1 0
+ SEW=16b       -   -   -   -   -   -   1   0
+ SEW=32b           -       -       -       0
+----
+
 ==== LMUL > 1 的映射方式
 
 当向量寄存器被分组时，向量寄存器组中的元素按照元素顺序连续存储。存储从编号最小的向量寄存器开始，当一个寄存器填满后，依次存入组内编号更高的寄存器。
 
 [[sec-mapping-mixed]]
+
+
+----
+ LMUL > 1 examples
+
+ VLEN=32b, SEW=8b, LMUL=2
+
+ Byte         3 2 1 0
+ v2*n         3 2 1 0
+ v2*n+1       7 6 5 4
+
+ VLEN=32b, SEW=16b, LMUL=2
+
+ Byte         3 2 1 0
+ v2*n           1   0
+ v2*n+1         3   2
+
+ VLEN=32b, SEW=16b, LMUL=4
+
+ Byte         3 2 1 0
+ v4*n           1   0
+ v4*n+1         3   2
+ v4*n+2         5   4
+ v4*n+3         7   6
+
+ VLEN=32b, SEW=32b, LMUL=4
+
+ Byte         3 2 1 0
+ v4*n               0
+ v4*n+1             1
+ v4*n+2             2
+ v4*n+3             3
+
+ VLEN=64b, SEW=32b, LMUL=2
+
+ Byte         7 6 5 4 3 2 1 0
+ v2*n               1       0
+ v2*n+1             3       2
+
+ VLEN=64b, SEW=32b, LMUL=4
+
+ Byte         7 6 5 4 3 2 1 0
+ v4*n               1       0
+ v4*n+1             3       2
+ v4*n+2             5       4
+ v4*n+3             7       6
+
+ VLEN=128b, SEW=32b, LMUL=2
+
+ Byte        F E D C B A 9 8 7 6 5 4 3 2 1 0
+ v2*n              3       2       1       0
+ v2*n+1            7       6       5       4
+
+ VLEN=128b, SEW=32b, LMUL=4
+
+ Byte          F E D C B A 9 8 7 6 5 4 3 2 1 0
+ v4*n                3       2       1       0
+ v4*n+1              7       6       5       4
+ v4*n+2              B       A       9       8
+ v4*n+3              F       E       D       C
+----
 
 ==== 混合宽度操作的映射
 
@@ -327,6 +488,24 @@ vlenb 中的值在任何实现中都是设计时确定的常量。
 较大的 LMUL 设置还可以用于简单地增加向量长度，以减少指令获取和调度开销，适用于需要较少向量寄存器组的情况。
 
 [[sec-mask-register-layout]]
+
+
+----
+Example VLEN=128b, with SEW/LMUL=16
+
+Byte      F E D C B A 9 8 7 6 5 4 3 2 1 0
+vn        - - - - - - - - 7 6 5 4 3 2 1 0  SEW=8b, LMUL=1/2
+
+vn          7   6   5   4   3   2   1   0  SEW=16b, LMUL=1
+
+v2*n            3       2       1       0  SEW=32b, LMUL=2
+v2*n+1          7       6       5       4
+
+v4*n                    1               0  SEW=64b, LMUL=4
+v4*n+1                  3               2
+v4*n+2                  5               4
+v4*n+3                  7               6
+----
 
 ==== 掩码寄存器布局
 
@@ -406,6 +585,13 @@ NOTE: 掩码存储在向量寄存器中，而不是单独的掩码寄存器文�
 
 [cols="1,15"]
 
+|===
+| vm | Description
+
+| 0 | vector result, only where v0.mask[i] = 1
+| 1 | unmasked
+|===
+
 在汇编代码中，向量掩码被表示为另一个向量操作数，其中 `.t` 表示操作仅在 `v0.mask[i]` = `1` 时执行（`t` 代表“true”）。如果未指定掩码操作数，则默认假定为无掩码的向量执行 (`vm=1`)。
 
 尽管当前的向量扩展仅支持一个向量掩码寄存器 v0 且只支持谓词的真值形式，但汇编语法会将其完全写出，以兼容未来可能添加掩码寄存器说明符并支持真值和补码掩码值的扩展。掩码操作数上的 .t 后缀也有助于直观地编码掩码的使用。
@@ -413,6 +599,12 @@ NOTE: 掩码存储在向量寄存器中，而不是单独的掩码寄存器文�
 `.mask` 后缀不是汇编语法的一部分。我们仅在涉及掩码向量的下标表示时添加，例如 `v0.mask[i]`。
 
 [[sec-inactive-defs]]
+
+
+----
+    vop.v*    v1, v2, v3, v0.t  # enabled where v0.mask[i]=1, vm=0
+    vop.v*    v1, v2, v3        # unmasked vector operation, vm=1
+----
 
 ==== 预启动、激活、未激活、主体和尾部元素的定义
 
@@ -440,11 +632,29 @@ include::images/wavedrom/vcfg-format.edn[]
 
 [[sec-vector-config]]
 
+
+----
+    for element index x
+    prestart(x) = (0 <= x < vstart)
+    body(x)     = (vstart <= x < vl)
+    tail(x)     = (vl <= x < max(VLMAX,VLEN/SEW))
+    mask(x)     = unmasked || v0.mask[x] == 1
+    active(x)   = body(x) && mask(x)
+    inactive(x) = body(x) && !mask(x)
+----
+
 === 配置设定指令 (`vsetvli`/`vsetivli`/`vsetvl`)
 
 在处理大量元素时，常见的一种方法是分块处理，其中每次循环迭代处理一定数量的元素，并持续迭代，直到所有元素都被处理完。RISC-V 向量规范提供了对这种方法的直接且可移植的支持。应用程序指定要处理的总元素数（应用向量长度，AVL），作为 `vl` 的候选值，硬件则会通过通用寄存器返回每次迭代中硬件将实际处理的元素数量（存储在 vl 中）。这一数量通常比 AVL 小，具体取决于微架构实现和 `vtype` 设置。一个简单的循环结构（见 <<example-stripmine-sew>>）展示了代码如何轻松跟踪剩余元素数量以及每次迭代由硬件处理的元素数量。
 
 下面提供了一组指令用于以快速配置 `vl` 和 `vtype` 的值，使其匹配应用需求。`vset{i}vl{i}` 指令根据其参数设置 `vtype` 和 `vl` 控制状态寄存器，并将 `vl` 的新值写入 `rd`。
+
+
+----
+ vsetvli rd, rs1, vtypei   # rd = new vl, rs1 = AVL, vtypei = new vtype setting
+ vsetivli rd, uimm, vtypei # rd = new vl, uimm = AVL, vtypei = new vtype setting
+ vsetvl  rd, rs1, rs2      # rd = new vl, rs1 = AVL, rs2 = new vtype value
+----
 
 ==== `vtype` 编码
 
@@ -478,6 +688,13 @@ include::images/wavedrom/vtype-format.edn[]
 [cols="2,2,10,10"]
 
 [%autowidth,float="center",align="center",options="header"]
+
+|===
+|  `rd`  | `rs1`  | AVL value         | Effect on `vl`
+|  -     | !x0    | Value in `x[rs1]` | Normal strip mining
+| !x0    |  x0    | ~0                | Set `vl` to VLMAX
+|  x0    |  x0    | Value in `vl` register | Keep existing `vl` (of course, `vtype` may change)
+|===
 
 当 `rs1` 不为 `x0` 时，AVL 由 `rs1` 指定的 `x` 寄存器中的无符号整数表示，并且新的 `vl` 值也会写入 `rd` 指定的 `x` 寄存器。
 
@@ -519,6 +736,32 @@ SEW 和 LMUL 设置可以动态更改，以在单个循环中为混合宽度的�
 
 [[sec-vector-memory]]
 
+
+----
+# Example: Load 16-bit values, widen multiply to 32b, shift 32b result
+# right by 3, store 32b values.
+# On entry:
+#  a0 holds the total number of elements to process
+#  a1 holds the address of the source array
+#  a2 holds the address of the destination array
+
+loop:
+    vsetvli a3, a0, e16, m4, ta, ma  # vtype = 16-bit integer vectors;
+                                     # also update a3 with vl (# of elements this iteration)
+    vle16.v v4, (a1)        # Get 16b vector
+    slli t1, a3, 1          # Multiply # elements this iteration by 2 bytes/source element
+    add a1, a1, t1          # Bump pointer
+    vwmul.vx v8, v4, x10    # Widening multiply into 32b in <v8--v15>
+
+    vsetvli x0, x0, e32, m8, ta, ma  # Operate on 32b values
+    vsrl.vi v8, v8, 3
+    vse32.v v8, (a2)        # Store vector of 32b elements
+    slli t1, a3, 2          # Multiply # elements this iteration by 4 bytes/destination element
+    add a2, a2, t1          # Bump pointer
+    sub a0, a0, a3          # Decrement count by vl
+    bnez a0, loop           # Any more?
+----
+
 === 向量加载与存储
 
 向量加载和存储用于在向量寄存器和内存之间传输数据。向量加载和存储可以使用掩码，并且仅对激活元素访问内存或触发异常。带掩码的向量加载不会更新目标向量寄存器组中的未激活元素，除非指定了掩码无关模式。所有向量加载和存储指令都可以接受并生成非零的 `vstart` 值。
@@ -534,6 +777,22 @@ include::images/wavedrom/vcfg-format.edn[]
 向量加载和存储指令编码在标量浮点加载和存储的主操作码范围内。这些指令复用了标量浮点加载/存储指令的 12 位立即数字段的一部分，以提供额外的向量指令编码。其中，第 25 位存储标准向量掩码位。（见 <<sec-vector-mask-encoding>>）。
 
 [cols="4,12"]
+
+|===
+| Field      | Description
+
+| rs1[4:0]   | specifies x register holding base address
+| rs2[4:0]   | specifies x register holding stride
+| vs2[4:0]   | specifies v register holding address offsets
+| vs3[4:0]   | specifies v register holding store data
+| vd[4:0]    | specifies v register destination of load
+| vm         | specifies whether vector masking is enabled (0 = mask enabled, 1 = mask disabled)
+| width[2:0] | specifies size of memory elements, and distinguishes from FP scalar
+| mew        | extended memory element width. See <<sec-vector-loadstore-width-encoding>>
+| mop[1:0]   | specifies memory addressing mode
+| nf[2:0]    | specifies the number of fields in each segment, for segment load/stores
+| lumop[4:0]/sumop[4:0] | are additional fields encoding variants of unit-stride instructions
+|===
 
 向量内存的单位步长和常量步长操作会在指令中静态编码数据传输的 EEW（元素有效宽度），以减少在混合宽度程序中访问内存时 `vtype` 变更的次数。索引操作使用指令中的显式 EEW 编码来设置用于索引的元素大小，并使用 SEW/LMUL 来指定数据宽度。
 
@@ -559,6 +818,15 @@ include::images/wavedrom/vcfg-format.edn[]
 
 [cols="1,1,7,6"]
 
+|===
+2+| mop [1:0] | Description | Opcodes
+
+| 0 | 0 | unit-stride       | VLE<EEW>
+| 0 | 1 | indexed-unordered | VLUXEI<EEW>
+| 1 | 0 | constant-stride   | VLSE<EEW>
+| 1 | 1 | indexed-ordered   | VLOXEI<EEW>
+|===
+
 向量单位步长和常量步长的内存访问不保证各个元素访问的顺序。向量索引加载和存储指令提供两种形式：有序和无序。索引有序指令在内存访问时会保留元素的顺序。
 
 对于无序指令（mop[1:0] ≠ 11），元素访问的顺序不受保证。如果访问的是强序的 IO 区域，元素访问可以以任意顺序发起。
@@ -570,6 +838,16 @@ include::images/wavedrom/vcfg-format.edn[]
 单位步长加载和存储指令中，使用5-bit `lumop` 和 `sumop` 字段对额外的单位步长向量寻址模式进行编码。
 
 [cols="1,1,1,1,1,11"]
+
+|===
+5+| lumop[4:0] | Description
+
+| 0 | 0 | 0 | 0 | 0 | unit-stride load
+| 0 | 1 | 0 | 0 | 0 | unit-stride, whole register load
+| 0 | 1 | 0 | 1 | 1 | unit-stride, mask load, EEW=8
+| 1 | 0 | 0 | 0 | 0 | unit-stride fault-only-first
+| x | x | x | x | x | other encodings reserved
+|===
 
 `nf[2:0]` 字段用于编码每个段中的字段数。对于常规向量加载和存储，`nf`=0，表示每个元素位置在向量寄存器组和内存之间仅移动一个值。更大的 `nf` 值用于访问段内多个连续字段，具体说明见 <<sec-aos>>。
 
@@ -588,6 +866,24 @@ include::images/wavedrom/vcfg-format.edn[]
 实现必须提供与所有支持的 SEW 设置对应的 EEW 的向量加载和存储。对于不支持的 EEW 宽度的向量加载/存储编码，必须触发非法指令异常。
 
 [cols="5,1,1,1,1,>3,>3,>3,3"]
+
+|===
+|                  | mew 3+| width [2:0] | Mem bits | Data Reg bits | Index bits | Opcodes
+
+| Standard scalar FP   | x |   0 | 0 | 1 |   16| FLEN | -  | FLH/FSH
+| Standard scalar FP   | x |   0 | 1 | 0 |   32| FLEN | -  | FLW/FSW
+| Standard scalar FP   | x |   0 | 1 | 1 |   64| FLEN | -  | FLD/FSD
+| Standard scalar FP   | x |   1 | 0 | 0 |  128| FLEN | -  | FLQ/FSQ
+| Vector 8b element    | 0 |   0 | 0 | 0 |    8|    8 | -  | VLxE8/VSxE8
+| Vector 16b element   | 0 |   1 | 0 | 1 |   16|   16 | -  | VLxE16/VSxE16
+| Vector 32b element   | 0 |   1 | 1 | 0 |   32|   32 | -  | VLxE32/VSxE32
+| Vector 64b element   | 0 |   1 | 1 | 1 |   64|   64 | -  | VLxE64/VSxE64
+| Vector 8b index      | 0 |   0 | 0 | 0 | SEW | SEW  |  8 | VLxEI8/VSxEI8
+| Vector 16b index     | 0 |   1 | 0 | 1 | SEW | SEW  | 16 | VLxEI16/VSxEI16
+| Vector 32b index     | 0 |   1 | 1 | 0 | SEW | SEW  | 32 | VLxEI32/VSxEI32
+| Vector 64b index     | 0 |   1 | 1 | 1 | SEW | SEW  | 64 | VLxEI64/VSxEI64
+| Reserved             | 1 |   X | X | X |   - |    - | -  |
+|===
 
 内存位是内存中每个元素的大小。
 
@@ -609,6 +905,31 @@ include::images/wavedrom/vcfg-format.edn[]
 之前的汇编助记符 `vle1.v` 和 `vse1.v` 由于处理长度的方式与其他元素加载/存储指令不同，容易引起混淆。为了避免软件更新带来的麻烦，这些旧的汇编助记符被保留为别名。
 
 提供掩码加载和存储的主要动机是支持那些内部重新排列数据以减少跨数据通路布线的机器。然而，这些指令也为在内存中使用打包的位向量作为掩码值提供了便捷的机制，并通过减少对 `vl` 的修改，降低了掩码溢出/填充的成本。
+
+
+----
+# Vector unit-stride loads and stores
+
+# vd destination, rs1 base address, vm is mask encoding (v0.t or <missing>)
+vle8.v    vd, (rs1), vm  #    8-bit unit-stride load
+vle16.v   vd, (rs1), vm  #   16-bit unit-stride load
+vle32.v   vd, (rs1), vm  #   32-bit unit-stride load
+vle64.v   vd, (rs1), vm  #   64-bit unit-stride load
+
+# vs3 store data, rs1 base address, vm is mask encoding (v0.t or <missing>)
+vse8.v    vs3, (rs1), vm  #    8-bit unit-stride store
+vse16.v   vs3, (rs1), vm  #   16-bit unit-stride store
+vse32.v   vs3, (rs1), vm  #   32-bit unit-stride store
+vse64.v   vs3, (rs1), vm  #   64-bit unit-stride store
+----
+
+----
+# Vector unit-stride mask load
+vlm.v vd, (rs1)   #  Load byte vector of length ceil(vl/8)
+
+# Vector unit-stride mask store
+vsm.v vs3, (rs1)  #  Store byte vector of length ceil(vl/8)
+----
 
 ==== 向量步长指令
 
@@ -635,6 +956,39 @@ include::images/wavedrom/vcfg-format.edn[]
 索引加载和存储的汇编语法使用 ``ei`` __x__ 而不是 ``e`` __x__ 以表示静态编码的 EEW 是索引的，而不是数据的。
 
 索引操作的助记符使用了 "U" 或 "O" 来区分无序和有序，而其他向量寻址模式没有这个字符。虽然这种做法可能稍显不一致，但这种方式最小化了对现有软件的干扰，因为之前的 VSXEI 表示 "有序" —— 在过渡期间，可以将操作码保留为别名，帮助减少软件的变动。
+
+
+----
+# Vector indexed loads and stores
+
+# Vector indexed-unordered load instructions
+# vd destination, rs1 base address, vs2 byte offsets
+vluxei8.v    vd, (rs1), vs2, vm  # unordered  8-bit indexed load of SEW data
+vluxei16.v   vd, (rs1), vs2, vm  # unordered 16-bit indexed load of SEW data
+vluxei32.v   vd, (rs1), vs2, vm  # unordered 32-bit indexed load of SEW data
+vluxei64.v   vd, (rs1), vs2, vm  # unordered 64-bit indexed load of SEW data
+
+# Vector indexed-ordered load instructions
+# vd destination, rs1 base address, vs2 byte offsets
+vloxei8.v    vd, (rs1), vs2, vm  # ordered  8-bit indexed load of SEW data
+vloxei16.v   vd, (rs1), vs2, vm  # ordered 16-bit indexed load of SEW data
+vloxei32.v   vd, (rs1), vs2, vm  # ordered 32-bit indexed load of SEW data
+vloxei64.v   vd, (rs1), vs2, vm  # ordered 64-bit indexed load of SEW data
+
+# Vector indexed-unordered store instructions
+# vs3 store data, rs1 base address, vs2 byte offsets
+vsuxei8.v   vs3, (rs1), vs2, vm # unordered  8-bit indexed store of SEW data
+vsuxei16.v  vs3, (rs1), vs2, vm # unordered 16-bit indexed store of SEW data
+vsuxei32.v  vs3, (rs1), vs2, vm # unordered 32-bit indexed store of SEW data
+vsuxei64.v  vs3, (rs1), vs2, vm # unordered 64-bit indexed store of SEW data
+
+# Vector indexed-ordered store instructions
+# vs3 store data, rs1 base address, vs2 byte offsets
+vsoxei8.v    vs3, (rs1), vs2, vm  # ordered  8-bit indexed store of SEW data
+vsoxei16.v   vs3, (rs1), vs2, vm  # ordered 16-bit indexed store of SEW data
+vsoxei32.v   vs3, (rs1), vs2, vm  # ordered 32-bit indexed store of SEW data
+vsoxei64.v   vs3, (rs1), vs2, vm  # ordered 64-bit indexed store of SEW data
+----
 
 ==== 单位步幅仅首次故障加载（Fault-Only-First Loads）
 
@@ -673,6 +1027,19 @@ include::example/strlen.s[lines=4..-1]
 [[fig-nf]]
 
 [cols="1,1,1,13"]
+
+|===
+3+| nf[2:0] | NFIELDS
+
+| 0 | 0 | 0 | 1
+| 0 | 0 | 1 | 2
+| 0 | 1 | 0 | 3
+| 0 | 1 | 1 | 4
+| 1 | 0 | 0 | 5
+| 1 | 0 | 1 | 6
+| 1 | 1 | 0 | 7
+| 1 | 1 | 1 | 8
+|===
 
 EMUL设置必须满足EMUL * NFIELDS ≤ 8，否则该指令编码是被保留的。
 
@@ -718,6 +1085,24 @@ vlseg<nf>e<eew>ff.v vd, (rs1),  vm    # 单位步长故障只对首个元素生�
 
 每个分段内字段的访问顺序可以是任意的，包括字节跨步导致分段在内存中重叠的情况。
 
+
+----
+# Format
+vlsseg<nf>e<eew>.v vd, (rs1), rs2, vm          # Constant-stride segment loads
+vssseg<nf>e<eew>.v vs3, (rs1), rs2, vm         # Constant-stride segment stores
+
+# Examples
+vsetvli a1, t0, e8, m1, ta, ma
+vlsseg3e8.v v4, (x5), x6   # Load bytes at addresses x5+i*x6   into v4[i],
+                            #  and bytes at addresses x5+i*x6+1 into v5[i],
+                            #  and bytes at addresses x5+i*x6+2 into v6[i].
+
+# Examples
+vsetvli a1, t0, e32, m1, ta, ma
+vssseg2e32.v v2, (x5), x6   # Store words from v2[i] to address x5+i*x6
+                            #   and words from v3[i] to address x5+i*x6+4
+----
+
 ===== 向量索引分段加载和存储
 
 向量索引分段加载和存储将连续的分段移动，每个分段的位置由将标量基地址（`rs1` 字段中的地址）与向量寄存器 `vs2` 中的字节偏移量相加来确定。提供了有序和无序两种形式，其中有序形式按照元素顺序访问分段。然而，即使是有序形式，对于单个分段内字段的访问也是无序的。
@@ -727,6 +1112,26 @@ vlseg<nf>e<eew>ff.v vd, (rs1),  vm    # 单位步长故障只对首个元素生�
 对于向量索引分段加载，目标向量寄存器组不能与源向量寄存器组（由 `vs2` 指定）重叠，否则指令编码将被保留。
 
 这个约束支持重新启动索引分段加载，当加载结构体的过程中部分发生异常时，能够重新开始加载。
+
+
+----
+# Format
+vluxseg<nf>ei<eew>.v vd, (rs1), vs2, vm   # Indexed-unordered segment loads
+vloxseg<nf>ei<eew>.v vd, (rs1), vs2, vm   # Indexed-ordered segment loads
+vsuxseg<nf>ei<eew>.v vs3, (rs1), vs2, vm  # Indexed-unordered segment stores
+vsoxseg<nf>ei<eew>.v vs3, (rs1), vs2, vm  # Indexed-ordered segment stores
+
+# Examples
+vsetvli a1, t0, e8, m1, ta, ma
+vluxseg3ei8.v v4, (x5), v3   # Load bytes at addresses x5+v3[i]   into v4[i],
+                                #  and bytes at addresses x5+v3[i]+1 into v5[i],
+                                #  and bytes at addresses x5+v3[i]+2 into v6[i].
+
+# Examples
+vsetvli a1, t0, e32, m1, ta, ma
+vsuxseg2ei32.v v2, (x5), v5   # Store words from v2[i] to address x5+v5[i]
+                                #   and words from v3[i] to address x5+v5[i]+4
+----
 
 ==== 向量加载/存储全寄存器指令
 
@@ -788,6 +1193,50 @@ vlseg<nf>e<eew>ff.v vd, (rs1),  vm    # 单位步长故障只对首个元素生�
 
 我们曾考虑添加一个整个寄存器掩码加载指令（vl1rm.v），但决定在初始扩展中省略该指令。其主要目的是通知微架构数据将作为掩码使用。可以通过以下代码序列实现相同的效果，其成本最多为四条指令。在这些指令中，第一条指令可能不需要，因为 `vl` 通常已经在标量寄存器中，最后一条指令在接下来的向量指令需要新的 SEW/LMUL 的情况下可能已经存在。因此，在最佳情况下，只需要两条指令（其中只有一条执行向量操作）即可合成专用指令的效果：
 
+
+----
+# Format of whole register load and store instructions.
+vl1r.v v3, (a0)       # Pseudoinstruction equal to vl1re8.v
+
+vl1re8.v    v3, (a0)  # Load v3 with VLEN/8 bytes held at address in a0
+vl1re16.v   v3, (a0)  # Load v3 with VLEN/16 halfwords held at address in a0
+vl1re32.v   v3, (a0)  # Load v3 with VLEN/32 words held at address in a0
+vl1re64.v   v3, (a0)  # Load v3 with VLEN/64 doublewords held at address in a0
+
+vl2r.v v2, (a0)       # Pseudoinstruction equal to vl2re8.v
+
+vl2re8.v    v2, (a0)  # Load v2-v3 with 2*VLEN/8 bytes from address in a0
+vl2re16.v   v2, (a0)  # Load v2-v3 with 2*VLEN/16 halfwords held at address in a0
+vl2re32.v   v2, (a0)  # Load v2-v3 with 2*VLEN/32 words held at address in a0
+vl2re64.v   v2, (a0)  # Load v2-v3 with 2*VLEN/64 doublewords held at address in a0
+
+vl4r.v v4, (a0)       # Pseudoinstruction equal to vl4re8.v
+
+vl4re8.v    v4, (a0)  # Load v4-v7 with 4*VLEN/8 bytes from address in a0
+vl4re16.v   v4, (a0)
+vl4re32.v   v4, (a0)
+vl4re64.v   v4, (a0)
+
+vl8r.v v8, (a0)       # Pseudoinstruction equal to vl8re8.v
+
+vl8re8.v    v8, (a0)  # Load v8-v15 with 8*VLEN/8 bytes from address in a0
+vl8re16.v   v8, (a0)
+vl8re32.v   v8, (a0)
+vl8re64.v   v8, (a0)
+
+vs1r.v v3, (a1)      # Store v3 to address in a1
+vs2r.v v2, (a1)      # Store v2-v3 to address in a1
+vs4r.v v4, (a1)      # Store v4-v7 to address in a1
+vs8r.v v8, (a1)      # Store v8-v15 to address in a1
+----
+
+----
+csrr t0, vl                        # Save current vl (potentially not needed)
+vsetvli t1, x0, e8, m8, ta, ma     # Maximum VLMAX
+vlm.v v0, (a0)                     # Load mask register
+vsetvli x0, t0, <new type>         # Restore vl (potentially already present)
+----
+
 === 向量内存对齐约束
 
 如果向量内存指令访问的元素没有按元素的自然大小对齐，元素要么成功传输，要么在该元素上触发地址未对齐异常
@@ -822,6 +1271,19 @@ Ztso 仅在指令级别施加 RVTSO；无论 Ztso 是否实现，指令内的顺
 ==== 向量算术指令编码
 
 [cols="1,1,1,3,5,5"]
+
+|===
+3+| funct3[2:0] | Category | Operands | Type of scalar operand
+
+| 0 | 0 | 0 | OPIVV | vector-vector    |       N/A
+| 0 | 0 | 1 | OPFVV | vector-vector    |       N/A
+| 0 | 1 | 0 | OPMVV | vector-vector    |       N/A
+| 0 | 1 | 1 | OPIVI | vector-immediate | `imm[4:0]`
+| 1 | 0 | 0 | OPIVX | vector-scalar    | GPR `x` register `rs1`
+| 1 | 0 | 1 | OPFVF | vector-scalar    | FP `f` register `rs1`
+| 1 | 1 | 0 | OPMVX | vector-scalar    | GPR `x` register `rs1`
+| 1 | 1 | 1 | OPCFG | scalars-imms     | GPR `x` register `rs1` & `rs2`/`imm`
+|===
 
 整数操作使用无符号或二进制补码的有符号整数算术进行，具体取决于操作码。
 
@@ -911,11 +1373,54 @@ Ztso 仅在指令级别施加 RVTSO；无论 Ztso 是否实现，指令内的顺
 
 可以使用反向减法指令与标量操作数 `x0` 来对整数值取反。提供了汇编伪指令 `vneg.v vd,vs` = `vrsub.vx vd,vs,x0`。
 
+
+----
+# Integer adds.
+vadd.vv vd, vs2, vs1, vm   # Vector-vector
+vadd.vx vd, vs2, rs1, vm   # vector-scalar
+vadd.vi vd, vs2, imm, vm   # vector-immediate
+
+# Integer subtract
+vsub.vv vd, vs2, vs1, vm   # Vector-vector
+vsub.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Integer reverse subtract
+vrsub.vx vd, vs2, rs1, vm   # vd[i] = x[rs1] - vs2[i]
+vrsub.vi vd, vs2, imm, vm   # vd[i] = imm - vs2[i]
+----
+
 ==== 向量扩宽整数加法/减法
 
 扩宽加法/减法指令提供了有符号和无符号两种变体，具体取决于在形成双宽和之前，较窄的源操作数是否首先进行符号扩展或零扩展。
 
 可以使用扩宽加法指令与标量操作数 x0 将整数值宽度加倍。提供了汇编伪指令 `vwcvt.x.x.v vd,vs,vm` = `vwadd.vx vd,vs,x0,vm` 和 `vwcvtu.x.x.v vd,vs,vm` = `vwaddu.vx vd,vs,x0,vm`
+
+
+----
+# Widening unsigned integer add/subtract, 2*SEW = SEW +/- SEW
+vwaddu.vv  vd, vs2, vs1, vm  # vector-vector
+vwaddu.vx  vd, vs2, rs1, vm  # vector-scalar
+vwsubu.vv  vd, vs2, vs1, vm  # vector-vector
+vwsubu.vx  vd, vs2, rs1, vm  # vector-scalar
+
+# Widening signed integer add/subtract, 2*SEW = SEW +/- SEW
+vwadd.vv  vd, vs2, vs1, vm  # vector-vector
+vwadd.vx  vd, vs2, rs1, vm  # vector-scalar
+vwsub.vv  vd, vs2, vs1, vm  # vector-vector
+vwsub.vx  vd, vs2, rs1, vm  # vector-scalar
+
+# Widening unsigned integer add/subtract, 2*SEW = 2*SEW +/- SEW
+vwaddu.wv  vd, vs2, vs1, vm  # vector-vector
+vwaddu.wx  vd, vs2, rs1, vm  # vector-scalar
+vwsubu.wv  vd, vs2, vs1, vm  # vector-vector
+vwsubu.wx  vd, vs2, rs1, vm  # vector-scalar
+
+# Widening signed integer add/subtract, 2*SEW = 2*SEW +/- SEW
+vwadd.wv  vd, vs2, vs1, vm  # vector-vector
+vwadd.wx  vd, vs2, rs1, vm  # vector-scalar
+vwsub.wv  vd, vs2, vs1, vm  # vector-vector
+vwsub.wx  vd, vs2, rs1, vm  # vector-scalar
+----
 
 ==== 向量整数扩展
 
@@ -924,6 +1429,16 @@ Ztso 仅在指令级别施加 RVTSO；无论 Ztso 是否实现，指令内的顺
 如果源的 EEW 不支持，或者源的 EMUL 小于最小合法的 LMUL，则该指令编码被保留。
 
 标准的向量加载指令访问的内存值与目标寄存器元素的大小相同。一些应用程序代码需要在更宽的元素范围内操作操作数的宽度，例如，从内存加载一个字节并加到一个八字节元素上。为了避免提供跨向量加载指令与数据类型（字节、字、半字，及其有符号/无符号变种）数量的交叉积，我们改为添加了显式的扩展指令，如果没有可用的适当扩展算术指令，则可以使用这些指令。
+
+
+----
+vzext.vf2 vd, vs2, vm  # Zero-extend SEW/2 source to SEW destination
+vsext.vf2 vd, vs2, vm  # Sign-extend SEW/2 source to SEW destination
+vzext.vf4 vd, vs2, vm  # Zero-extend SEW/4 source to SEW destination
+vsext.vf4 vd, vs2, vm  # Sign-extend SEW/4 source to SEW destination
+vzext.vf8 vd, vs2, vm  # Zero-extend SEW/8 source to SEW destination
+vsext.vf8 vd, vs2, vm  # Sign-extend SEW/8 source to SEW destination
+----
 
 ==== 向量整数加法带进位 / 减法带借位指令
 
@@ -951,9 +1466,41 @@ Ztso 仅在指令级别施加 RVTSO；无论 Ztso 是否实现，指令内的顺
 
 当立即数为 -1 时，`vxor` 指令的标量立即数形式提供按位取反操作。可以使用汇编伪指令 `vnot.v vd,vs,vm` 来表示，即 `vxor.vi vd,vs,-1,vm`。
 
+
+----
+# Bitwise logical operations.
+vand.vv vd, vs2, vs1, vm   # Vector-vector
+vand.vx vd, vs2, rs1, vm   # vector-scalar
+vand.vi vd, vs2, imm, vm   # vector-immediate
+
+vor.vv vd, vs2, vs1, vm    # Vector-vector
+vor.vx vd, vs2, rs1, vm    # vector-scalar
+vor.vi vd, vs2, imm, vm    # vector-immediate
+
+vxor.vv vd, vs2, vs1, vm    # Vector-vector
+vxor.vx vd, vs2, rs1, vm    # vector-scalar
+vxor.vi vd, vs2, imm, vm    # vector-immediate
+----
+
 ==== Vector Single-Width Shift Instructions
 
 提供了一整套向量移位指令，包括逻辑左移（`sll`），逻辑右移（零扩展 `srl`）和算术右移（符号位扩展 `sra`）。需要移位的数据在由 `vs2` 指定的向量寄存器组中，移位量可以来自向量寄存器组 `vs1`、标量整数寄存器 `rs1`，或零扩展的 5 位立即数。只有移位量的低 lg2(SEW) 位用于控制移位量。
+
+
+----
+# Bit shift operations
+vsll.vv vd, vs2, vs1, vm   # Vector-vector
+vsll.vx vd, vs2, rs1, vm   # vector-scalar
+vsll.vi vd, vs2, uimm, vm   # vector-immediate
+
+vsrl.vv vd, vs2, vs1, vm   # Vector-vector
+vsrl.vx vd, vs2, rs1, vm   # vector-scalar
+vsrl.vi vd, vs2, uimm, vm   # vector-immediate
+
+vsra.vv vd, vs2, vs1, vm   # Vector-vector
+vsra.vx vd, vs2, rs1, vm   # vector-scalar
+vsra.vi vd, vs2, uimm, vm   # vector-immediate
+----
 
 ==== 向量缩小整数右移指令
 
@@ -962,6 +1509,19 @@ Ztso 仅在指令级别施加 RVTSO；无论 Ztso 是否实现，指令内的顺
 未来扩展可能会添加支持将目标缩小到源的 1/4 宽度的版本。
 
 可以使用带标量操作数 x0 的缩小整数移位指令将整数值宽度减半。提供了一个汇编伪指令 `vncvt.x.x.w vd,vs,vm`，等同于 `vnsrl.wx vd,vs,x0,vm`。
+
+
+----
+ # Narrowing shift right logical, SEW = (2*SEW) >> SEW
+ vnsrl.wv vd, vs2, vs1, vm   # vector-vector
+ vnsrl.wx vd, vs2, rs1, vm   # vector-scalar
+ vnsrl.wi vd, vs2, uimm, vm   # vector-immediate
+
+ # Narrowing shift right arithmetic, SEW = (2*SEW) >> SEW
+ vnsra.wv vd, vs2, vs1, vm   # vector-vector
+ vnsra.wx vd, vs2, rs1, vm   # vector-scalar
+ vnsra.wi vd, vs2, uimm, vm   # vector-immediate
+----
 
 ==== 向量整数比较指令
 
@@ -1001,6 +1561,25 @@ vmslt{u}.vi 的立即数形式未提供，因为立即数可以减去 1，改用
 
 支持有符号和无符号整数的最小值和最大值指令。
 
+
+----
+# Unsigned minimum
+vminu.vv vd, vs2, vs1, vm   # Vector-vector
+vminu.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Signed minimum
+vmin.vv vd, vs2, vs1, vm   # Vector-vector
+vmin.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Unsigned maximum
+vmaxu.vv vd, vs2, vs1, vm   # Vector-vector
+vmaxu.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Signed maximum
+vmax.vv vd, vs2, vs1, vm   # Vector-vector
+vmax.vx vd, vs2, rs1, vm   # vector-scalar
+----
+
 ==== 向量单宽度整数乘法指令
 
 单宽度乘法指令执行 SEW 位 * SEW 位的乘法，生成一个 2*SEW 位的结果，然后将乘积的一个部分返回到 SEW 位宽的目标寄存器。`*mul*` 版本将乘积的低字写入目标寄存器，而 `*mulh*` 版本将乘积的高字写入目标寄存器。
@@ -1008,6 +1587,25 @@ vmslt{u}.vi 的立即数形式未提供，因为立即数可以减去 1，改用
 没有 `vmulhus.vx` 操作码返回无符号向量 * 有符号标量乘积的高半部分。标量可以扩展为向量，然后使用 `vmulhsu.vv`。
 
 当前的 `vmulh*` 操作码执行简单的分数乘法，但没有选项来缩放、舍入和/或饱和结果。未来的扩展可能会考虑 `vmulh`、`vmulhu`、`vmulhsu` 的变体，在丢弃乘积的低半部分时使用 `vxrm` 舍入模式。在这些情况下，不会发生溢出。
+
+
+----
+# Signed multiply, returning low bits of product
+vmul.vv vd, vs2, vs1, vm   # Vector-vector
+vmul.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Signed multiply, returning high bits of product
+vmulh.vv vd, vs2, vs1, vm   # Vector-vector
+vmulh.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Unsigned multiply, returning high bits of product
+vmulhu.vv vd, vs2, vs1, vm   # Vector-vector
+vmulhu.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Signed(vs2)-Unsigned multiply, returning high bits of product
+vmulhsu.vv vd, vs2, vs1, vm   # Vector-vector
+vmulhsu.vx vd, vs2, rs1, vm   # vector-scalar
+----
 
 ==== 向量整数除法指令
 
@@ -1017,9 +1615,43 @@ vmslt{u}.vi 的立即数形式未提供，因为立即数可以减去 1，改用
 
 没有执行“标量除法对向量”操作的指令。
 
+
+----
+# Unsigned divide.
+vdivu.vv vd, vs2, vs1, vm   # Vector-vector
+vdivu.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Signed divide
+vdiv.vv vd, vs2, vs1, vm   # Vector-vector
+vdiv.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Unsigned remainder
+vremu.vv vd, vs2, vs1, vm   # Vector-vector
+vremu.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Signed remainder
+vrem.vv vd, vs2, vs1, vm   # Vector-vector
+vrem.vx vd, vs2, rs1, vm   # vector-scalar
+----
+
 ==== 向量宽整数乘法指令
 
 宽整数乘法指令返回一个 SEW 位 * SEW 位乘法的完整 2*SEW 位乘积。
+
+
+----
+# Widening signed-integer multiply
+vwmul.vv  vd, vs2, vs1, vm # vector-vector
+vwmul.vx  vd, vs2, rs1, vm # vector-scalar
+
+# Widening unsigned-integer multiply
+vwmulu.vv vd, vs2, vs1, vm # vector-vector
+vwmulu.vx vd, vs2, rs1, vm # vector-scalar
+
+# Widening signed(vs2)-unsigned integer multiply
+vwmulsu.vv vd, vs2, vs1, vm # vector-vector
+vwmulsu.vx vd, vs2, rs1, vm # vector-scalar
+----
 
 ==== 向量单宽度整数乘加指令
 
@@ -1030,15 +1662,59 @@ vmslt{u}.vi 的立即数形式未提供，因为立即数可以减去 1，改用
 sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（不幸的是直觉上相反的）浮点 fnmsub 指令定义。vnmsub 操作码
 同样如此。
 
+
+----
+# Integer multiply-add, overwrite addend
+vmacc.vv vd, vs1, vs2, vm     # vd[i] = (vs1[i] * vs2[i]) + vd[i]
+vmacc.vx vd, rs1, vs2, vm     # vd[i] = (x[rs1] * vs2[i]) + vd[i]
+
+# Integer multiply-sub, overwrite minuend
+vnmsac.vv vd, vs1, vs2, vm    # vd[i] = -(vs1[i] * vs2[i]) + vd[i]
+vnmsac.vx vd, rs1, vs2, vm    # vd[i] = -(x[rs1] * vs2[i]) + vd[i]
+
+# Integer multiply-add, overwrite multiplicand
+vmadd.vv vd, vs1, vs2, vm     # vd[i] = (vs1[i] * vd[i]) + vs2[i]
+vmadd.vx vd, rs1, vs2, vm     # vd[i] = (x[rs1] * vd[i]) + vs2[i]
+
+# Integer multiply-sub, overwrite multiplicand
+vnmsub.vv vd, vs1, vs2, vm    # vd[i] = -(vs1[i] * vd[i]) + vs2[i]
+vnmsub.vx vd, rs1, vs2, vm    # vd[i] = -(x[rs1] * vd[i]) + vs2[i]
+----
+
 ==== 向量宽整数乘加指令
 
 宽整数乘加指令将 SEW 位 * SEW 位乘法的完整 2*SEW 位乘积加到 2*SEW 位值上，产生 2*SEW 位的结果。支持所有有符号和无符号乘法操作数的组合。
+
+
+----
+# Widening unsigned-integer multiply-add, overwrite addend
+vwmaccu.vv vd, vs1, vs2, vm   # vd[i] = (vs1[i] * vs2[i]) + vd[i]
+vwmaccu.vx vd, rs1, vs2, vm   # vd[i] = (x[rs1] * vs2[i]) + vd[i]
+
+# Widening signed-integer multiply-add, overwrite addend
+vwmacc.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vs2[i]) + vd[i]
+vwmacc.vx vd, rs1, vs2, vm    # vd[i] = (x[rs1] * vs2[i]) + vd[i]
+
+# Widening signed-unsigned-integer multiply-add, overwrite addend
+vwmaccsu.vv vd, vs1, vs2, vm  # vd[i] = (signed(vs1[i]) * unsigned(vs2[i])) + vd[i]
+vwmaccsu.vx vd, rs1, vs2, vm  # vd[i] = (signed(x[rs1]) * unsigned(vs2[i])) + vd[i]
+
+# Widening unsigned-signed-integer multiply-add, overwrite addend
+vwmaccus.vx vd, rs1, vs2, vm  # vd[i] = (unsigned(x[rs1]) * signed(vs2[i])) + vd[i]
+----
 
 ==== 向量整数合并指令
 
 向量整数合并指令根据掩码将两个源操作数组合。与常规算术指令不同，合并操作作用于所有元素（即从 `vstart` 到当前向量长度 `vl` 之间的元素集合）。
 
 `vmerge` 指令被编码为掩码指令（vm=0）。指令按以下方式合并两个源操作数：在掩码值为零的元素处，第一个操作数被复制到目标元素，否则第二个操作数被复制到目标元素。第一个操作数始终是由 `vs2` 指定的向量寄存器组。第二个操作数是由 `vs1` 指定的向量寄存器组、由 `rs1` 指定的标量 `x` 寄存器，或一个 5 位符号扩展的立即数。
+
+
+----
+vmerge.vvm vd, vs2, vs1, v0  # vd[i] = v0.mask[i] ? vs1[i] : vs2[i]
+vmerge.vxm vd, vs2, rs1, v0  # vd[i] = v0.mask[i] ? x[rs1] : vs2[i]
+vmerge.vim vd, vs2, imm, v0  # vd[i] = v0.mask[i] ? imm    : vs2[i]
+----
 
 ==== 向量整数移动指令
 
@@ -1056,6 +1732,13 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 [[sec-vector-fixed-point]]
 
+
+----
+vmv.v.v vd, vs1 # vd[i] = vs1[i]
+vmv.v.x vd, rs1 # vd[i] = x[rs1]
+vmv.v.i vd, imm # vd[i] = imm
+----
+
 === 向量定点算术指令
 
 之前的整数算术指令集已扩展以支持定点算术。
@@ -1068,11 +1751,55 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 提供了有符号和无符号整数的饱和加法和饱和减法形式。如果结果会溢出目标范围，结果将被替换为最接近的可表示值，并且 vxsat 位会被设置。
 
+
+----
+# Saturating adds of unsigned integers.
+vsaddu.vv vd, vs2, vs1, vm   # Vector-vector
+vsaddu.vx vd, vs2, rs1, vm   # vector-scalar
+vsaddu.vi vd, vs2, imm, vm   # vector-immediate
+
+# Saturating adds of signed integers.
+vsadd.vv vd, vs2, vs1, vm   # Vector-vector
+vsadd.vx vd, vs2, rs1, vm   # vector-scalar
+vsadd.vi vd, vs2, imm, vm   # vector-immediate
+
+# Saturating subtract of unsigned integers.
+vssubu.vv vd, vs2, vs1, vm   # Vector-vector
+vssubu.vx vd, vs2, rs1, vm   # vector-scalar
+
+# Saturating subtract of signed integers.
+vssub.vv vd, vs2, vs1, vm   # Vector-vector
+vssub.vx vd, vs2, rs1, vm   # vector-scalar
+----
+
 ==== 向量单宽度平均加法与减法
 
 平均加法与减法指令会将结果右移一个比特，并根据 `vxrm` 中的设置对结果进行舍入。提供了有符号和无符号版本。对于 `vaaddu` 和 `vaadd`，结果中不会发生溢出。对于 `vasub` 和 `vasubu`，溢出会被忽略，结果会发生环绕。
 
 对于 `vasub`，只有在使用 `rnu` 或 `rne` 舍入模式时，从最小数减去最大数才会发生溢出。
+
+
+----
+# Averaging add
+
+# Averaging adds of unsigned integers.
+vaaddu.vv vd, vs2, vs1, vm   # roundoff_unsigned(vs2[i] + vs1[i], 1)
+vaaddu.vx vd, vs2, rs1, vm   # roundoff_unsigned(vs2[i] + x[rs1], 1)
+
+# Averaging adds of signed integers.
+vaadd.vv vd, vs2, vs1, vm   # roundoff_signed(vs2[i] + vs1[i], 1)
+vaadd.vx vd, vs2, rs1, vm   # roundoff_signed(vs2[i] + x[rs1], 1)
+
+# Averaging subtract
+
+# Averaging subtract of unsigned integers.
+vasubu.vv vd, vs2, vs1, vm   # roundoff_unsigned(vs2[i] - vs1[i], 1)
+vasubu.vx vd, vs2, rs1, vm   # roundoff_unsigned(vs2[i] - x[rs1], 1)
+
+# Averaging subtract of signed integers.
+vasub.vv vd, vs2, vs1, vm   # roundoff_signed(vs2[i] - vs1[i], 1)
+vasub.vx vd, vs2, rs1, vm   # roundoff_signed(vs2[i] - x[rs1], 1)
+----
 
 ==== 向量单宽度带舍入与饱和的分数乘法
 
@@ -1092,6 +1819,19 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 这些指令将输入值右移，并根据 `vxrm` 对移出的比特进行舍入。缩放右移有两种形式：零扩展（`vssrl`）和符号扩展（`vssra`）。需要移位的数据在由 `vs2` 指定的向量寄存器组中，移位量的值可以来自向量寄存器组 `vs1`、标量整数寄存器 `rs1` 或零扩展的 5 位立即数。移位量值的低 lg2(SEW) 位用于控制移位量。
 
+
+----
+ # Scaling shift right logical
+ vssrl.vv vd, vs2, vs1, vm   # vd[i] = roundoff_unsigned(vs2[i], vs1[i])
+ vssrl.vx vd, vs2, rs1, vm   # vd[i] = roundoff_unsigned(vs2[i], x[rs1])
+ vssrl.vi vd, vs2, uimm, vm  # vd[i] = roundoff_unsigned(vs2[i], uimm)
+
+ # Scaling shift right arithmetic
+ vssra.vv vd, vs2, vs1, vm   # vd[i] = roundoff_signed(vs2[i],vs1[i])
+ vssra.vx vd, vs2, rs1, vm   # vd[i] = roundoff_signed(vs2[i], x[rs1])
+ vssra.vi vd, vs2, uimm, vm  # vd[i] = roundoff_signed(vs2[i], uimm)
+----
+
 ==== 向量定点裁剪指令
 
 `vnclip` 指令用于将定点值打包到较窄的目标格式中。该指令支持舍入、缩放和饱和到最终目标格式。源数据位于由 `vs2` 指定的向量寄存器组中。缩放移位量的值可以来自向量寄存器组 `vs1`、标量整数寄存器 `rs1` 或零扩展的 5 位立即数。向量或标量移位量值的低 lg2(2*SEW) 位（例如，SEW=64 位到 SEW=32 位缩小操作时的低 6 位）用于控制右移量，从而提供缩放。
@@ -1107,6 +1847,20 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 如果任何目标元素发生饱和，`vxsat` 位会在 `vxsat` 寄存器中设置。
 
 [[sec-vector-float]]
+
+
+----
+# Narrowing unsigned clip
+#                                SEW                            2*SEW   SEW
+vnclipu.wv vd, vs2, vs1, vm  # vd[i] = clip(roundoff_unsigned(vs2[i], vs1[i]))
+vnclipu.wx vd, vs2, rs1, vm  # vd[i] = clip(roundoff_unsigned(vs2[i], x[rs1]))
+vnclipu.wi vd, vs2, uimm, vm # vd[i] = clip(roundoff_unsigned(vs2[i], uimm))
+
+# Narrowing signed clip
+vnclip.wv vd, vs2, vs1, vm   # vd[i] = clip(roundoff_signed(vs2[i], vs1[i]))
+vnclip.wx vd, vs2, rs1, vm   # vd[i] = clip(roundoff_signed(vs2[i], x[rs1]))
+vnclip.wi vd, vs2, uimm, vm  # vd[i] = clip(roundoff_signed(vs2[i], uimm))
+----
 
 === 向量浮点指令
 
@@ -1132,11 +1886,59 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 ==== 向量单宽度浮点加法/减法指令
 
+
+----
+# Floating-point add
+vfadd.vv vd, vs2, vs1, vm   # Vector-vector
+vfadd.vf vd, vs2, rs1, vm   # vector-scalar
+
+# Floating-point subtract
+vfsub.vv vd, vs2, vs1, vm   # Vector-vector
+vfsub.vf vd, vs2, rs1, vm   # Vector-scalar vd[i] = vs2[i] - f[rs1]
+vfrsub.vf vd, vs2, rs1, vm  # Scalar-vector vd[i] = f[rs1] - vs2[i]
+----
+
 ==== 向量宽度浮点加法/减法指令
+
+
+----
+# Widening FP add/subtract, 2*SEW = SEW +/- SEW
+vfwadd.vv vd, vs2, vs1, vm  # vector-vector
+vfwadd.vf vd, vs2, rs1, vm  # vector-scalar
+vfwsub.vv vd, vs2, vs1, vm  # vector-vector
+vfwsub.vf vd, vs2, rs1, vm  # vector-scalar
+
+# Widening FP add/subtract, 2*SEW = 2*SEW +/- SEW
+vfwadd.wv  vd, vs2, vs1, vm  # vector-vector
+vfwadd.wf  vd, vs2, rs1, vm  # vector-scalar
+vfwsub.wv  vd, vs2, vs1, vm  # vector-vector
+vfwsub.wf  vd, vs2, rs1, vm  # vector-scalar
+----
 
 ==== 向量单宽度浮点乘法/除法指令
 
+
+----
+# Floating-point multiply
+vfmul.vv vd, vs2, vs1, vm   # Vector-vector
+vfmul.vf vd, vs2, rs1, vm   # vector-scalar
+
+# Floating-point divide
+vfdiv.vv vd, vs2, vs1, vm   # Vector-vector
+vfdiv.vf vd, vs2, rs1, vm   # vector-scalar
+
+# Reverse floating-point divide vector = scalar / vector
+vfrdiv.vf vd, vs2, rs1, vm  # scalar-vector, vd[i] = f[rs1]/vs2[i]
+----
+
 ==== 向量宽度浮点乘法
+
+
+----
+# Widening floating-point multiply
+vfwmul.vv    vd, vs2, vs1, vm # vector-vector
+vfwmul.vf    vd, vs2, rs1, vm # vector-scalar
+----
 
 ==== 向量单宽度浮点融合乘加指令
 
@@ -1144,13 +1946,73 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 虽然我们考虑过使用标量浮点 FMA 编码中的两个未使用的舍入模式来提供一些非破坏性的 FMA，这样做会使微架构变得复杂，因为它们是唯一具有三个输入和独立输出的带掩码操作。
 
+
+----
+# FP multiply-accumulate, overwrites addend
+vfmacc.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vs2[i]) + vd[i]
+vfmacc.vf vd, rs1, vs2, vm    # vd[i] = (f[rs1] * vs2[i]) + vd[i]
+
+# FP negate-(multiply-accumulate), overwrites subtrahend
+vfnmacc.vv vd, vs1, vs2, vm   # vd[i] = -(vs1[i] * vs2[i]) - vd[i]
+vfnmacc.vf vd, rs1, vs2, vm   # vd[i] = -(f[rs1] * vs2[i]) - vd[i]
+
+# FP multiply-subtract-accumulator, overwrites subtrahend
+vfmsac.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vs2[i]) - vd[i]
+vfmsac.vf vd, rs1, vs2, vm    # vd[i] = (f[rs1] * vs2[i]) - vd[i]
+
+# FP negate-(multiply-subtract-accumulator), overwrites minuend
+vfnmsac.vv vd, vs1, vs2, vm   # vd[i] = -(vs1[i] * vs2[i]) + vd[i]
+vfnmsac.vf vd, rs1, vs2, vm   # vd[i] = -(f[rs1] * vs2[i]) + vd[i]
+
+# FP multiply-add, overwrites multiplicand
+vfmadd.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vd[i]) + vs2[i]
+vfmadd.vf vd, rs1, vs2, vm    # vd[i] = (f[rs1] * vd[i]) + vs2[i]
+
+# FP negate-(multiply-add), overwrites multiplicand
+vfnmadd.vv vd, vs1, vs2, vm   # vd[i] = -(vs1[i] * vd[i]) - vs2[i]
+vfnmadd.vf vd, rs1, vs2, vm   # vd[i] = -(f[rs1] * vd[i]) - vs2[i]
+
+# FP multiply-sub, overwrites multiplicand
+vfmsub.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vd[i]) - vs2[i]
+vfmsub.vf vd, rs1, vs2, vm    # vd[i] = (f[rs1] * vd[i]) - vs2[i]
+
+# FP negate-(multiply-sub), overwrites multiplicand
+vfnmsub.vv vd, vs1, vs2, vm   # vd[i] = -(vs1[i] * vd[i]) + vs2[i]
+vfnmsub.vf vd, rs1, vs2, vm   # vd[i] = -(f[rs1] * vd[i]) + vs2[i]
+----
+
 ==== 向量宽度浮点融合乘加指令
 
 宽度浮点融合乘加指令会用结果覆盖宽度加数。乘法输入都是 SEW 宽度，而加数和目标是 2*SEW 位宽
 
+
+----
+# FP widening multiply-accumulate, overwrites addend
+vfwmacc.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vs2[i]) + vd[i]
+vfwmacc.vf vd, rs1, vs2, vm    # vd[i] = (f[rs1] * vs2[i]) + vd[i]
+
+# FP widening negate-(multiply-accumulate), overwrites addend
+vfwnmacc.vv vd, vs1, vs2, vm   # vd[i] = -(vs1[i] * vs2[i]) - vd[i]
+vfwnmacc.vf vd, rs1, vs2, vm   # vd[i] = -(f[rs1] * vs2[i]) - vd[i]
+
+# FP widening multiply-subtract-accumulator, overwrites addend
+vfwmsac.vv vd, vs1, vs2, vm    # vd[i] = (vs1[i] * vs2[i]) - vd[i]
+vfwmsac.vf vd, rs1, vs2, vm    # vd[i] = (f[rs1] * vs2[i]) - vd[i]
+
+# FP widening negate-(multiply-subtract-accumulator), overwrites addend
+vfwnmsac.vv vd, vs1, vs2, vm   # vd[i] = -(vs1[i] * vs2[i]) + vd[i]
+vfwnmsac.vf vd, rs1, vs2, vm   # vd[i] = -(f[rs1] * vs2[i]) + vd[i]
+----
+
 ==== 向量浮点平方根指令
 
 这是一个一元向量-向量指令。
+
+
+----
+# Floating-point square root
+vfsqrt.v vd, vs2, vm   # Vector-vector square root
+----
 
 ==== 向量浮点倒数平方根估算指令
 
@@ -1164,6 +2026,18 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 [%autowidth,float="center",align="center",options="header"]
 
+|===
+| Input | Output | Exceptions raised
+
+| -{inf} {le} _x_ < -0.0     | canonical NaN           | NV
+| -0.0                       | -{inf}                  | DZ
+| +0.0                       | +{inf}                  | DZ
+| +0.0 < _x_ < +{inf}        | _estimate of 1/sqrt(x)_ |
+| +{inf}                     | +0.0                    |
+| qNaN                       | canonical NaN           |
+| sNaN                       | canonical NaN           | NV
+|===
+
 所有正的标准数和非标准数输入都会产生正常的输出。
 
 输出值与动态舍入模式无关。
@@ -1176,6 +2050,12 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 
 选择 7 位精度是因为它需要 0、1、2、3 次牛顿-拉弗森迭代来分别收敛到接近 bfloat16、FP16、FP32、FP64 精度。未来的指令可以定义更高精度的估算。
 
+
+----
+# Floating-point reciprocal square-root estimate to 7 bits.
+vfrsqrt7.v vd, vs2, vm
+----
+
 ==== 向量浮点倒数估算指令
 
 早期的草案版本使用了汇编器名称 vfrece7，但由于该名称容易与元素宽度的 ex 表示法产生混淆，因此进行了修改。早期的名称可以作为工具链中的别名，保持向后兼容。
@@ -1187,6 +2067,31 @@ sac 应理解为“从累加器中减去”。操作码是 vnmsac，以匹配（
 [cols="1,1,1,1"]
 
 [%autowidth,float="center",align="center",options="header"]
+
+|===
+| Input (_x_) | Rounding Mode | Output (_y_ {approx} _1/x_) | Exceptions raised
+
+| -{inf}                                              | _any_         | -0.0                      |
+| -2^B+1^ < _x_ {le} -2^B^ (normal)                   | _any_         | -2^-(B+1)^ {ge} _y_ > -2^-B^ (subnormal, sig=01...) |
+| -2^B^ < _x_ {le} -2^B-1^ (normal)                   | _any_         | -2^-B^ {ge} _y_ > -2^-B+1^ (subnormal, sig=1...) |
+| -2^B-1^ < _x_ {le} -2^-B+1^ (normal)                | _any_         | -2^-B+1^ {ge} _y_ > -2^B-1^ (normal) |
+| -2^-B+1^ < _x_ {le} -2^-B^ (subnormal, sig=1...)    | _any_         | -2^B-1^ {ge} _y_ > -2^B^ (normal) |
+| -2^-B^ < _x_ {le} -2^-(B+1)^ (subnormal, sig=01...) | _any_         | -2^B^ {ge} _y_ > -2^B+1^ (normal) |
+| -2^-(B+1)^ < _x_ < -0.0 (subnormal, sig=00...)      | RUP, RTZ      | greatest-mag. negative finite value | NX, OF
+| -2^-(B+1)^ < _x_ < -0.0 (subnormal, sig=00...)      | RDN, RNE, RMM | -{inf}                    | NX, OF
+| -0.0                                                | _any_         | -{inf}                    | DZ
+| +0.0                                                | _any_         | +{inf}                    | DZ
+| +0.0 < _x_ < 2^-(B+1)^ (subnormal, sig=00...)       | RUP, RNE, RMM | +{inf}                    | NX, OF
+| +0.0 < _x_ < 2^-(B+1)^ (subnormal, sig=00...)       | RDN, RTZ      | greatest finite value     | NX, OF
+| 2^-(B+1)^ {le} _x_ < 2^-B^ (subnormal, sig=01...)   | _any_         | 2^B+1^ > _y_ {ge} 2^B^ (normal) |
+| 2^-B^ {le} _x_ < 2^-B+1^ (subnormal, sig=1...)      | _any_         | 2^B^ > _y_ {ge} 2^B-1^ (normal) |
+| 2^-B+1^ {le} _x_ < 2^B-1^ (normal)                  | _any_         | 2^B-1^ > _y_ {ge} 2^-B+1^ (normal) |
+| 2^B-1^ {le} _x_ < 2^B^ (normal)                     | _any_         | 2^-B+1^ > _y_ {ge} 2^-B^ (subnormal, sig=1...) |
+| 2^B^ {le} _x_ < 2^B+1^ (normal)                     | _any_         | 2^-B^ > _y_ {ge} 2^-(B+1)^ (subnormal, sig=01...) |
+| +{inf}                                              | _any_         | +0.0                      |
+| qNaN                                                | _any_         | canonical NaN             |
+| sNaN                                                | _any_         | canonical NaN             | NV
+|===
 
 具有大小至少为 2^-(B+1)^ 的次正常输入会产生正常输出；其他次正常输入会产生无穷大输出。具有大小至少为 2^B-1^ 的正常输入会产生次正常输出；其他正常输入会产生正常输出。
 
@@ -1206,9 +2111,26 @@ include::images/wavedrom/vfrec7.edn[]
 
 选择 7 位精度是因为它需要 0、1、2、3 次牛顿-拉夫森迭代，分别收敛到接近 bfloat16、FP16、FP32、FP64 精度。未来的指令可以定义为具有更高的估算精度。
 
+
+----
+# Floating-point reciprocal estimate to 7 bits.
+vfrec7.v vd, vs2, vm
+----
+
 ==== 向量浮点最小/最大指令
 
 向量浮点指令 vfmin 和 vfmax 的行为与 RISC-V F/D/Q 扩展版本 2.2 中的相应标量浮点指令相同：它们对激活元素执行 `minimumNumber` 或 `maximumNumber` 操作。
+
+
+----
+# Floating-point minimum
+vfmin.vv vd, vs2, vs1, vm   # Vector-vector
+vfmin.vf vd, vs2, rs1, vm   # vector-scalar
+
+# Floating-point maximum
+vfmax.vv vd, vs2, vs1, vm   # Vector-vector
+vfmax.vf vd, vs2, rs1, vm   # vector-scalar
+----
 
 ==== 向量浮点符号注入指令
 
@@ -1217,6 +2139,18 @@ include::images/wavedrom/vfrec7.edn[]
 可以使用符号注入指令对浮点值的向量进行取反，将两个源操作数设置为相同的向量操作数。提供的汇编伪指令为：vfneg.v vd,vs = vfsgnjn.vv vd,vs,vs。
 
 可以使用符号注入指令计算浮点元素向量的绝对值，将两个源操作数设置为相同的向量操作数。提供的汇编伪指令为：vfabs.v vd,vs = vfsgnjx.vv vd,vs,vs。
+
+
+----
+vfsgnj.vv vd, vs2, vs1, vm   # Vector-vector
+vfsgnj.vf vd, vs2, rs1, vm   # vector-scalar
+
+vfsgnjn.vv vd, vs2, vs1, vm  # Vector-vector
+vfsgnjn.vf vd, vs2, rs1, vm  # vector-scalar
+
+vfsgnjx.vv vd, vs2, vs1, vm  # Vector-vector
+vfsgnjx.vf vd, vs2, rs1, vm  # vector-scalar
+----
 
 ==== 向量浮点比较指令
 
@@ -1230,11 +2164,66 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 
 在上述序列中，虽然有可能屏蔽第二条 `vmfeq` 指令并移除 `vmand` 指令，但这个更高效的序列会错误地未能在 `va` 的元素包含静默 NaN 且 `vb` 中相应元素包含信号 NaN 时触发无效异常。
 
+
+----
+# Compare equal
+vmfeq.vv vd, vs2, vs1, vm  # Vector-vector
+vmfeq.vf vd, vs2, rs1, vm  # vector-scalar
+
+# Compare not equal
+vmfne.vv vd, vs2, vs1, vm  # Vector-vector
+vmfne.vf vd, vs2, rs1, vm  # vector-scalar
+
+# Compare less than
+vmflt.vv vd, vs2, vs1, vm  # Vector-vector
+vmflt.vf vd, vs2, rs1, vm  # vector-scalar
+
+# Compare less than or equal
+vmfle.vv vd, vs2, vs1, vm  # Vector-vector
+vmfle.vf vd, vs2, rs1, vm  # vector-scalar
+
+# Compare greater than
+vmfgt.vf vd, vs2, rs1, vm  # vector-scalar
+
+# Compare greater than or equal
+vmfge.vf vd, vs2, rs1, vm  # vector-scalar
+----
+
+----
+Comparison      Assembler Mapping             Assembler pseudoinstruction
+
+va < vb         vmflt.vv vd, va, vb, vm
+va <= vb        vmfle.vv vd, va, vb, vm
+va > vb         vmflt.vv vd, vb, va, vm    vmfgt.vv vd, va, vb, vm
+va >= vb        vmfle.vv vd, vb, va, vm    vmfge.vv vd, va, vb, vm
+
+va < f          vmflt.vf vd, va, f, vm
+va <= f         vmfle.vf vd, va, f, vm
+va > f          vmfgt.vf vd, va, f, vm
+va >= f         vmfge.vf vd, va, f, vm
+
+va, vb vector register groups
+f      scalar floating-point register
+----
+
+----
+# Example of implementing isgreater()
+vmfeq.vv v0, va, va        # Only set where A is not NaN.
+vmfeq.vv v1, vb, vb        # Only set where B is not NaN.
+vmand.mm v0, v0, v1        # Only set where A and B are ordered,
+vmfgt.vv v0, va, vb, v0.t  #  so only set flags on ordered values.
+----
+
 ==== 向量浮点分类指令
 
 这是一个一元向量-向量指令，操作方式与标量分类指令相同。
 
 该指令生成的 10 位掩码被放置在结果元素的最低有效位。结果的高位（SEW-10 位）填充为零。该指令仅在 SEW=16b 或更高时定义，因此结果总是能够适配目标元素。
+
+
+----
+vfclass.v vd, vs2, vm   # Vector-vector
+----
 
 ==== 向量浮点合并指令
 
@@ -1244,11 +2233,21 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 
 [[sec-vector-float-move]]
 
+
+----
+vfmerge.vfm vd, vs2, rs1, v0  # vd[i] = v0.mask[i] ? f[rs1] : vs2[i]
+----
+
 ==== 向量浮点移动指令
 
 向量浮点移动指令将浮点标量操作数扩展到一个向量寄存器组。该指令将标量 `f` 寄存器的值复制到向量寄存器组的所有激活元素中。该指令被编码为一个不带掩码的指令（`vm=1`）。指令必须将 `vs2` 字段设置为 `v0`，并且其他 `vs2` 的值被保留。
 
 `vfmv.v.f` 指令与 `vfmerge.vfm` 指令共享编码，但其 `vm=1` 且 `vs2=v0`。
+
+
+----
+vfmv.v.f vd, rs1  # vd[i] = f[rs1]
+----
 
 ==== 单宽浮点/整数类型转换指令
 
@@ -1257,6 +2256,18 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 这些转换遵循与标量转换指令相同的异常条件规则。转换使用 frm 中的动态舍入模式，rtz 变体除外，后者是朝零舍入。
 
 `rtz` 变体是为了加速从浮点到整数的截断转换，正如 C 和 Java 等语言中常见的做法。
+
+
+----
+vfcvt.xu.f.v vd, vs2, vm       # Convert float to unsigned integer.
+vfcvt.x.f.v  vd, vs2, vm       # Convert float to signed integer.
+
+vfcvt.rtz.xu.f.v vd, vs2, vm   # Convert float to unsigned integer, truncating.
+vfcvt.rtz.x.f.v  vd, vs2, vm   # Convert float to signed integer, truncating.
+
+vfcvt.f.xu.v vd, vs2, vm       # Convert unsigned integer to float.
+vfcvt.f.x.v  vd, vs2, vm       # Convert signed integer to float.
+----
 
 ==== 扩宽浮点/整数类型转换指令
 
@@ -1270,6 +2281,20 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 
 并未提供完整的浮点扩宽转换作为单个指令，但任何扩宽转换都可以通过多个加倍步骤来实现，且结果等效，不会引发额外的异常标志。
 
+
+----
+vfwcvt.xu.f.v vd, vs2, vm       # Convert float to double-width unsigned integer.
+vfwcvt.x.f.v  vd, vs2, vm       # Convert float to double-width signed integer.
+
+vfwcvt.rtz.xu.f.v vd, vs2, vm   # Convert float to double-width unsigned integer, truncating.
+vfwcvt.rtz.x.f.v  vd, vs2, vm   # Convert float to double-width signed integer, truncating.
+
+vfwcvt.f.xu.v vd, vs2, vm       # Convert unsigned integer to double-width float.
+vfwcvt.f.x.v  vd, vs2, vm       # Convert signed integer to double-width float.
+
+vfwcvt.f.f.v vd, vs2, vm        # Convert single-width float to double-width float.
+----
+
 ==== 缩小浮点/整数类型转换指令
 
 提供了一组转换指令，用于将较宽的整数和浮点数据类型转换为宽度为原来一半的类型。
@@ -1279,6 +2304,22 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 并未提供完整的浮点缩小转换作为单个指令。转换可以通过一系列减半步骤来实现。如果除最后一步外的所有减半步骤都使用朝奇数舍入（vfncvt.rod.f.f.w），结果将等效地舍入，且会引发相同的异常标志。只有最后一步应使用所需的舍入模式。
 
 对于 vfncvt.rod.f.f.w，如果有限值超出了目标格式的范围，将被转换为目标格式的最大有限值，并保留相同符号。
+
+
+----
+vfncvt.xu.f.w vd, vs2, vm       # Convert double-width float to unsigned integer.
+vfncvt.x.f.w  vd, vs2, vm       # Convert double-width float to signed integer.
+
+vfncvt.rtz.xu.f.w vd, vs2, vm   # Convert double-width float to unsigned integer, truncating.
+vfncvt.rtz.x.f.w  vd, vs2, vm   # Convert double-width float to signed integer, truncating.
+
+vfncvt.f.xu.w vd, vs2, vm       # Convert double-width unsigned integer to float.
+vfncvt.f.x.w  vd, vs2, vm       # Convert double-width signed integer to float.
+
+vfncvt.f.f.w vd, vs2, vm        # Convert double-width float to single-width float.
+vfncvt.rod.f.f.w vd, vs2, vm    # Convert double-width float to single-width float,
+                                #  rounding towards odd.
+----
 
 === 向量归约操作
 
@@ -1308,6 +2349,19 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 
 [[sec-vector-integer-reduce-widen]]
 
+
+----
+# Simple reductions, where [*] denotes all active elements:
+vredsum.vs  vd, vs2, vs1, vm   # vd[0] =  sum( vs1[0] , vs2[*] )
+vredmaxu.vs vd, vs2, vs1, vm   # vd[0] = maxu( vs1[0] , vs2[*] )
+vredmax.vs  vd, vs2, vs1, vm   # vd[0] =  max( vs1[0] , vs2[*] )
+vredminu.vs vd, vs2, vs1, vm   # vd[0] = minu( vs1[0] , vs2[*] )
+vredmin.vs  vd, vs2, vs1, vm   # vd[0] =  min( vs1[0] , vs2[*] )
+vredand.vs  vd, vs2, vs1, vm   # vd[0] =  and( vs1[0] , vs2[*] )
+vredor.vs   vd, vs2, vs1, vm   # vd[0] =   or( vs1[0] , vs2[*] )
+vredxor.vs  vd, vs2, vs1, vm   # vd[0] =  xor( vs1[0] , vs2[*] )
+----
+
 ==== 向量宽整数归约指令
 
 无符号的 `vwredsumu.vs` 指令在求和之前会对 SEW 宽度的向量元素进行零扩展，然后将 2SEW 宽度的标量元素加到结果中，并将结果存储到一个 2SEW 宽度的标量元素中。
@@ -1318,9 +2372,27 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 
 [[sec-vector-float-reduce]]
 
+
+----
+# Unsigned sum reduction into double-width accumulator
+vwredsumu.vs vd, vs2, vs1, vm   # 2*SEW = 2*SEW + sum(zero-extend(SEW))
+
+# Signed sum reduction into double-width accumulator
+vwredsum.vs  vd, vs2, vs1, vm   # 2*SEW = 2*SEW + sum(sign-extend(SEW))
+----
+
 ==== 向量单宽浮点归约指令
 
 旧的汇编助记符 vfredsum 被保留为 vfredusum 的别名。
+
+
+----
+# Simple reductions.
+vfredosum.vs vd, vs2, vs1, vm # Ordered sum
+vfredusum.vs vd, vs2, vs1, vm # Unordered sum
+vfredmax.vs  vd, vs2, vs1, vm # Maximum value
+vfredmin.vs  vd, vs2, vs1, vm # Minimum value
+----
 
 ===== 向量有序单宽浮点求和归约
 
@@ -1333,6 +2405,11 @@ C99 浮点静默比较可以通过在任一输入为 NaN 时屏蔽信号比较�
 当操作被掩码时（`vm=0`），被掩码的元素不会影响结果或异常标志。
 
 如果没有元素处于激活状态，则不会执行加法操作，因此 `vs1[0]` 中的标量将直接复制到目标寄存器，而不会标准化 NaN 值，也不会设置任何异常标志。这种行为保留了在自动向量化标量求和循环时对 NaN、异常和舍入的处理。
+
+
+----
+ vd[0] = (((vs1[0] + vs2[0]) + vs2[1]) + ...) + vs2[vl-1]
+----
 
 ===== 向量无序单宽浮点求和归约
 
@@ -1372,6 +2449,13 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 
 [[sec-vector-mask]]
 
+
+----
+ # Simple reductions.
+ vfwredosum.vs vd, vs2, vs1, vm # Ordered sum
+ vfwredusum.vs vd, vs2, vs1, vm # Unordered sum
+----
+
 === 向量掩码指令
 
 提供了若干指令，帮助操作存储在向量寄存器中的掩码值。
@@ -1396,7 +2480,33 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 
 [cols="1,1,1,1,6,6"]
 
+|===
+4+| inputs |
+
+| 0 | 0 | 1 | 1 | src1
+| 0 | 1 | 0 | 1 | src2
+|===
+
 向量掩码逻辑指令旨在与后续的掩码向量操作轻松融合，从而通过在使用之前将值移入 `v0` 来有效扩展谓词寄存器的数量。
+
+
+----
+vmand.mm vd, vs2, vs1   # vd.mask[i] =   vs2.mask[i] &&  vs1.mask[i]
+vmnand.mm vd, vs2, vs1  # vd.mask[i] = !(vs2.mask[i] &&  vs1.mask[i])
+vmandn.mm vd, vs2, vs1  # vd.mask[i] =   vs2.mask[i] && !vs1.mask[i]
+vmxor.mm  vd, vs2, vs1  # vd.mask[i] =   vs2.mask[i] ^^  vs1.mask[i]
+vmor.mm  vd, vs2, vs1   # vd.mask[i] =   vs2.mask[i] ||  vs1.mask[i]
+vmnor.mm  vd, vs2, vs1  # vd.mask[i] = !(vs2.mask[i] ||  vs1.mask[i])
+vmorn.mm  vd, vs2, vs1  # vd.mask[i] =   vs2.mask[i] || !vs1.mask[i]
+vmxnor.mm vd, vs2, vs1  # vd.mask[i] = !(vs2.mask[i] ^^  vs1.mask[i])
+----
+
+----
+vmmv.m vd, vs  => vmand.mm vd, vs, vs   # Copy mask register
+vmclr.m vd     => vmxor.mm vd, vd, vd   # Clear mask register
+vmset.m vd     => vmxnor.mm vd, vd, vd  # Set mask register
+vmnot.m vd, vs => vmnand.mm vd, vs, vs  # Invert bits
+----
 
 ==== 向量掩码中的计数操作 `vcpop.m`
 
@@ -1412,6 +2522,15 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 
 `vcpop.m` 指令的陷阱始终报告 `vstart` 为 0。如果 `vstart` 非零，则该指令会触发非法指令异常。
 
+
+----
+vcpop.m rd, vs2, vm
+----
+
+----
+vcpop.m rd, vs2, v0.t # x[rd] = sum_i ( vs2.mask[i] && v0.mask[i] )
+----
+
 ==== `vfirst` 查找第一个设置的掩码位
 
 `vfirst` 指令查找源掩码向量中值为 1 的最小编号的激活元素，并将该元素的索引写入通用寄存器（GPR）。如果没有激活元素的值为 1，则将 -1 写入 GPR。
@@ -1421,6 +2540,11 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 即使 `vl = 0`，`vfirst.m` 指令也会写入 `x[rd]`（值为 -1，因为没有激活的掩码元素）。
 
 `vfirst` 指令的陷阱始终报告 `vstart` 为 0。如果 `vstart` 非零，则该指令会触发非法指令异常。
+
+
+----
+vfirst.m rd, vs2, vm
+----
 
 ==== `vmsbf.m` 设置第一个掩码位之前的掩码位
 
@@ -1432,6 +2556,32 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 
 目标寄存器不能与源寄存器重叠，并且如果被屏蔽，也不能与掩码寄存器（'v0'）重叠。
 
+
+----
+    vmsbf.m vd, vs2, vm
+
+ # Example
+
+     7 6 5 4 3 2 1 0   Element number
+
+     1 0 0 1 0 1 0 0   v3 contents
+                       vmsbf.m v2, v3
+     0 0 0 0 0 0 1 1   v2 contents
+
+     1 0 0 1 0 1 0 1   v3 contents
+                       vmsbf.m v2, v3
+     0 0 0 0 0 0 0 0   v2
+
+     0 0 0 0 0 0 0 0   v3 contents
+                       vmsbf.m v2, v3
+     1 1 1 1 1 1 1 1   v2
+
+     1 1 0 0 0 0 1 1   v0 vcontents
+     1 0 0 1 0 1 0 0   v3 contents
+                       vmsbf.m v2, v3, v0.t
+     0 1 x x x x 1 1   v2 contents
+----
+
 ==== `vmsif.m` 设置包括第一个掩码位
 
 向量掩码设置包括第一个指令类似于设置前第一个，只是它还包括具有设置位的元素。
@@ -1441,6 +2591,28 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 `vmsif.m` 指令的异常总是报告 `vstart` 为 0。如果 `vstart` 非零，`vmsif` 指令会引发非法指令异常。
 
 目标寄存器不能与源寄存器重叠，并且如果被屏蔽，也不能与掩码寄存器（'v0'）重叠。
+
+
+----
+    vmsif.m vd, vs2, vm
+
+ # Example
+
+     7 6 5 4 3 2 1 0   Element number
+
+     1 0 0 1 0 1 0 0   v3 contents
+                       vmsif.m v2, v3
+     0 0 0 0 0 1 1 1   v2 contents
+
+     1 0 0 1 0 1 0 1   v3 contents
+                       vmsif.m v2, v3
+     0 0 0 0 0 0 0 1   v2
+
+     1 1 0 0 0 0 1 1   v0 vcontents
+     1 0 0 1 0 1 0 0   v3 contents
+                       vmsif.m v2, v3, v0.t
+     1 1 x x x x 1 1   v2 contents
+----
 
 ==== `vmsof.m` 仅设置第一个掩码位
 
@@ -1452,9 +2624,40 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 
 目标寄存器不能与源寄存器重叠，并且如果被屏蔽，也不能与掩码寄存器（'v0'）重叠。
 
+
+----
+    vmsof.m vd, vs2, vm
+
+ # Example
+
+     7 6 5 4 3 2 1 0   Element number
+
+     1 0 0 1 0 1 0 0   v3 contents
+                       vmsof.m v2, v3
+     0 0 0 0 0 1 0 0   v2 contents
+
+     1 0 0 1 0 1 0 1   v3 contents
+                       vmsof.m v2, v3
+     0 0 0 0 0 0 0 1   v2
+
+     1 1 0 0 0 0 1 1   v0 vcontents
+     1 1 0 1 0 1 0 0   v3 contents
+                       vmsof.m v2, v3, v0.t
+     0 1 x x x x 0 0   v2 contents
+----
+
 ==== 使用向量掩码指令的示例
 
 以下是一个向量化数据依赖退出循环的示例。
+
+
+----
+include::example/strcpy.s[lines=4..-1]
+----
+
+----
+include::example/strncpy.s[lines=4..-1]
+----
 
 ==== 向量 Iota 指令
 
@@ -1469,6 +2672,69 @@ viota.m 指令读取源向量掩码寄存器，并将该掩码寄存器中所有
 目标寄存器组不能与源寄存器重叠，并且如果被屏蔽，也不能与掩码寄存器（`v0`）重叠。
 
 `viota.m` 指令可以与内存散射指令（索引存储）结合使用，以执行向量压缩功能。
+
+
+----
+ viota.m vd, vs2, vm
+
+ # Example
+
+     7 6 5 4 3 2 1 0   Element number
+
+     1 0 0 1 0 0 0 1   v2 contents
+                       viota.m v4, v2 # Unmasked
+     2 2 2 1 1 1 1 0   v4 result
+
+     1 1 1 0 1 0 1 1   v0 contents
+     1 0 0 1 0 0 0 1   v2 contents
+     2 3 4 5 6 7 8 9   v4 contents
+                       viota.m v4, v2, v0.t # Masked, vtype.vma=0
+     1 1 1 5 1 7 1 0   v4 results
+----
+
+----
+# Compact non-zero elements from input memory array to output memory array
+#
+# size_t compact_non_zero(size_t n, const int* in, int* out)
+# {
+#   size_t i;
+#   int *p = out;
+#
+#   for (i=0; i<n; i++)
+#   {
+#       const int v = *in++;
+#       if (v != 0)
+#           *p++ = v;
+#   }
+#
+#   return (size_t) (p - out);
+# }
+#
+# a0 = n
+# a1 = &in
+# a2 = &out
+
+compact_non_zero:
+    li a6, 0                      # Clear count of non-zero elements
+loop:
+    vsetvli a5, a0, e32, m8, ta, ma   # 32-bit integers
+    vle32.v v8, (a1)               # Load input vector
+      sub a0, a0, a5               # Decrement number done
+      slli a5, a5, 2               # Multiply by four bytes
+    vmsne.vi v0, v8, 0             # Locate non-zero values
+      add a1, a1, a5               # Bump input pointer
+    vcpop.m a5, v0                 # Count number of elements set in v0
+    viota.m v16, v0                # Get destination offsets of active elements
+      add a6, a6, a5               # Accumulate number of elements
+    vsll.vi v16, v16, 2, v0.t      # Multiply offsets by four bytes
+      slli a5, a5, 2               # Multiply number of non-zero elements by four bytes
+    vsuxei32.v v8, (a2), v16, v0.t # Scatter using scaled viota results under mask
+      add a2, a2, a5               # Bump output pointer
+      bnez a0, loop                # Any more?
+
+      mv a0, a6                    # Return count
+      ret
+----
 
 ==== 向量元素索引指令
 
@@ -1506,6 +2772,12 @@ vid.v vd, vm  # 将元素 ID 写入目标。
 
 与 `vmv.x.s` 和 `vmv.s.x` 的屏蔽版本（vm=0）对应的编码是保留的。
 
+
+----
+vmv.x.s rd, vs2  # x[rd] = vs2[0] (vs1=0)
+vmv.s.x vd, rs1  # vd[0] = x[rs1] (vs2=0)
+----
+
 ==== 浮点标量移动指令
 
 浮点标量读/写指令在标量 `f` 寄存器和向量寄存器的元素 0 之间传输单个值。该指令忽略 LMUL 和向量寄存器组。
@@ -1519,6 +2791,12 @@ vid.v vd, vm  # 将元素 ID 写入目标。
 因此，当 `vl`=0 时，无论 `vstart` 如何，目标向量寄存器组中的元素都不会被更新。
 
 与 `vfmv.f.s` 和 `vfmv.s.f` 的屏蔽版本（`vm=0`）对应的编码是保留的。
+
+
+----
+vfmv.f.s rd, vs2  # f[rd] = vs2[0] (rs1=0)
+vfmv.s.f vd, rs1  # vd[0] = f[rs1] (vs2=0)
+----
 
 ==== 向量滑动指令
 
@@ -1554,6 +2832,23 @@ OFFSET 是偏移量，可以来自 x 寄存器或 5 位立即数
 
 源的起始索引可以通过 `rs1` 指定的 `x` 寄存器中的无符号整数来指定，也可以通过一个 5 位的立即数来指定，并且该立即数会零扩展为 XLEN 位。如果 XLEN > SEW，偏移量不会被截断为 SEW 位。
 
+
+----
+vslidedown.vx vd, vs2, rs1, vm       # vd[i] = vs2[i+x[rs1]]
+vslidedown.vi vd, vs2, uimm, vm      # vd[i] = vs2[i+uimm]
+----
+
+----
+vslidedown behavior for source elements for element i in slide (vstart < vl)
+                0 <= i+OFFSET < VLMAX   src[i] = vs2[i+OFFSET]
+            VLMAX <= i+OFFSET           src[i] = 0
+
+vslidedown behavior for destination element i in slide (vstart < vl)
+                 0 <= i < vstart         Unchanged
+            vstart <= i < vl             vd[i] = src[i] if v0.mask[i] enabled
+                vl <= i < VLMAX          Follow tail policy
+----
+
 ===== 向量单元素向上滑动指令
 
 提供了一些变体的滑动指令，它们每次只滑动一个元素，但也允许在空出的位置插入标量整数值。
@@ -1568,9 +2863,28 @@ OFFSET 是偏移量，可以来自 x 寄存器或 5 位立即数
 
 [[sec-vfslide1up]]
 
+
+----
+vslide1up.vx  vd, vs2, rs1, vm        # vd[0]=x[rs1], vd[i+1] = vs2[i]
+----
+
+----
+vslide1up behavior when vl > 0
+
+                  i < vstart  unchanged
+              0 = i = vstart  vd[i] = x[rs1] if v0.mask[i] enabled
+max(vstart, 1) <= i < vl      vd[i] = vs2[i-1] if v0.mask[i] enabled
+            vl <= i < VLMAX   Follow tail policy
+----
+
 ===== 向量浮点单元素向上滑动指令
 
 `vfslide1up` 指令的定义类似于 `vslide1up`，但它的标量参数来自 `f` 寄存器。
+
+
+----
+vfslide1up.vf vd, vs2, rs1, vm        # vd[0]=f[rs1], vd[i+1] = vs2[i]
+----
 
 ===== 向量单元素向下滑动指令
 
@@ -1592,6 +2906,11 @@ vslide1down 行为
 
 `vfslide1down` 指令的定义类似于 `vslide1down`，但它的标量参数来自 f 寄存器。
 
+
+----
+vfslide1down.vf vd, vs2, rs1, vm      # vd[i] = vs2[i+1], vd[vl-1]=f[rs1]
+----
+
 ==== 向量寄存器收集指令
 
 向量寄存器收集指令从第一个源向量寄存器组读取元素，这些元素的位置由第二个源向量寄存器组给出。第二个向量中的索引值被视为无符号整数。源向量可以在任何索引 < VLMAX 处读取，而不考虑 `vl`。要写入目标寄存器的最大元素数由 `vl` 给出，超过 `vl` 的剩余元素将根据当前的尾部策略处理（参见 <<sec-agnostic>>）。该操作可以被屏蔽，并且对于未激活元素会遵循掩码无关/未干扰策略。
@@ -1608,6 +2927,17 @@ vslide1down 行为
 
 对于任何 `vrgather` 指令，目标向量寄存器组不能与源向量寄存器组重叠，违背这一要求的指令编码是被保留的。
 
+
+----
+vrgather.vv vd, vs2, vs1, vm     # vd[i] = (vs1[i] >= VLMAX) ? 0 : vs2[vs1[i]];
+vrgatherei16.vv vd, vs2, vs1, vm # vd[i] = (vs1[i] >= VLMAX) ? 0 : vs2[vs1[i]];
+----
+
+----
+vrgather.vx vd, vs2, rs1, vm  # vd[i] = (x[rs1] >= VLMAX) ? 0 : vs2[x[rs1]]
+vrgather.vi vd, vs2, uimm, vm # vd[i] =  (uimm >= VLMAX)  ? 0 : vs2[uimm]
+----
+
 ==== 向量压缩指令
 
 向量压缩指令允许从源向量寄存器组中，由向量掩码寄存器选中的元素被打包到目标向量寄存器组的起始位置，形成连续的元素。
@@ -1622,9 +2952,56 @@ vslide1down 行为
 
 虽然可能，但 `vcompress` 是少数几个较难在非零 `vstart` 的情况下重启的指令之一，因此假设实现通常会选择从元素 0 开始重启，而不是从非零的 `vstart` 开始。这意味着，`vstart` 之后的目标寄存器中的元素已经被更新。
 
+
+----
+vcompress.vm vd, vs2, vs1  # Compress into vd elements of vs2 where vs1 is enabled
+----
+
+----
+Example use of vcompress instruction
+
+8 7 6 5 4 3 2 1 0   Element number
+
+1 1 0 1 0 0 1 0 1   v0
+8 7 6 5 4 3 2 1 0   v1
+1 2 3 4 5 6 7 8 9   v2
+                        vsetivli     t0, 9, e8, m1, tu, ma
+                        vcompress.vm v2, v1, v0
+1 2 3 4 8 7 5 2 0   v2
+----
+
 ===== 向量合成指令 `vdecompress`
 
 没有提供逆向的 `vdecompress`，因为这个操作可以通过 iota 和一个掩码的 vrgather 来方便地合成：
+
+
+----
+Desired functionality of 'vdecompress'
+7 6 5 4 3 2 1 0     # vid
+
+      e d c b a     # packed vector of 5 elements
+1 0 0 1 1 1 0 1     # mask vector of 8 elements
+p q r s t u v w     # destination register before vdecompress
+
+e q r d c b v a     # result of vdecompress
+----
+
+----
+# v0 holds mask
+# v1 holds packed data
+# v11 holds input expanded vector and result
+viota.m v10, v0                 # Calc iota from mask in v0
+vrgather.vv v11, v1, v10, v0.t  # Expand into destination
+----
+
+----
+p q r s t u v w    # v11 destination register
+      e d c b a    # v1 source vector
+1 0 0 1 1 1 0 1    # v0 mask vector
+
+4 4 4 3 2 1 1 0    # v10 result of viota.m
+e q r d c b v a    # v11 destination after vrgather using viota.m under mask
+----
 
 ==== 整个向量寄存器移动
 
@@ -1647,6 +3024,16 @@ NREG 的值必须为 1、2、4 或 8，并且 `simm[4:0]` 的值除了 0、1、3
 源向量寄存器和目标向量寄存器的编号必须与向量寄存器组的大小对齐，其他向量寄存器编号的编码是保留的。
 
 未来的扩展可能会放宽向量寄存器对齐的限制
+
+
+----
+vmv<nr>r.v vd, vs2  # General form
+
+vmv1r.v v1, v2   #  Copy v1=v2
+vmv2r.v v10, v12 #  Copy v10=v12; v11=v13
+vmv4r.v v4, v8   #  Copy v4=v8; v5=v9; v6=v10; v7=v11
+vmv8r.v v0, v8   #  Copy v0=v8; v1=v9; ...;  v7=v15
+----
 
 === 异常处理
 
@@ -1717,6 +3104,17 @@ NREG 的值必须为 1、2、4 或 8，并且 `simm[4:0]` 的值除了 0、1、3
 
 [%autowidth,float="center",align="center",options="header"]
 
+|===
+| Extension  | Minimum VLEN
+
+| Zvl32b     | 32
+| Zvl64b     | 64
+| Zvl128b    | 128
+| Zvl256b    | 256
+| Zvl512b    | 512
+| Zvl1024b   | 1024
+|===
+
 更长的向量长度扩展应遵循相同的模式。
 
 每个向量长度扩展实际上包含所有较短的向量长度扩展。
@@ -1734,6 +3132,16 @@ NREG 的值必须为 1、2、4 或 8，并且 `simm[4:0]` 的值除了 0、1、3
 [cols="1,1,2,1,1"]
 
 [%autowidth,float="center",align="center",options="header"]
+
+|===
+| Extension | Minimum VLEN | Supported EEW |  FP32 | FP64
+
+| Zve32x    | 32    | 8, 16, 32     |   N   |  N
+| Zve32f    | 32    | 8, 16, 32     |   Y   |  N
+| Zve64x    | 64    | 8, 16, 32, 64 |   N   |  N
+| Zve64f    | 64    | 8, 16, 32, 64 |   Y   |  N
+| Zve64d    | 64    | 8, 16, 32, 64 |   Y   |  Y
+|===
 
 Zve32f 和 Zve64x 扩展依赖于 Zve32x 扩展。
 Zve64f 扩展依赖于 Zve32f 和 Zve64x 扩展。
@@ -1801,7 +3209,9 @@ V 扩展依赖 F 和 D 扩展，并实现所有向量浮点指令（见 <<sec-ve
 
 ====
 与其他 RISC-V 扩展一样，可以在同一 ISA 字符串中包含重叠的扩展。例如，RV64GCV 和 RV64GCV_Zve64f 都是有效且等效的 ISA 字符串，RV64GCV_Zve64f_Zve32x_Zvl128b 也是有效的。
-Zvfhmin：最小半精度浮点向量扩展
+====
+
+==== Zvfhmin：最小半精度浮点向量扩展
 
 Zvfhmin 扩展提供对 IEEE 754-2008 binary16 向量的最小支持，添加了 binary16 和 binary32 之间的转换指令。当实现 Zvfhmin 扩展时，在 SEW=16 时 vfwcvt.f.f.v 和 vfncvt.f.f.w 指令将被定义。这些指令的 EEW=16 浮点操作数采用 binary16 格式。
 

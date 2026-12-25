@@ -53,6 +53,11 @@ ELP状态在硬件线程（hart）复位时初始化为NO_LP_EXPECTED。
 [[IND_CALL_JMP]]
 
 [listing]
+----
+
+  is_lp_expected = ( (JALR || C.JR || C.JALR) &&
+                     (rs1 != x1) && (rs1 != x5) && (rs1 != x7) ) ? 1 : 0;
+----
 
 使用JALR、C.JALR或C.JR且rs1为x7的间接分支称为软件保护分支。此类分支不需要着陆在LPAD指令上，因此不会将ELP设置为LP_EXPECTED。
 
@@ -101,6 +106,20 @@ ELP 为 LP_EXPECTED 且 LPL 不为零，并且 LPL 与 x7 寄存器中31:12位�
 ....
 
 [listing]
+----
+if (xLPE == 1 && ELP == LP_EXPECTED)
+    // If PC not 4-byte aligned then software-check exception
+    if pc[1:0] != 0
+        raise software-check exception
+    // If landing pad label not matched -> software-check exception
+    else if (inst.LPL != x7[31:12] && inst.LPL != 0)
+        raise software-check exception
+    else
+        ELP = NO_LP_EXPECTED
+else
+    no-op
+endif
+----
 
 [[unpriv-backward]]
 
@@ -187,6 +206,12 @@ SSPUSH 和 C.SSPUSH 指令的操作如下：
 SSPUSH 和 C.SSPUSH 操作
 
 [listing]
+----
+if (xSSE == 1)
+    mem[ssp - (XLEN/8)] = X(src)  # Store src value to ssp - XLEN/8
+    ssp = ssp - (XLEN/8)          # decrement ssp by XLEN/8
+endif
+----
 
 ssp 仅在成功完成对影子栈的存储操作后，才会被 SSPUSH 和 C.SSPUSH 指令递减。
 
@@ -232,7 +257,20 @@ SSPOPCHK 指令及其压缩形式 C.SSPOPCHK 可用于从影子栈弹出影子�
 ====
 将返回地址存储在两个栈上可以保持调用栈布局和应用程序二进制接口（ABI）的一致性，同时还能检测常规栈上返回地址的篡改。使用影子栈的非叶子函数的序言和尾声部分如下：
 
+====
 [listing]
+----
+    function_entry:
+        addi sp,sp,-8  # push link register x1
+        sd x1,(sp)     # on regular stack
+        sspush x1      # push link register x1 on shadow stack
+         :
+        ld x1,(sp)     # pop link register x1 from regular stack
+        addi sp,sp,8
+        sspopchk x1    # fault if x1 not equal to shadow
+                       # return address
+        ret
+----
 
 此示例展示了使用 x1 寄存器作为链接寄存器的情况。或者，也可以使用 x5 寄存器作为链接寄存器。
 
@@ -243,7 +281,21 @@ C.SSPOPCHK 和 SSPOPCHK 指令执行加载操作的方式与现有的加载指�
 
 SSPOPCHK 和 C.SSPOPCHK 指令的操作如下：
 
+====
 [listing]
+----
+if (xSSE == 1)
+    temp = mem[ssp]            # Load temp from address in ssp and
+    if temp != X(src)          # Compare temp to value in src and
+                               # cause a software-check exception
+                               # if they are not bitwise equal.
+                               # Only x1 and x5 may be used as src
+       raise software-check exception
+    else
+       ssp = ssp + (XLEN/8)    # increment ssp by XLEN/8.
+    endif
+endif
+----
 
 如果从 ssp 指向的地址加载的值与 rs1 中的值不匹配，则会引发软件检查异常（cause=18），并将 __x__tval 设置为“影子栈故障（code=3）”。由 SSPOPCHK/C.SSPOPCHK 引发的软件检查异常的优先级低于加载/存储/原子内存操作（AMO）访问故障异常。
 
@@ -254,9 +306,19 @@ SSPOPCHK 和 C.SSPOPCHK 指令的操作如下：
 ====
 当 ABI 使用 x1 作为链接寄存器时，使用压缩指令 C.SSPUSH x1 压入影子栈的效率最高，因为链接寄存器可以直接压入，而无需在函数序言中进行寄存器到寄存器的移动。要使用压缩指令 C.SSPOPCHK x5，函数应从常规栈中将返回地址弹出到备用链接寄存器 x5 中，并使用 C.SSPOPCHK x5 将返回地址与存储在影子栈上的影子副本进行比较。然后，函数使用 C.JR x5 跳转到返回地址。
 
-[listing]
 ====
-
+[listing]
+----
+    function_entry:
+        c.addi sp,sp,-8  # push link register x1
+        c.sd x1,(sp)     # on regular stack
+        c.sspush x1      # push link register x1 on shadow stack
+         :
+        c.ld x5,(sp)     # pop link register x5 from regular stack
+        c.addi sp,sp,8
+        c.sspopchk x5    # fault if x5 not equal to shadow return address
+        c.jr x5
+----
 [NOTE]
 
 ====
@@ -296,17 +358,39 @@ SSRDP 指令不支持将 rd 编码为 x0。
 SSRDP 指令的操作如下：
 
 [listing]
+----
+if (xSSE == 1)
+    X(dst) = ssp
+else
+    X(dst) = 0
+endif
+----
 
 ====
 当使用Zimop的扩展未实现或未激活时，Zimop将0写入rd的特性可用于确定Zicfiss扩展是否激活。例如，展开影子堆栈的函数可以通过动态检测Zicfiss扩展是否激活来跳过展开操作。
 
 可以使用如下示例序列
 
+====
 [listing]
+----
+  if privilege_mode != M && menvcfg.SSE == 0
+      raise illegal-instruction exception
+  else if S-mode not implemented
+      raise illegal-instruction exception
+  else if privilege_mode == U && senvcfg.SSE == 0
+      raise illegal-instruction exception
+  else if privilege_mode == VS && henvcfg.SSE == 0
+      raise virtual-instruction  exception
+  else if privilege_mode == VU && senvcfg.SSE == 0
+      raise virtual-instruction  exception
+  else
+      X(rd) = mem[X(rs1)]
+      mem[X(rs1)] = X(rs2)
+  endif
+----
 
 为了支持此类代码序列的使用，操作系统和运行时环境不得将影子栈定位在地址 0 处。
-====
-
 [NOTE]
 
 ====
@@ -326,10 +410,30 @@ SSRDP 指令的操作如下：
 ], config:{lanes: 1, hspace:1024}}
 ....
 
+====
 [listing]
+----
+  if privilege_mode != M && menvcfg.SSE == 0
+      raise illegal-instruction exception
+  else if S-mode not implemented
+      raise illegal-instruction exception
+  else if privilege_mode == U && senvcfg.SSE == 0
+      raise illegal-instruction exception
+  else if privilege_mode == VS && henvcfg.SSE == 0
+      raise virtual-instruction  exception
+  else if privilege_mode == VU && senvcfg.SSE == 0
+      raise virtual-instruction  exception
+  else
+      temp[31:0] = mem[X(rs1)]
+      X(rd) = SignExtend(temp[31:0])
+      mem[X(rs1)] = X(rs2)[31:0]
+  endif
+----
 ====
 
 [[SSAMOSWAP]]
+
+====
 
 ==== 从影子堆栈位置原子交换
 
@@ -350,10 +454,56 @@ SSRDP 指令的操作如下：
 对于RV32，SSAMOSWAP.W原子地从rs1中的影子堆栈位置地址加载一个32位数据值，将加载的值放入寄存器rd，并将rs2中持有的32位值存储到rs1中的原始地址。SSAMOSWAP.D（仅限RV64）与SSAMOSWAP.W类似，但操作的是64位数据值。
 
 [listing]
+----
+# a0 hold pointer to top of new shadow stack to switch to
+stack_switch:
+   ssrdp ra
+   beqz ra, 2f                    # skip if Zicfiss not active
+   ssamoswap.d ra, x0,  (a0)      # ra=*[a0] and *[a0]=0
+   beq         ra, a0,  1f        # [a0] must be == [ra]
+   unimp                          # else crash
+1: addi        ra, ra,  XLEN/8    # pop the checkpoint
+   csrrw       ra, ssp, ra        # swap ssp: ra=ssp, ssp=ra
+   addi        ra, ra,  -(XLEN/8) # checkpoint = "old ssp - XLEN/8"
+   ssamoswap.d x0, ra,  (ra)      # Save checkpoint at "old ssp - XLEN/8"
+2:
+----
 
 对于RV64，SSAMOSWAP.W原子地从rs1中的影子堆栈位置地址加载一个32位数据值，将加载的值进行符号扩展并放入rd，并将rs2中值的低32位存储到rs1中的原始地址。
 
 [listing]
+----
+setjmp() {
+    :
+    :
+    // read and save the shadow stack pointer to jmp_buf
+    asm("ssrdp %0" : "=r"(cur_ssp):);
+    jmp_buf->saved_ssp = cur_ssp;
+    :
+    :
+}
+longjmp() {
+    :
+    // Read current shadow stack pointer and
+    // compute number of call frames to unwind
+    asm("ssrdp %0" : "=r"(cur_ssp):);
+    // Skip the unwind if backward-edge CFI not active
+    asm("beqz %0, back_cfi_not_active" : "=r"(cur_ssp):);
+    // Unwind the frames in a loop
+    while ( jmp_buf->saved_ssp > cur_ssp ) {
+        // advance by a maximum of 4K at a time to avoid
+        // unwinding past bounds of the shadow stack
+        cur_ssp = ( (jmp_buf->saved_ssp - cur_ssp) >= 4096 ) ?
+                  (cur_ssp + 4096) : jmp_buf->saved_ssp;
+        asm("csrw ssp, %0" : :  "r" (cur_ssp));
+        // Test if unwound past the shadow stack bounds
+        asm("sspush x5");
+        asm("sspopchk x5");
+    }
+back_cfi_not_active:
+    :
+}
+----
 
 正如A扩展中的AMO指令一样，SSAMOSWAP.W/D要求rs1中持有的地址自然对齐到操作数的大小（即，对于__双字__为八字节对齐，对于__字__为四字节对齐）。如果地址未自然对齐，则适用相同的异常选项。
 
@@ -372,9 +522,9 @@ SSRDP 指令的操作如下：
 ====
 以下是从新影子堆栈恢复影子堆栈指针并将旧影子堆栈指针保存在旧影子堆栈上的示例序列：
 
+====
 [listing]
 
 此序列使用了ra寄存器。如果执行此序列的特权模式可能被中断，则陷阱处理程序应将ra保存在影子堆栈本身上。在那里，它受到保护，防止被篡改，并且可以在从陷阱返回之前恢复。
 
 当监管者创建一个新的影子堆栈时，它需要在该堆栈的最高地址存储一个检查点。这使得可以使用本说明中概述的过程切换影子堆栈指针。SSAMOSWAP.W/D指令可用于存储此检查点。当SSAMOSWAP.W/D操作的内存位置上的旧值不需要时，rd可以设置为x0。
-====

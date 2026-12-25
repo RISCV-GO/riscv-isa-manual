@@ -140,6 +140,8 @@ _b_ 是加载操作，并且在程序顺序中 _a_ 和 _b_ 之间存在一些存
 
 _b_ 是存储操作，并且在程序顺序中 _a_ 和 _b_ 之间存在一些指令 _m_，_m_ 对 _a_ 具有地址依赖性
 
+====
+
 ==== 内存模型公理
 
 只有当存在一个全局内存顺序，既符合保留程序顺序，又满足加载值公理、原子性公理和进展公理时，RISC-V 程序的执行才算遵守 RVWMO 内存一致性模型。
@@ -178,6 +180,13 @@ _b_ 是存储操作，并且在程序顺序中 _a_ 和 _b_ 之间存在一些指
 
 [%autowdith,float="center",align="center",cols="<,<,<",options="header",]
 
+|===
+|Name |Portions Tracked as Independent Units |Aliases
+|_fflags_ |Bits 4, 3, 2, 1, 0 |_fcsr_
+|_frm_ |entire CSR |_fcsr_
+|_fcsr_ |Bits 7-5, 4, 3, 2, 1, 0 |_fflags_, _frm_
+|===
+
 只读 CSR 未列出，因为它们不参与语法依赖性的定义。
 
 [[source-dest-regs]]
@@ -212,33 +221,306 @@ RV64I 基础整数指令集
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
 
+|===
+| |Source Registers |Destination Registers |Accumulating CSRs|
+
+|_LWU_ † |_rs1_  ^A^ |_rd_ | |
+
+|_LD_ † |_rs1_  ^A^ |_rd_ | |
+
+|SD |_rs1_  ^A^, _rs2_ ^D^ | | |
+
+|SLLI | _rs1_ | _rd_ | |
+
+|SRLI | _rs1_ | _rd_ | |
+
+|SRAI | _rs1_ | _rd_ | |
+
+|ADDIW | _rs1_ | _rd_ | |
+
+|SLLIW | _rs1_ | _rd_ | |
+
+|SRLIW | _rs1_ | _rd_ | |
+
+|SRAIW | _rs1_ | _rd_ | |
+
+|ADDW | _rs1_, _rs2_ |_rd_ ||
+
+|SUBW | _rs1_, _rs2_ |_rd_ ||
+
+|SLLW | _rs1_, _rs2_ |_rd_ ||
+
+|SRLW | _rs1_, _rs2_ |_rd_ ||
+
+|SRAW | _rs1_, _rs2_ |_rd_ ||
+|===
+
 .RV32M 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
+
+|===
+| |Source Registers |Destination Registers |Accumulating CSRs|
+
+|MUL | _rs1_, _rs2_ |_rd_ ||
+
+|MULH | _rs1_, _rs2_ |_rd_ ||
+
+|MULHSU |_rs1_, _rs2_ |_rd_ ||
+
+|MULHU |_rs1_, _rs2_ |_rd_ ||
+
+|DIV |_rs1_, _rs2_ |_rd_ ||
+
+|DIVU |_rs1_, _rs2_ |_rd_ ||
+
+|REM |_rs1_, _rs2_ |_rd_ ||
+
+|REMU |_rs1_, _rs2_ |_rd_ ||
+|===
 
 RV64M 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
 
+|===
+||Source Registers |Destination Registers |Accumulating CSRs|
+
+|MULW |_rs1_, _rs2_ |_rd_ ||
+
+|DIVW |_rs1_, _rs2_ |_rd_ ||
+
+|DIVUW |_rs1_, _rs2_ |_rd_ ||
+
+|REMW |_rs1_, _rs2_ |_rd_ ||
+
+|REMUW |_rs1_, _rs2_ |_rd_ ||
+|===
+
 RV32A 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
+
+|===
+||Source Registers |Destination Registers |Accumulating CSRs|
+
+|LR.W† | _rs1_  ^A^ | _rd_ | |
+
+|SC.W† | _rs1_  ^A^, _rs2_ ^D^ | _rd_ ^*^ | | ^*^ if successful
+
+|AMOSWAP.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOADD.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOXOR.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOAND.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOOR.W† |_rs1_ ^A^, _rs2_^D^ |_rd_ | |
+
+|AMOMIN.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOMAX.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOMINU.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOMAXU.W† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ | |
+
+|===
 
 RV64A 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
 
+|===
+
+| |Source Registers |Destination Registers |Accumulating CSRs|
+
+|LR.D† |_rs1_  ^A^ |_rd_ | |
+
+|SC.D† |_rs1_ ^A^, _rs2_ ^D^ |_rd_ ^*^ | |^*^if successful
+
+|AMOSWAP.D† |_rs1_  ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOADD.D† |_rs1_  ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOXOR.D† |_rs1_  ^A^, _rs2_ ^D^ |_rd_ | |
+
+|AMOAND.D† |_rs1_  ^A^, _rs2_^D^ |_rd_ | |
+
+|AMOOR.D† |_rs1_ ^A^, _rs2_^D^ |_rd_ | |
+
+|AMOMIN.D† |_rs1_ ^A^, _rs2_^D^ |_rd_ | |
+
+|AMOMAX.D† |_rs1_ ^A^, _rs2_^D^ |_rd_ | |
+
+|AMOMINU.D† |_rs1_ ^A^, _rs2_^D^ |_rd_ | |
+
+|AMOMAXU.D† |_rs1_ ^A^, _rs2_^D^ |_rd_ | |
+
+|===
+
 RV32F 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
+
+|===
+
+| |Source Registers |Destination Registers |Accumulating CSRs |
+
+
+|FLW† |_rs1_ ^A^ |_rd_ | |
+
+|FSW |_rs1_ ^A^, _rs2_^D^ | | |
+
+|FMADD.S |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FMSUB.S |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FNMSUB.S |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FNMADD.S |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FADD.S |_rs1_, _rs2_, frm^*^ |_rd_ |NV, OF, NX |^*^if rm=111
+
+|FSUB.S |_rs1_, _rs2_, frm^*^ |_rd_ |NV, OF, NX |^*^if rm=111
+
+|FMUL.S |_rs1_, _rs2_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FDIV.S |_rs1_, _rs2_, frm^*^ |_rd_ |NV, DZ, OF, UF, NX |^*^if rm=111
+
+|FSQRT.S |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FSGNJ.S |_rs1_, _rs2_ |_rd_ | |
+
+|FSGNJN.S |_rs1_, _rs2_ |_rd_ | |
+
+|FSGNJX.S |_rs1_, _rs2_ |_rd_ | |
+
+|FMIN.S |_rs1_, _rs2_ |_rd_ |NV |
+
+|FMAX.S |_rs1_, _rs2_ |_rd_ |NV |
+
+|FCVT.W.S |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FCVT.WU.S |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FMV.X.W |_rs1_ |_rd_ | |
+
+|FEQ.S |_rs1_, _rs2_ |_rd_ |NV |
+
+|FLT.S |_rs1_, _rs2_ |_rd_ |NV |
+
+|FLE.S |_rs1_, _rs2_ |_rd_ |NV |
+
+|FCLASS.S |_rs1_ |_rd_ | |
+
+|FCVT.S.W |_rs1_, frm^*^ |_rd_ |NX |^*^if rm=111
+
+|FCVT.S.WU |_rs1_, frm^*^ |_rd_ |NX |^*^if rm=111
+
+|FMV.W.X |_rs1_ |_rd_ | |
+
+|===
 
 RV64F 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
 
+|===
+| |Source Registers |Destination Registers |Accumulating CSRs|
+
+|FCVT.L.S |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FCVT.LU.S |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FCVT.S.L |_rs1_, frm^*^ |_rd_ |NX |^*^if rm=111
+
+|FCVT.S.LU |_rs1_, frm^*^ |_rd_ |NX |^*^if rm=111
+
+|===
+
 RV32D 标准扩展
 
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
 
+|===
+
+| |Source Registers|Destination Registers |Accumulating CSRs |
+
+
+|FLD† |_rs1_ ^A^ |_rd_ | |
+
+|FSD |_rs1_ ^A^, _rs2_^D^ | | |
+
+|FMADD.D |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FMSUB.D |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FNMSUB.D |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FNMADD.D |_rs1_, _rs2_, _rs3_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FADD.D |_rs1_, _rs2_, frm^*^ |_rd_ |NV, OF, NX |^*^if rm=111
+
+|FSUB.D |_rs1_, _rs2_, frm^*^ |_rd_ |NV, OF, NX |^*^if rm=111
+
+|FMUL.D |_rs1_, _rs2_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FDIV.D |_rs1_, _rs2_, frm^*^ |_rd_ |NV, DZ, OF, UF, NX |^*^if rm=111
+
+|FSQRT.D |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FSGNJ.D |_rs1_, _rs2_ |_rd_ | |
+
+|FSGNJN.D |_rs1_, _rs2_ |_rd_ | |
+
+|FSGNJX.D |_rs1_, _rs2_ |_rd_ | |
+
+|FMIN.D |_rs1_, _rs2_ |_rd_ |NV |
+
+|FMAX.D |_rs1_, _rs2_ |_rd_ |NV |
+
+|FCVT.S.D |_rs1_, frm^*^ |_rd_ |NV, OF, UF, NX |^*^if rm=111
+
+|FCVT.D.S |_rs1_ |_rd_ |NV |
+
+|FEQ.D |_rs1_, _rs2_ |_rd_ |NV |
+
+|FLT.D |_rs1_, _rs2_ |_rd_ |NV |
+
+|FLE.D |_rs1_, _rs2_ |_rd_ |NV |
+
+|FCLASS.D |_rs1_ |_rd_ | |
+
+|FCVT.W.D |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FCVT.WU.D |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FCVT.D.W |_rs1_ |_rd_ | |
+
+|FCVT.D.WU |_rs1_ |_rd_ | |
+
+|===
+
 RV64D 标准扩展
 [%autowidth.stretch,float="center",align="center",cols="<,<,<,<,<",options="header"]
+
+|===
+
+| |Source Registers |Destination Registers |Accumulating CSRs |
+
+|FCVT.L.D |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FCVT.LU.D |_rs1_, frm^*^ |_rd_ |NV, NX |^*^if rm=111
+
+|FMV.X.D |_rs1_ |_rd_ | |
+
+|FCVT.D.L |_rs1_, frm^*^ |_rd_ |NX |^*^if rm=111
+
+|FCVT.D.LU |_rs1_, frm^*^ |_rd_ |NX |^*^if rm=111
+
+|FMV.D.X |_rs1_ |_rd_ | |
+
+|===
+

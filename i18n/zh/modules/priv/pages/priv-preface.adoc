@@ -168,6 +168,75 @@
 
 [%autowidth,float="center",align="center",cols="^,<,^",options="header",]
 
+|===
+|Module |Version |Status
+|*Machine ISA* +
+*Smstateen Extension* +
+*Smcsrind/Sscsrind Extension* +
+*Smepmp Extension* +
+*Smcntrpmf Extension* +
+*Smrnmi Extension* +
+*Smcdeleg Extension* +
+*Smdbltrp Extension* +
+*Supervisor ISA* +
+*Svade Extension* +
+*Svnapot Extension* +
+*Svpbmt Extension* +
+*Svinval Extension* +
+*Svadu Extension* +
+*Sstc Extension* +
+*Sscofpmf Extension* +
+*Ssdbltrp Extension* +
+*Ssqosid Extension* +
+*Hypervisor ISA* +
+*Shlcofideleg Extension* +
+*Svvptc Extension*
+
+|*1.13* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.13* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0*
+
+|*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified*
+|===
+
 自机器和监管者ISA版本1.12以来，进行了以下更改。虽然这些更改并不严格向后兼容，但预计不会在实际中引起软件可移植性问题：
 
 将misa.MXL重新定义为只读，使MXLEN成为常量。
@@ -207,6 +276,72 @@
 
 [%autowidth,float="center",align="center",cols="^,<,^",options="header",]
 
+|===
+|Module |Version |Status
+|*Machine ISA* +
+*Smstateen Extension* +
+*Smcsrind/Sscsrind Extension* +
+*Smepmp* +
+*Smcntrpmf* +
+*Smrnmi Extension* +
+*Smcdeleg* +
+*Smdbltrp* +
+*Supervisor ISA* +
+*Svade Extension* +
+*Svnapot Extension* +
+*Svpbmt Extension* +
+*Svinval Extension* +
+*Svadu Extension* +
+*Sstc* +
+*Sscofpmf* +
+*Ssdbltrp* +
+*Hypervisor ISA* +
+*Shlcofideleg* +
+*Svvptc*
+
+|*1.13* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.13* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0*
+
+|*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified*
+|===
+
 自版本1.11以来，进行了以下更改。虽然这些更改并不严格向后兼容，但预计不会在实际中引起软件可移植性问题：
 
 更改了MRET和SRET，使其在离开M模式时清除mstatus.MPRV。
@@ -244,6 +379,28 @@ PMP重置值现在由平台定义。
 最后，虚拟机监控程序架构提案已进行了广泛修订。
 
 [%autowidth,float="center",align="center",cols="^,<,^",options="header",]
+
+|===
+|Module |Version |Status
+|*Machine ISA* +
+*Supervisor ISA* +
+*Svnapot Extension* +
+*Svpbmt Extension* +
+*Svinval Extension* +
+*Hypervisor ISA* +
+|*1.12* +
+*1.12* +
+*1.0* +
+*1.0* +
+*1.0* +
+*1.0* +
+|*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified* +
+*Ratified*
+|===
 
 从版本1.10开始的变化包括：
 

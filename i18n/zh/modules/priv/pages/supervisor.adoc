@@ -129,7 +129,9 @@ SUM 机制不允许 S 模式软件执行用户代码页中的指令。在监管�
 
 一些非 POSIX 单地址空间操作系统确实允许某些特权软件在监管模式下部分执行，而大部分程序则在用户模式下运行，所有程序都在共享地址空间中运行。这种情况可以通过在多个虚拟地址上映射具有不同权限的物理代码页来实现，也可以在指令页故障处理程序的协助下，指导监管软件使用备用映射。
 
-= sstatus 寄存器中的尾数控制
+====
+
+===== sstatus 寄存器中的尾数控制
 
 UBE 位是一个 WARL 字段，用于控制 U 模式下显式内存访问的字节序，可能与 S 模式下内存访问的字节序不同。实现过程中，可以将 UBE 设置为只读字段，并始终指定与 S 模式相同的结束符。
 
@@ -185,7 +187,21 @@ stvec 中的 BASE 字段可以容纳任何有效的虚拟地址或物理地址�
 
 [%autowidth,float="center",align="center",cols=">,^,<",options="header",]
 
+|===
+|Value |Name |Description
+|0 +
+1 +
+{ge}2
+|Direct +
+Vectored
+|All exceptions set `pc` to BASE. +
+Asynchronous interrupts set `pc` to BASE+4{times}cause. +
+_Reserved_
+|===
+
 MODE 字段的编码请参阅 Encoding of stvec MODE field（stvec MODE 字段编码）。当 MODE=Direct 时，所有进入上位机模式的陷阱都会导致 pc 被设置为 BASE 字段中的地址。当 MODE=Vectored 时，进入上位机模式的所有同步异常都会导致 pc 被设置为 BASE 字段中的地址，而中断则会导致 pc 被设置为 BASE 字段中的地址加上中断原因编号的四倍。例如，监管模式下的定时器中断（请参阅陷阱后的监管原因（scause）寄存器值）的 pc 设置为 BASE 字段中的地址加上中断原因编号的四倍。同步异常优先级由[exception-priority]给出）会导致 pc 被设置为 BASE+0x14。设置 MODE=Vectored 可能会对 BASE 施加更严格的对齐限制。
+
+====
 
 ==== 监管员中断（sip 和 sie）寄存器
 
@@ -311,6 +327,110 @@ include::images/bytefield/scausereg.edn[]
 
 [%autowidth,float="center",align="center",cols=">,>,3",options="header"]
 
+|===
+|Interrupt |Exception Code |Description
+|1 +
+1 +
+1 +
+1 +
+1 +
+1 +
+1 +
+1 +
+1 +
+1
+|0 +
+1 +
+2-4 +
+5 +
+6-8 +
+9 +
+10-12 +
+13 +
+14-15 +
+{ge}16
+|_Reserved_ +
+Supervisor software interrupt +
+_Reserved_ +
+Supervisor timer interrupt +
+_Reserved_ +
+Supervisor external interrupt +
+_Reserved_ +
+Counter-overflow interrupt +
+_Reserved_ +
+_Designated for platform use_
+
+|0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0
+|0 +
+1 +
+2 +
+3 +
+4 +
+5 +
+6 +
+7 +
+8 +
+9 +
+10-11 +
+12 +
+13 +
+14 +
+15 +
+16-17 +
+18 +
+19 +
+20-23 +
+24-31 +
+32-47 +
+48-63 +
+{ge}64
+|Instruction address misaligned +
+Instruction access fault +
+Illegal instruction +
+Breakpoint +
+Load address misaligned +
+Load access fault +
+Store/AMO address misaligned +
+Store/AMO access fault +
+Environment call from U-mode +
+Environment call from S-mode +
+_Reserved_ +
+Instruction page fault +
+Load page fault +
+_Reserved_ +
+Store/AMO page fault +
+_Reserved_ +
+Software check +
+Hardware error +
+_Reserved_ +
+_Designated for custom use_ +
+_Reserved_ +
+_Designated for custom use_ +
+_Reserved_
+|===
+
 ==== 监管员陷阱值（stval）寄存器
 
 stval CSR 是一个 SXLEN 位读写寄存器，格式如监管员陷阱值寄存器所示。当陷阱进入 S 模式时，stval 将被写入特定于异常的信息，以帮助软件处理陷阱。否则，尽管软件可能会明确写入，但执行程序永远不会写入 stval。硬件平台将指定哪些异常必须设置 stval 信息，哪些可以无条件将其设置为零，哪些可以表现出两种行为，具体取决于导致异常的基本事件。
@@ -399,6 +519,18 @@ senvcfg CSR 是一个 SXLEN 位读/写寄存器，格式如 RV64 的监控器环
 
 [%autowidth,float="center",align="center",cols="^,<",options="header"]
 
+|===
+|Instruction bit |Meaning when set
+|PI +
+PO
+|Predecessor device input and memory reads (PR implied) +
+Predecessor device output and memory writes (PW implied)
+|SI +
+SO
+|Successor device input and memory reads (SR implied) +
+Successor device output and memory writes (SW implied)
+|===
+
 ====
 位 FIOM 存在于一种特殊情况下，即 I/O 设备被仿真为 U 模式，且以下两种情况均属实：(a) 被仿真设备有一个内存缓冲区，该缓冲区本应是 I/O 空间，但实际上通过地址转换映射到了主内存；(b) 从 U 模式访问该被仿真设备涉及多个物理 Harts。
 
@@ -475,6 +607,43 @@ ASID 位数不详，可能为零。实现的 ASID 位数称为 ASIDLEN，可通�
 [[satp-mode]]
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header"]
+
+|===
+3+|SXLEN=32
+|Value |Name |Description
+|0 +
+1
+|Bare +
+Sv32
+|No translation or protection. +
+Page-based 32-bit virtual addressing (see <<sv32>>).
+3+|*SXLEN=64*
+|Value |Name |Description
+|0 +
+1-7 +
+8 +
+9 +
+10 +
+11 +
+12-13 +
+14-15
+|Bare +
+- +
+Sv39 +
+Sv48 +
+Sv57 +
+Sv64 +
+- +
+-
+|No translation or protection. +
+_Reserved for standard use_ +
+Page-based 39-bit virtual addressing (see <<sv39>>). +
+Page-based 48-bit virtual addressing (see <<sv48>>). +
+Page-based 57-bit virtual addressing (see <<sv57>>). +
+_Reserved for page-based 64-bit virtual addressing._ +
+_Reserved for standard use_ +
+_Designated for custom use_
+|===
 
 ====
 对于许多应用而言，页面大小的选择会对性能产生重大影响。较大的页面大小会增加 TLB 的覆盖范围，并放松对虚拟索引、物理标记高速缓存的关联性限制。同时，大页面会加剧内部碎片，浪费物理内存，甚至可能浪费缓存容量。
@@ -625,6 +794,42 @@ Sv32 的 PTE 格式如 Sv32 页面表项所示。V 位表示 PTE 是否有效；
 [[pteperm]]
 
 [%autowidth,float="center",align="center",cols="^,^,^,<",options="header"]
+
+|===
+|X |W |R |Meaning
+|0 +
+0 +
+0 +
+0 +
+1 +
+1 +
+1 +
+1
+|0 +
+0 +
+1 +
+1 +
+0 +
+0 +
+1 +
+1
+|0 +
+1 +
+0 +
+1 +
+0 +
+1 +
+0 +
+1
+|Pointer to next level of page table. +
+Read-only page. +
+_Reserved for future use._ +
+Read-write page. +
+Execute-only page. +
+Read-execute page. +
+_Reserved for future use._ +
+Read-write-execute page.
+|===
 
 试图从没有执行权限的页面获取指令时，会引发获取页面故障异常。试图执行有效地址位于无读取权限页面内的加载或加载保留指令，会引发加载页面故障异常。试图执行有效地址位于无写入权限页面内的存储、存储条件或 AMO 指令时，会引发存储页面故障异常。
 
@@ -882,6 +1087,34 @@ Svnapot 扩展依赖于 Sv39。
 
 [%autowidth,float="center",align="center",cols="^,^,<,^",options="header"]
 
+|===
+|i |_pte_._ppn_[_i_] |Description |_pte_.__napot_bits__
+|0 +
+0 +
+0 +
+0 +
+0 +
+{ge}1
+|`x xxxx xxx1` +
+`x xxxx xx1x` +
+`x xxxx x1xx` +
+`x xxxx 1000` +
+`x xxxx 0xxx` +
+`x xxxx xxxx`
+|_Reserved_ +
+_Reserved_ +
+_Reserved_ +
+64 KiB contiguous region +
+_Reserved_ +
+_Reserved_
+| - +
+- +
+- +
+4 +
+- +
+-
+|===
+
 在虚拟地址转换流程的地址转换算法中，NAPOT PTE 的行为与非 NAPOT PTE 完全相同，但以下情况除外：
 
 当 pte.N=1 时，如果 pte 中的编码根据页面表项编码是有效的，那么 NAPOT PTE 的隐式读取将不返回 pte 的原始值，而是返回 pte 的副本，其中 pte.ppn[i][pte.napot_bits-1:0] 将被 vpn[i][pte.napot_bits-1:0] 所替换。当 pte.N=1 时，如果 pte 中的编码是根据页表项编码保留的，则必须引发页面故障异常。
@@ -905,6 +1138,46 @@ Svnapot 扩展依赖于 Sv39。
 
 [%autowidth,float="center",align="center",cols="^,^,<,^",options="header"]
 
+|===
+|i |_pte_._ppn_[_i_] |Description |_pte_.__napot_bits__
+|0 +
+0 +
+0 +
+0 +
+0 +
+... +
+1 +
+1 +
+...
+|`x xxxx xxx1` +
+`x xxxx xx10` +
+`x xxxx x100` +
+`x xxxx 1000` +
+`x xxx1 0000` +
+... +
+`x xxxx xxx1` +
+`x xxxx xx10` +
+...
+|8 KiB contiguous region +
+16 KiB contiguous region +
+32 KiB contiguous region +
+64 KiB contiguous region +
+128 KiB contiguous region +
+... +
+4 MiB contiguous region +
+8 MiB contiguous region +
+...
+| 1 +
+2 +
+3 +
+4 +
+5 +
+... +
+1 +
+2 +
+...
+|===
+
 在这种情况下，实现可能支持也可能不支持所有选项。该扩展的可发现性机制将得到扩展，允许系统软件确定支持哪些尺寸。
 
 其他大小可能仍被故意排除在外，这样，未用于指示有效 NAPOT 区域大小的 PPN 位（例如 pte.ppn[i] 的最小有效位）将来可能会被重新用于其他用途。
@@ -923,6 +1196,22 @@ Svpbmt 扩展依赖于 Sv39。
 [[pbmt]]
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header"]
+
+|===
+|Mode |Value |Requested Memory Attributes
+|PMA +
+NC +
+IO +
+-
+|0 +
+1 +
+2 +
+3
+|None +
+Non-cacheable, idempotent, weakly-ordered (RVWMO), main memory +
+Non-cacheable, non-idempotent, strongly-ordered (I/O ordering), I/O +
+_Reserved for future standard use_
+|===
 
 实现可覆盖 Sv39、Sv48 和 Sv57 PTE 中 PBMT 字段编码中未明确列出的其他 PMA。例如，为了与典型 I/O 区域的特性保持一致，对 PBMT=IO 的页面进行错位内存访问可能会引发异常，即使底层区域为主存，且 PBMT=PMA 时同样的访问也会成功。
 

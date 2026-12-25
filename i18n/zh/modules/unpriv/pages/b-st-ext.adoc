@@ -33,7 +33,62 @@ bitmanip扩展遵循RV64中的约定，即_w_后缀的指令（_w_前没有点�
 下面是这些扩展中包含的所有指令及其特定映射的列表
 
 [%header,cols="^3,^3,10,16,^2,^2,^2,^2"]
+|====
+|RV32   |RV64   |Mnemonic                  |Instruction            |Zbb    |Zbkb   |Zbc    |Zbkc
+|{check}|{check}|andn _rd_, _rs1_, _rs2_   |<<#insns-andn>>        |{check}|{check}|       |
+|{check}|{check}|brev8 _rd_, _rs_          |<<#insns-brev8>>       |       |{check}|       |
+|{check}|{check}|clmul _rd_, _rs1_, _rs2_  |<<#insns-clmul>>       |       |       |{check}|{check}
+|{check}|{check}|clmulh _rd_, _rs1_, _rs2_ |<<#insns-clmulh>>      |       |       |{check}|{check}
+|{check}|{check}|clmulr _rd_, _rs1_, _rs2_ |<<#insns-clmulr>>      |       |       |{check}|
+|{check}|{check}|clz _rd_, _rs_            |<<#insns-clz>>         |{check}|       |       |
+|       |{check}|clzw _rd_, _rs_           |<<#insns-clzw>>        |{check}|       |       |
+|{check}|{check}|cpop _rd_, _rs_           |<<#insns-cpop>>        |{check}|       |       |
+|       |{check}|cpopw _rd_, _rs_          |<<#insns-cpopw>>       |{check}|       |       |
+|{check}|{check}|ctz _rd_, _rs_            |<<#insns-ctz>>         |{check}|       |       |
+|       |{check}|ctzw _rd_, _rs_           |<<#insns-ctzw>>        |{check}|       |       |
+|{check}|{check}|max _rd_, _rs1_, _rs2_    |<<#insns-max>>         |{check}|       |       |
+|{check}|{check}|maxu _rd_, _rs1_, _rs2_   |<<#insns-maxu>>        |{check}|       |       |
+|{check}|{check}|min _rd_, _rs1_, _rs2_    |<<#insns-min>>         |{check}|       |       |
+|{check}|{check}|minu _rd_, _rs1_, _rs2_   |<<#insns-minu>>        |{check}|       |       |
+|{check}|{check}|orc.b _rd_, _rs_          |<<#insns-orc_b>>       |{check}|       |       |
+|{check}|{check}|orn _rd_, _rs1_, _rs2_    |<<#insns-orn>>         |{check}|{check}|       |
+|{check}|{check}|pack _rd_, _rs1_, _rs2_   |<<#insns-pack>>        |       |{check}|       |
+|{check}|{check}|packh _rd_, _rs1_, _rs2_  |<<#insns-packh>>       |       |{check}|       |
+|       |{check}|packw _rd_, _rs1_, _rs2_  |<<#insns-packw>>       |       |{check}|       |
+|{check}|{check}|rev8 _rd_, _rs_           |<<#insns-rev8>>        |{check}|{check}|       |
+|{check}|{check}|rol _rd_, _rs1_, _rs2_    |<<#insns-rol>>         |{check}|{check}|       |
+|       |{check}|rolw _rd_, _rs1_, _rs2_   |<<#insns-rolw>>        |{check}|{check}|       |
+|{check}|{check}|ror _rd_, _rs1_, _rs2_    |<<#insns-ror>>         |{check}|{check}|       |
+|{check}|{check}|rori _rd_, _rs1_, _shamt_ |<<#insns-rori>>        |{check}|{check}|       |
+|       |{check}|roriw _rd_, _rs1_, _shamt_|<<#insns-roriw>>       |{check}|{check}|       |
+|       |{check}|rorw _rd_, _rs1_, _rs2_   |<<#insns-rorw>>        |{check}|{check}|       |
+|{check}|{check}|sext.b _rd_, _rs_         |<<#insns-sext_b>>      |{check}|       |       |
+|{check}|{check}|sext.h _rd_, _rs_         |<<#insns-sext_h>>      |{check}|       |       |
+|{check}|       |unzip _rd_, _rs_          |<<#insns-unzip>>       |       |{check}|       |
+|{check}|{check}|xnor _rd_, _rs1_, _rs2_   |<<#insns-xnor>>        |{check}|{check}|       |
+|{check}|{check}|zext.h _rd_, _rs_         |<<#insns-zext_h>>      |{check}|       |       |
+|{check}|       |zip _rd_, _rs_            |<<#insns-zip>>         |       |{check}|       |
+|====
 
+[%header,cols="^3,^3,10,16,^2,^2"]
+|====
+|RV32   |RV64   |Mnemonic                    |Instruction         |Zba    |Zbs
+|       |{check}|add.uw _rd_, _rs1_, _rs2_   |<<#insns-add_uw>>   |{check}|
+|{check}|{check}|bclr _rd_, _rs1_, _rs2_     |<<#insns-bclr>>     |       |{check}
+|{check}|{check}|bclri _rd_, _rs1_, _imm_    |<<#insns-bclri>>    |       |{check}
+|{check}|{check}|bext _rd_, _rs1_, _rs2_     |<<#insns-bext>>     |       |{check}
+|{check}|{check}|bexti _rd_, _rs1_, _imm_    |<<#insns-bexti>>    |       |{check}
+|{check}|{check}|binv _rd_, _rs1_, _rs2_     |<<#insns-binv>>     |       |{check}
+|{check}|{check}|binvi _rd_, _rs1_, _imm_    |<<#insns-binvi>>    |       |{check}
+|{check}|{check}|bset _rd_, _rs1_, _rs2_     |<<#insns-bset>>     |       |{check}
+|{check}|{check}|bseti _rd_, _rs1_, _imm_    |<<#insns-bseti>>    |       |{check}
+|{check}|{check}|sh1add _rd_, _rs1_, _rs2_   |<<#insns-sh1add>>   |{check}|
+|       |{check}|sh1add.uw _rd_, _rs1_, _rs2_|<<#insns-sh1add_uw>>|{check}|
+|{check}|{check}|sh2add _rd_, _rs1_, _rs2_   |<<#insns-sh2add>>   |{check}|
+|       |{check}|sh2add.uw _rd_, _rs1_, _rs2_|<<#insns-sh2add_uw>>|{check}|
+|{check}|{check}|sh3add _rd_, _rs1_, _rs2_   |<<#insns-sh3add>>   |{check}|
+|       |{check}|sh3add.uw _rd_, _rs1_, _rs2_|<<#insns-sh3add_uw>>|{check}|
+|       |{check}|slli.uw _rd_, _rs1_, _imm_  |<<#insns-slli_uw>>  |{check}|
 |====
 
 [#zba,reftext=Address generation instructions]
@@ -50,6 +105,53 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|
+|{check}
+|add.uw _rd_, _rs1_, _rs2_
+|<<#insns-add_uw>>
+
+|{check}
+|{check}
+|sh1add _rd_, _rs1_, _rs2_
+|<<#insns-sh1add>>
+
+|
+|{check}
+|sh1add.uw _rd_, _rs1_, _rs2_
+|<<#insns-sh1add_uw>>
+
+|{check}
+|{check}
+|sh2add _rd_, _rs1_, _rs2_
+|<<#insns-sh2add>>
+
+|
+|{check}
+|sh2add.uw _rd_, _rs1_, _rs2_
+|<<#insns-sh2add_uw>>
+
+|{check}
+|{check}
+|sh3add _rd_, _rs1_, _rs2_
+|<<#insns-sh3add>>
+
+|
+|{check}
+|sh3add.uw _rd_, _rs1_, _rs2_
+|<<#insns-sh3add_uw>>
+
+|
+|{check}
+|slli.uw _rd_, _rs1_, _imm_
+|<<#insns-slli_uw>>
+
+|===
 [#zbb,reftext="Basic bit-manipulation"]
 
 ==== Zbb：基本位操作
@@ -58,8 +160,30 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|andn _rd_, _rs1_, _rs2_
+|<<#insns-andn>>
+
+|{check}
+|{check}
+|orn _rd_, _rs1_, _rs2_
+|<<#insns-orn>>
+
+|{check}
+|{check}
+|xnor _rd_, _rs1_, _rs2_
+|<<#insns-xnor>>
+|===
 [NOTE, caption="Imp" ]
 
+===============================================================
 通过将_rs2_输入反转为所需的AND、OR和XOR逻辑指令，可以实现带逻辑否定指令。在某些实现中，用于减法的rs2上的反相器可以重复用于此目的。
 ===============================================================
 
@@ -67,18 +191,86 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|clz _rd_, _rs_
+|<<#insns-clz>>
+
+|
+|{check}
+|clzw _rd_, _rs_
+|<<#insns-clzw>>
+
+|{check}
+|{check}
+|ctz _rd_, _rs_
+|<<#insns-ctz>>
+
+|
+|{check}
+|ctzw _rd_, _rs_
+|<<#insns-ctzw>>
+|===
 ===== 统计数目
 
 这些指令对设置比特数（1比特）进行计数。这通常也被称为人口计数。
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|cpop _rd_, _rs_
+|<<#insns-cpop>>
+
+|
+|{check}
+|cpopw _rd_, _rs_
+|<<#insns-cpopw>>
+|===
 ===== 整数最小值/最大值
 
 整数最小/最大指令是算术R型指令，返回两个操作数中较小/较大的一个。
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|max _rd_, _rs1_, _rs2_
+|<<#insns-max>>
+
+|{check}
+|{check}
+|maxu _rd_, _rs1_, _rs2_
+|<<#insns-maxu>>
+
+|{check}
+|{check}
+|min _rd_, _rs1_, _rs2_
+|<<#insns-min>>
+
+|{check}
+|{check}
+|minu _rd_, _rs1_, _rs2_
+|<<#insns-minu>>
+|===
 ===== 签名扩展和零扩展
 
 这些指令执行源寄存器的最低有效8位或16位的符号扩展或零扩展。
@@ -87,14 +279,72 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|sext.b _rd_, _rs_
+|<<#insns-sext_b>>
+
+|{check}
+|{check}
+|sext.h _rd_, _rs_
+|<<#insns-sext_h>>
+
+|{check}
+|{check}
+|zext.h _rd_, _rs_
+|<<#insns-zext_h>>
+|===
 ===== 逐位旋转
 
 逐位旋转指令类似于基本规范中的移位逻辑操作。但是，当移位逻辑指令在零中移位时，旋转指令在从值的另一侧移位的位中移位。这种操作也被称为“循环移位”。
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|rol _rd_, _rs1_, _rs2_
+|<<#insns-rol>>
+
+|
+|{check}
+|rolw _rd_, _rs1_, _rs2_
+|<<#insns-rolw>>
+
+|{check}
+|{check}
+|ror _rd_, _rs1_, _rs2_
+|<<#insns-ror>>
+
+|{check}
+|{check}
+|rori _rd_, _rs1_, _shamt_
+|<<#insns-rori>>
+
+|
+|{check}
+|roriw _rd_, _rs1_, _shamt_
+|<<#insns-roriw>>
+
+|
+|{check}
+|rorw _rd_, _rs1_, _rs2_
+|<<#insns-rorw>>
+|===
 [NOTE, caption="AE" ]
 
+===============================================================
 包含旋转指令是为了替换常见的四条指令序列，以达到相同的效果（neg；sll/srl；srl/sll；或）
 ===============================================================
 
@@ -106,11 +356,32 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|orc.b _rd_, _rs_
+|<<#insns-orc_b>>
+|===
 ===== Byte-reverse
 
 *rev8*反转_rs_的字节顺序。
 
 [%header,cols="^1,^1,4,8"]
+|====
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|rev8 _rd_, _rs_
+|<<#insns-rev8>>
 
 |====
 
@@ -126,6 +397,28 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|clmul _rd_, _rs1_, _rs2_
+|<<#insns-clmul>>
+
+|{check}
+|{check}
+|clmulh _rd_, _rs1_, _rs2_
+|<<#insns-clmulh>>
+
+|{check}
+|{check}
+|clmulr _rd_, _rs1_, _rs2_
+|<<#insns-clmulr>>
+
+|===
 [#zbs,reftext="Single-bit instructions"]
 
 ==== Zbs：单比特指令
@@ -134,6 +427,53 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|bclr _rd_, _rs1_, _rs2_
+|<<#insns-bclr>>
+
+|{check}
+|{check}
+|bclri _rd_, _rs1_, _imm_
+|<<#insns-bclri>>
+
+|{check}
+|{check}
+|bext _rd_, _rs1_, _rs2_
+|<<#insns-bext>>
+
+|{check}
+|{check}
+|bexti _rd_, _rs1_, _imm_
+|<<#insns-bexti>>
+
+|{check}
+|{check}
+|binv _rd_, _rs1_, _rs2_
+|<<#insns-binv>>
+
+|{check}
+|{check}
+|binvi _rd_, _rs1_, _imm_
+|<<#insns-binvi>>
+
+|{check}
+|{check}
+|bset _rd_, _rs1_, _rs2_
+|<<#insns-bset>>
+
+|{check}
+|{check}
+|bseti _rd_, _rs1_, _imm_
+|<<#insns-bseti>>
+
+|===
 [[zbkb,Bit-manipulation for Cryptography]]
 
 ==== Zbkb：密码学中的比特操作
@@ -142,6 +482,94 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+
+| {check}
+| {check}
+|  rol
+| <<insns-rol>>
+
+|
+| {check}
+|  rolw
+| <<insns-rolw>>
+
+| {check}
+| {check}
+|  ror
+| <<insns-ror>>
+
+| {check}
+| {check}
+|  rori
+| <<insns-rori>>
+
+|
+| {check}
+|  roriw
+| <<insns-roriw>>
+
+|
+| {check}
+|  rorw
+| <<insns-rorw>>
+
+| {check}
+| {check}
+|  andn
+| <<insns-andn>>
+
+| {check}
+| {check}
+|  orn
+| <<insns-orn>>
+
+| {check}
+| {check}
+|  xnor
+| <<insns-xnor>>
+
+| {check}
+| {check}
+|  pack
+| <<insns-pack>>
+
+| {check}
+| {check}
+|  packh
+| <<insns-packh>>
+
+|
+| {check}
+|  packw
+| <<insns-packw>>
+
+| {check}
+| {check}
+|  brev8
+| <<insns-brev8>>
+
+| {check}
+| {check}
+|  rev8
+| <<insns-rev8>>
+
+| {check}
+|
+|  zip
+| <<insns-zip>>
+
+| {check}
+|
+|  unzip
+| <<insns-unzip>>
+
+|===
 [[zbkc,Carry-less multiplication for Cryptography]]
 
 ==== Zbkc：密码学中的低进位乘法
@@ -150,6 +578,23 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|clmul _rd_, _rs1_, _rs2_
+|<<#insns-clmul>>
+
+|{check}
+|{check}
+|clmulh _rd_, _rs1_, _rs2_
+|<<#insns-clmulh>>
+
+|===
 [[zbkx,Crossbar permutations]]
 
 ==== Zbkx：交叉排列
@@ -160,6 +605,23 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|xperm4 _rd_, _rs1_, _rs2_
+|<<#insns-xperm4>>
+
+|{check}
+|{check}
+|xperm8 _rd_, _rs1_, _rs2_
+|<<#insns-xperm8>>
+
+|===
 [#insns-b,reftext="Instructions (in alphabetical order)"]
 
 === 说明（按字母顺序）
@@ -185,9 +647,24 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令在_rs2_和_rs1_的零扩展最低有效字之间执行XLEN范围的加法。
 
 [source,sail]
+--
+let base = X(rs2);
+let index = EXTZ(X(rs1)[31..0]);
+
+X(rd) = base + index;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<zba>>)
+|0.93
+|Ratified
+|===
 [#insns-andn,reftext="AND with inverted operand"]
 
 ==== andn
@@ -207,9 +684,25 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令在_rs1_和_rs2_的位反转之间执行位逻辑AND运算。
 
 [source,sail]
+--
+X(rd) = X(rs1) & ~X(rs2);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-bclr,reftext="Single-Bit Clear (Register)"]
 
 ==== bclr
@@ -229,9 +722,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令返回_rs1_，并在_rs2_中指定的索引处清除一个位。索引是从_rs2_的log2（XLEN）低位读取的。
 
 [source,sail]
+--
+let index = X(rs2) & (XLEN - 1);
+X(rd) = X(rs1) & ~(1 << index)
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-bclri,reftext="Single-Bit Clear (Immediate)"]
 
 ==== bclri
@@ -264,9 +770,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令返回_rs1_，并在_shamt_中指定的索引处清除一个位。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
 [source,sail]
+--
+let index = shamt & (XLEN - 1);
+X(rd) = X(rs1) & ~(1 << index)
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-bext,reftext="Single-Bit Extract (Register)"]
 
 ==== bext
@@ -286,9 +805,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令在_rs2_中指定的索引处返回从_rs1_中提取的单个比特。索引是从_rs2_的log2（XLEN）低位读取的。
 
 [source,sail]
+--
+let index = X(rs2) & (XLEN - 1);
+X(rd) = (X(rs1) >> index) & 1;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-bexti,reftext="Single-Bit Extract (Immediate)"]
 
 ==== bexti
@@ -321,9 +853,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令在_rs2_中指定的索引处返回从_rs1_中提取的单个比特。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
 [source,sail]
+--
+let index = shamt & (XLEN - 1);
+X(rd) = (X(rs1) >> index) & 1;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-binv,reftext="Single-Bit Invert (Register)"]
 
 ==== binv
@@ -343,9 +888,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令返回_rs1_，在_rs2_中指定的索引处反转一个比特。索引是从_rs2_的log2（XLEN）低位读取的。
 
 [source,sail]
+--
+let index = X(rs2) & (XLEN - 1);
+X(rd) = X(rs1) ^ (1 << index)
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-binvi,reftext="Single-Bit Invert (Immediate)"]
 
 ==== binvi
@@ -378,9 +936,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令返回_rs1_，在_shamt_中指定的索引处反转一个比特。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
 [source,sail]
+--
+let index = shamt & (XLEN - 1);
+X(rd) = X(rs1) ^ (1 << index)
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-bset,reftext="Single-Bit Set (Register)"]
 
 ==== bset
@@ -400,9 +971,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令返回_rs1_，并在_rs2_中指定的索引处设置一个位。索引是从_rs2_的log2（XLEN）低位读取的。
 
 [source,sail]
+--
+let index = X(rs2) & (XLEN - 1);
+X(rd) = X(rs1) | (1 << index)
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-bseti,reftext="Single-Bit Set (Immediate)"]
 
 ==== bseti
@@ -435,9 +1019,22 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 此指令返回_rs1_，在_shamt_中指定的索引处设置一个位。索引从_shamt_的log2（XLEN）低位读取。对于RV32，保留了与shamt[5]＝1对应的编码。
 
 [source,sail]
+--
+let index = shamt & (XLEN - 1);
+X(rd) = X(rs1) | (1 << index)
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbs (<<#zbs>>)
+|v1.0
+|Ratified
+|===
 [#insns-clmul,reftext="Carry-less multiply (low-part)"]
 
 ==== clmul
@@ -457,9 +1054,35 @@ Zba指令可用于加速使用无符号字大小和XLEN大小的索引生成索�
 clmul生产的下半部分2·XLEN携带较少的产品。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+let output : xlenbits = 0;
+
+foreach (i from 0 to (xlen - 1) by 1) {
+   output = if   ((rs2_val >> i) & 1)
+            then output ^ (rs1_val << i);
+            else output;
+}
+
+X[rd] = output
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbc (<<#zbc>>)
+|v1.0
+|Ratified
+
+|Zbkc (<<#zbkc>>)
+|v1.0
+|Ratified
+|===
 [#insns-clmulh,reftext="Carry-less multiply (high-part)"]
 
 ==== clmulh
@@ -479,9 +1102,35 @@ clmul生产的下半部分2·XLEN携带较少的产品。
 clmulh生产2·XLEN上半部分携带较少的产品。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+let output : xlenbits = 0;
+
+foreach (i from 1 to xlen by 1) {
+   output = if   ((rs2_val >> i) & 1)
+            then output ^ (rs1_val >> (xlen - i));
+            else output;
+}
+
+X[rd] = output
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbc (<<#zbc>>)
+|v1.0
+|Ratified
+
+|Zbkc (<<#zbkc>>)
+|v1.0
+|Ratified
+|===
 [#insns-clmulr,reftext="Carry-less multiply (reversed)"]
 
 ==== clmulr
@@ -501,14 +1150,37 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 *clmulr*产生位2·XLEN−2:2·XLEN-1的乘积较少。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+let output : xlenbits = 0;
+
+foreach (i from 0 to (xlen - 1) by 1) {
+   output = if   ((rs2_val >> i) & 1)
+            then output ^ (rs1_val >> (xlen - i - 1));
+            else output;
+}
+
+X[rd] = output
+--
 
 [NOTE, caption="A" ]
 
+===============================================================
 *clmulr*指令用于加速CRC计算。指令助记符中的*r*代表_reversed_，因为该指令相当于对输入进行位反转，执行*clmul*，然后对输出进行位反转。
 ===============================================================
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbc (<<#zbc>>)
+|v1.0
+|Ratified
+|===
 [#insns-clz,reftext="Count leading zero bits"]
 
 ==== clz
@@ -530,9 +1202,30 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 此指令对第一个1之前的0进行计数，从最高有效位（即XLEN-1）开始，一直到位0。因此，如果输入是0，则输出是XLEN，如果输入的最高有效位是1，则输出为0。
 
 [source,sail]
+--
+val HighestSetBit : forall ('N : Int), 'N >= 0. bits('N) -> int
+
+function HighestSetBit x = {
+  foreach (i from (xlen - 1) to 0 by 1 in dec)
+    if [x[i]] == 0b1 then return(i) else ();
+  return -1;
+}
+
+let rs = X(rs);
+X[rd] = (xlen - 1) - HighestSetBit(rs);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-clzw,reftext="Count leading zero bits in word"]
 
 ==== clzw
@@ -554,9 +1247,30 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 此指令对从第31位开始并前进到第0位的第一个1之前的0的数量进行计数。因此，如果最低有效字是0，则输出是32，如果字的最高有效位（即位31）是1，则输出为0。
 
 [source,sail]
+--
+val HighestSetBit32 : forall ('N : Int), 'N >= 0. bits('N) -> int
+
+function HighestSetBit32 x = {
+  foreach (i from 31 to 0 by 1 in dec)
+    if [x[i]] == 0b1 then return(i) else ();
+  return -1;
+}
+
+let rs = X(rs);
+X[rd] = 31 - HighestSetBit(rs);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-cpop,reftext="Count set bits"]
 
 ==== cpop
@@ -576,9 +1290,19 @@ clmulh生产2·XLEN上半部分携带较少的产品。
 此指令对源寄存器中的1（即设置位）的数量进行计数。
 
 [source,sail]
+--
+let bitcount = 0;
+let rs = X(rs);
+
+foreach (i from 0 to (xlen - 1) in inc)
+    if rs[i] == 0b1 then bitcount = bitcount + 1 else ();
+
+X[rd] = bitcount
+--
 
 [NOTE, caption="SH" ]
 
+===============================================================
 这种操作被称为人口计数、人口计数、横向求和、位求和或汉明权重。
 
 GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop和RV64上的*cpopw*实现。LP64的GCC内置函数`+__builtin_popcountl（unsigned long x）+`由RV64上的*cpop*实现。
@@ -586,6 +1310,15 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-cpopw,reftext="Count set bits in word"]
 
 ==== cpopw
@@ -607,9 +1340,27 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令对源寄存器最低有效字中的1（即设置位）的数量进行计数。
 
 [source,sail]
+--
+let bitcount = 0;
+let val = X(rs);
+
+foreach (i from 0 to 31 in inc)
+    if val[i] == 0b1 then bitcount = bitcount + 1 else ();
+
+X[rd] = bitcount
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-ctz,reftext="Count trailing zero bits"]
 
 ==== ctz
@@ -631,9 +1382,30 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令对第一个1之前的0进行计数，从最低有效位（即0）开始，一直到最高有效位（例如XLEN-1）。因此，如果输入是0，则输出是XLEN，如果输入的最低有效位是1，则输出为0。
 
 [source,sail]
+--
+val LowestSetBit : forall ('N : Int), 'N >= 0. bits('N) -> int
+
+function LowestSetBit x = {
+  foreach (i from 0 to (xlen - 1) by 1 in dec)
+    if [x[i]] == 0b1 then return(i) else ();
+  return xlen;
+}
+
+let rs = X(rs);
+X[rd] = LowestSetBit(rs);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-ctzw,reftext="Count trailing zero bits in word"]
 
 ==== ctzw
@@ -655,9 +1427,30 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令对第一个1之前的0进行计数，从最低有效位（即0）开始，一直到最低有效字的最高有效位（例如31）。因此，如果最低有效字是0，则输出是32，如果输入的最低有效位是1，则输出为0。
 
 [source,sail]
+--
+val LowestSetBit32 : forall ('N : Int), 'N >= 0. bits('N) -> int
+
+function LowestSetBit32 x = {
+  foreach (i from 0 to 31 by 1 in dec)
+    if [x[i]] == 0b1 then return(i) else ();
+  return 32;
+}
+
+let rs = X(rs);
+X[rd] = LowestSetBit32(rs);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-max,reftext="Maximum"]
 
 ==== max
@@ -681,14 +1474,34 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令返回两个带符号整数中的较大值。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+
+let result = if   rs1_val <_s rs2_val
+             then rs2_val
+             else rs1_val;
+
+X(rd) = result;
+--
 
 [NOTE, caption="SW"]
 
+===============================================================
 计算带符号整数的绝对值可以使用以下顺序执行：*neg rD，rS*，然后是*max rD，rS，rD*。当使用这种通用序列时，建议在没有干预指令的情况下对它们进行调度，以便经过优化的实现可以将它们融合在一起。
 ===============================================================
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-maxu,reftext="Unsigned maximum"]
 
 ==== maxu
@@ -710,9 +1523,28 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令返回两个无符号整数中的较大值。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+
+let result = if   rs1_val <_u rs2_val
+             then rs2_val
+             else rs1_val;
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-min,reftext="Minimum"]
 
 ==== min
@@ -734,9 +1566,28 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令返回两个带符号整数中较小的一个。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+
+let result = if   rs1_val <_s rs2_val
+             then rs1_val
+             else rs2_val;
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-minu,reftext="Unsigned minimum"]
 
 ==== minu
@@ -758,9 +1609,28 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 此指令返回两个无符号整数中较小的一个。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+
+let result = if   rs1_val <_u rs2_val
+             then rs1_val
+             else rs2_val;
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-orc_b,reftext="Bitwise OR-Combine, byte granule"]
 
 ==== orc.b
@@ -781,9 +1651,30 @@ GCC内置函数“+__builtin_popcount（unsigned int x）+”由RV32上的cpop�
 使用位逻辑OR组合每个字节内的位。如果_rs_的相应字节内没有设置比特，则将结果_rd_中每个字节的比特设置为全零，如果_rs_s的相应字节中设置了任何比特，则设置为全1。
 
 [source,sail]
+--
+let input = X(rs);
+let output : xlenbits = 0;
+
+foreach (i from 0 to (xlen - 8) by 8) {
+   output[(i + 7)..i] = if   input[(i + 7)..i] == 0
+                        then 0b00000000
+                        else 0b11111111;
+}
+
+X[rd] = output;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+|===
 [#insns-orn,reftext="OR with inverted operand"]
 
 ==== orn
@@ -805,9 +1696,25 @@ OR（带反转操作数）
 此指令在_rs1_和_rs2_的位反转之间执行位逻辑OR运算。
 
 [source,sail]
+--
+X(rd) = X(rs1) | ~X(rs2);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-pack,reftext="Pack low halves of registers"]
 
 ==== pack
@@ -829,9 +1736,23 @@ OR（带反转操作数）
 pack指令将_rs1_和_rs2_的XLEN/2位下半部分打包成_rd_，其中_rs1_在下半部分，_rs2_在上半部分。
 
 [source,sail]
+--
+let lo_half : bits(xlen/2) = X(rs1)[xlen/2-1..0];
+let hi_half : bits(xlen/2) = X(rs2)[xlen/2-1..0];
+X(rd) = EXTZ(hi_half @ lo_half);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 注：对于RV32，_rs2_=x0的“pack”指令是zext.h指令。因此，对于RV32来说，任何包含“pack”指令的扩展都包含“zext.h”指令（但不一定是“c.zext.h”指令，只有在Zcb和Zbb扩展都实现的情况下，才保证存在该指令）。
 <<<
 
@@ -856,9 +1777,23 @@ pack指令将_rs1_和_rs2_的XLEN/2位下半部分打包成_rd_，其中_rs1_在
 packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有效位中，零扩展_rd_其余部分。
 
 [source,sail]
+--
+let lo_half : bits(8) = X(rs1)[7..0];
+let hi_half : bits(8) = X(rs2)[7..0];
+X(rd) = EXTZ(hi_half @ lo_half);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-packw,reftext="Pack low 16-bits of registers (RV64)"]
 
 ==== packw
@@ -882,9 +1817,23 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将_rs1_和_rs2_的低16位打包到_rd_的32个最低有效位中，符号将32位结果扩展到_rd_的其余部分。此指令仅存在于基于RV64的系统上。
 
 [source,sail]
+--
+let lo_half : bits(16) = X(rs1)[15..0];
+let hi_half : bits(16) = X(rs2)[15..0];
+X(rd) = EXTS(hi_half @ lo_half);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 对于RV64，_rs2_=x0的`packw`指令是`zext.h `指令。因此，对于RV64，任何包含`packw`指令的扩展都包含`zext.h `指令（但不一定是`c.zext.h'指令，只有在Zcb和Zbb扩展都实现的情况下，才保证存在该指令）。
 
 [#insns-rev8,reftext="Byte-reverse register"]
@@ -919,19 +1868,46 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令反转_rs_中字节的顺序。
 
 [source,sail]
+--
+let input = X(rs);
+let output : xlenbits = 0;
+let j = xlen - 1;
+
+foreach (i from 0 to (xlen - 8) by 8) {
+   output[i..(i + 7)] = input[(j - 7)..j];
+   j = j - 8;
+}
+
+X[rd] = output
+--
 
 [NOTE, caption="A" ]
 
+===============================================================
 *rev8*助记符对应于RV32和RV64中的不同指令编码。
 ===============================================================
 
 [NOTE, caption="SH" ]
 
+===============================================================
 字节反转操作仅适用于整个寄存器宽度。要模拟字大小和半字大小的字节反转，请执行“rev8-rd，rs”，然后执行“srai-rd，rd，K”，其中K分别是XLEN-32和XLEN-16。
 ===============================================================
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|v1.0
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-brev8,reftext="Reverse bits in bytes"]
 
 ==== brev8
@@ -952,9 +1928,25 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令反转寄存器每个字节中的位顺序。
 
 [source,sail]
+--
+result : xlenbits = EXTZ(0b0);
+foreach (i from 0 to sizeof(xlen) by 8) {
+    result[i+7..i] = reverse_bits_in_byte(X(rs1)[i+7..i]);
+};
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-rol,reftext="Rotate left (Register)"]
 
 ==== rol
@@ -976,9 +1968,30 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将_rs1_向左旋转_rs2_的最低有效log2（XLEN）位。
 
 [source,sail]
+--
+let shamt = if   xlen == 32
+            then X(rs2)[4..0]
+            else X(rs2)[5..0];
+let result = (X(rs1) << shamt) | (X(rs1) >> (xlen - shamt));
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-rolw,reftext="Rotate Left Word (Register)"]
 
 ==== rolw
@@ -1000,9 +2013,28 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令在_rs1_的最低有效字上向左旋转_rs2_的最低5位。通过将位31复制到所有更重要的位，对得到的字值进行符号扩展。
 
 [source,sail]
+--
+let rs1 = EXTZ(X(rs1)[31..0])
+let shamt = X(rs2)[4..0];
+let result = (rs1 << shamt) | (rs1 >> (32 - shamt));
+X(rd) = EXTS(result[31..0]);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-ror,reftext="Rotate right (Register)"]
 
 ==== ror
@@ -1024,9 +2056,30 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令执行_rs1_的向右旋转，旋转量为_rs2_的最低有效log2（XLEN）位。
 
 [source,sail]
+--
+let shamt = if   xlen == 32
+            then X(rs2)[4..0]
+            else X(rs2)[5..0];
+let result = (X(rs1) >> shamt) | (X(rs1) << (xlen - shamt));
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-rori,reftext="Rotate right (Immediate)"]
 
 ==== rori
@@ -1061,9 +2114,30 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将_rs1_向右旋转_shamt_的最低有效log2（XLEN）位。对于RV32，保留了与shamt[5]＝1对应的编码。
 
 [source,sail]
+--
+let shamt = if   xlen == 32
+            then shamt[4..0]
+            else shamt[5..0];
+let result = (X(rs1) >> shamt) | (X(rs1) << (xlen - shamt));
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-roriw,reftext="Rotate right Word (Immediate)"]
 
 ==== roriw
@@ -1085,9 +2159,27 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令对_rs1_的最低有效字执行向右旋转，旋转量为_shamt_的最低有效log2（XLEN）位。通过将第31位复制到所有更重要的位，对得到的字值进行符号扩展。
 
 [source,sail]
+--
+let rs1_data = EXTZ(X(rs1)[31..0];
+let result = (rs1_data >> shamt) | (rs1_data << (32 - shamt));
+X(rd) = EXTS(result[31..0]);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-rorw,reftext="Rotate right Word (Register)"]
 
 ==== rorw
@@ -1109,9 +2201,28 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令对_rs1_的最低有效字执行向右旋转，旋转量为_rs2_的最低5位。通过将位31复制到所有更重要的位，对得到的字进行符号扩展。
 
 [source,sail]
+--
+let rs1 = EXTZ(X(rs1)[31..0])
+let shamt = X(rs2)[4..0];
+let result = (rs1 >> shamt) | (rs1 << (32 - shamt));
+X(rd) = EXTS(result);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-sext_b,reftext="Sign-extend byte"]
 
 ==== sext.b
@@ -1131,9 +2242,21 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令符号通过将字节中的最高有效位（即位7）复制到所有较高有效位，将源中的最低有效位扩展到XLEN。
 
 [source,sail]
+--
+X(rd) = EXTS(X(rs)[7..0]);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+|===
 [#insns-sext_h,reftext="Sign-extend halfword"]
 
 ==== sext.h
@@ -1155,9 +2278,21 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令符号通过将半字中的最高有效位（即位15）复制到所有较高有效位，将_rs_中的最低有效半字扩展到XLEN。
 
 [source,sail]
+--
+X(rd) = EXTS(X(rs)[15..0]);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+|===
 [#insns-sh1add,reftext=Shift left by 1 and add]
 
 ==== sh1add
@@ -1179,9 +2314,21 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将_rs1_向左移动1位，并将其添加到_rs2_中。
 
 [source,sail]
+--
+X(rd) = X(rs2) + (X(rs1) << 1);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [#insns-sh1add_uw,reftext=Shift unsigned word left by 1 and add]
 
 ==== sh1add.uw
@@ -1203,9 +2350,24 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动1位而形成的无符号值。
 
 [source,sail]
+--
+let base = X(rs2);
+let index = EXTZ(X(rs1)[31..0]);
+
+X(rd) = base + (index << 1);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [#insns-sh2add,reftext=Shift left by 2 and add]
 
 ==== sh2add
@@ -1227,9 +2389,21 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将_rs1_向左移动2位，并将其添加到_rs2_中。
 
 [source,sail]
+--
+X(rd) = X(rs2) + (X(rs1) << 2);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [#insns-sh2add_uw,reftext=Shift unsigned word left by 2 and add]
 
 ==== sh2add.uw
@@ -1251,9 +2425,24 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动2位而形成的无符号值。
 
 [source,sail]
+--
+let base = X(rs2);
+let index = EXTZ(X(rs1)[31..0]);
+
+X(rd) = base + (index << 2);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [#insns-sh3add,reftext=Shift left by 3 and add]
 
 ==== sh3add
@@ -1275,9 +2464,21 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将_rs1_向左移动3位，并将其添加到_rs2_中。
 
 [source,sail]
+--
+X(rd) = X(rs2) + (X(rs1) << 3);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [#insns-sh3add_uw,reftext=Shift unsigned word left by 3 and add]
 
 ==== sh3add.uw
@@ -1299,9 +2500,24 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令执行XLEN范围内的两个加数加法。第一个加数是_rs2_。第二个加数是通过提取_rs1_的最低有效单词并将其向左移动3位而形成的无符号值。
 
 [source,sail]
+--
+let base = X(rs2);
+let index = EXTZ(X(rs1)[31..0]);
+
+X(rd) = base + (index << 3);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [#insns-slli_uw,reftext="Shift-left unsigned word (Immediate)"]
 
 ==== slli.uw
@@ -1323,11 +2539,24 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令获取_rs1_中最不重要的单词，将其扩展为零，并将其从立即向左移动。
 
 [source,sail]
+--
+X(rd) = (EXTZ(X(rs)[31..0]) << shamt);
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zba (<<#zba>>)
+|0.93
+|Ratified
+|===
 [NOTE, caption="A" ]
 
+===============================================================
 此指令与移位前在_rs1_上执行的*slli*和*zext.w*相同。
 ===============================================================
 
@@ -1352,14 +2581,30 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令将源字的所有奇数位和偶数位分散到目标字的高半部分和低半部分。它与<<insns zip sc，zip>>指令相反。此说明仅适用于RV32。
 
 [source,sail]
+--
+foreach (i from 0 to xlen/2-1) {
+  X(rd)[i] = X(rs1)[2*i]
+  X(rd)[i+xlen/2] = X(rs1)[2*i+1]
+}
+--
 
 [NOTE, caption="SH" ]
 
+===============================================================
 此指令对于在32位架构上实现SHA3加密哈希函数非常有用，因为它实现了用于直接加速64位旋转的位交织操作。
 ===============================================================
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb>>) (RV32)
+|v1.0
+|Ratified
+|===
 [#insns-xnor,reftext="Exclusive NOR"]
 
 ==== xnor
@@ -1379,9 +2624,25 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 此指令对_rs1_和_rs2_执行逐位异或运算。
 
 [source,sail]
+--
+X(rd) = ~(X(rs1) ^ X(rs2));
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+
+|Zbkb (<<#zbkb>>)
+|v1.0
+|Ratified
+|===
 [#insns-xperm8,reftext="Crossbar permutation (bytes)"]
 
 ==== xperm8
@@ -1403,9 +2664,33 @@ packh指令将_rs1_和_rs2_的最低有效字节打包到_rd_的16个最低有�
 xperm8指令对字节进行操作。_rs1_寄存器包含XLEN/8个8位元素的向量。_rs2_寄存器包含一个XLEN/8位索引的向量。结果是_rs2_中的每个元素都被_rs1_中的索引元素替换，如果_rs2_的索引超出界限，则为零。
 
 [source,sail]
+--
+val xperm8_lookup : (bits(8), xlenbits) -> bits(8)
+function xperm8_lookup (idx, lut) = {
+    (lut >> (idx @ 0b000))[7..0]
+}
+
+function clause execute ( XPERM8 (rs2,rs1,rd)) = {
+    result : xlenbits = EXTZ(0b0);
+    foreach(i from 0 to xlen by 8) {
+        result[i+7..i] = xperm8_lookup(X(rs2)[i+7..i], X(rs1));
+    };
+    X(rd) = result;
+    RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkx (<<#zbkx>>)
+|v1.0
+|Ratified
+|===
 [#insns-xperm4,reftext="Crossbar permutation (nibbles)"]
 
 ==== xperm4
@@ -1427,9 +2712,33 @@ xperm8指令对字节进行操作。_rs1_寄存器包含XLEN/8个8位元素的�
 xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的向量。_rs2_寄存器包含一个XLEN/4 4位索引的向量。结果是_rs2_中的每个元素都被_rs1_中的索引元素替换，如果_rs2_的索引超出界限，则为零。
 
 [source,sail]
+--
+val xperm4_lookup : (bits(4), xlenbits) -> bits(4)
+function xperm4_lookup (idx, lut) = {
+    (lut >> (idx @ 0b00))[3..0]
+}
+
+function clause execute ( XPERM4 (rs2,rs1,rd)) = {
+    result : xlenbits = EXTZ(0b0);
+    foreach(i from 0 to xlen by 4) {
+        result[i+3..i] = xperm4_lookup(X(rs2)[i+3..i], X(rs1));
+    };
+    X(rd) = result;
+    RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkx (<<#zbkx>>)
+|v1.0
+|Ratified
+|===
 [#insns-zext_h,reftext="Zero-extend halfword"]
 
 ==== zext.h
@@ -1464,14 +2773,27 @@ xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的�
 此指令零通过在所有高于15的位中插入0，将源的最低有效半字扩展到XLEN。
 
 [source,sail]
+--
+X(rd) = EXTZ(X(rs)[15..0]);
+--
 
 [NOTE, caption="A" ]
 
+===============================================================
 *zext.h*助记符对应于RV32和RV64中的不同指令编码。
 ===============================================================
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (<<#zbb>>)
+|0.93
+|Ratified
+|===
 [#insns-zip,reftext="Bit interleave"]
 
 ==== zip
@@ -1493,14 +2815,30 @@ xperm4指令对字节进行操作。_rs1_寄存器包含XLEN/4个4位元素的�
 此指令将源字的高半部分和低半部分的位收集到目标字中的奇数/偶数位位置。它与<<insns unzip sc，unzip>>指令相反。此说明仅适用于RV32。
 
 [source,sail]
+--
+foreach (i from 0 to xlen/2-1) {
+  X(rd)[2*i] = X(rs1)[i]
+  X(rd)[2*i+1] = X(rs1)[i+xlen/2]
+}
+--
 
 [NOTE, caption="SH" ]
 
+===============================================================
 此指令对于在32位架构上实现SHA3加密哈希函数非常有用，因为它实现了用于直接加速64位旋转的位交织操作。
 ===============================================================
 
 [%header,cols="4,2,2"]
 
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb>>) (RV32)
+|v1.0
+|Ratified
+|===
 === 软件优化指南
 
 ==== strlen

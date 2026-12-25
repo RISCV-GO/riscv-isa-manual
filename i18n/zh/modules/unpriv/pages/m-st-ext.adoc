@@ -53,6 +53,20 @@ DIVW和DIVUW是RV64指令，它们将_rs1_的低32位除以_rs2_的低32位，�
 
 [cols="<2,^,^,^,^,^,^",options="header",]
 
+|===
+|Condition |Dividend |Divisor |DIVU[W] |REMU[W] |DIV[W] |REM[W]
+
+|Division by zero +
+Overflow (signed only) |_x_ +
+-2^L-1^ |0 +
+−1 |2^L^-1 +
+ - |_x_ +
+ - |−1 +
+ -2^L-1^ +
+  |_x_ +
+  0
+|===
+
 [NOTE]
 
 ====

@@ -20,6 +20,24 @@ Zicond 扩展包含以下两条指令：
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|czero.eqz _rd_, _rs1_, _rs2_
+|<<#insns-czero-eqz>>
+
+|{check}
+|{check}
+|czero.nez _rd_, _rs1_, _rs2_
+|<<#insns-czero-nez>>
+
+|===
+
 ====
 架构说明：由于缺乏立即数或额外的寄存器操作数进行比较，定义额外的比较（除了等于零和不等于零之外）没有好处。
 ====
@@ -53,6 +71,12 @@ Zicond 扩展包含以下两条指令：
 此指令在语法上存在 _rs1_ 和 _rs2_ 到 _rd_ 之间的依赖关系。此外，如果实现了 Zkt 扩展，则此指令的时序与 _rs1_ 和 _rs2_ 中的数据值无关。
 
 [source,sail]
+--
+  let condition = X(rs2);
+  result : xlenbits = if (condition == zeros()) then zeros()
+                                                else X(rs1);
+  X(rd) = result;
+--
 
 [#insns-czero-nez,reftext="Conditional zero, if condition is nonzero"]
 
@@ -79,6 +103,12 @@ Zicond 扩展包含以下两条指令：
 此指令在语法上存在 _rs1_ 和 _rs2_ 到 _rd_ 之间的依赖关系。此外，如果实现了 Zkt 扩展，则此指令的时间与 _rs1_ 和 _rs2_ 中的数据值无关。
 
 [source,sail]
+--
+  let condition = X(rs2);
+  result : xlenbits = if (condition != zeros()) then zeros()
+                                                else X(rs1);
+  X(rd) = result;
+--
 
 === 使用示例
 
@@ -87,3 +117,78 @@ Zicond 扩展包含以下两条指令：
 ==== 指令序列
 
 [%header,cols="4,.^3l,^2"]
+
+|===
+|Operation
+|Instruction sequence
+|Length
+
+|*Conditional add, if zero* +
+`rd = (rc == 0) ? (rs1 + rs2) : rs1`
+|czero.nez  rd, rs2, rc
+add        rd, rs1, rd
+.8+.^|2 insns
+
+|*Conditional add, if non-zero* +
+`rd = (rc != 0) ? (rs1 + rs2) : rs1`
+|czero.eqz  rd, rs2, rc
+add        rd, rs1, rd
+
+|*Conditional subtract, if zero* +
+`rd = (rc == 0) ? (rs1 - rs2) : rs1`
+|czero.nez  rd, rs2, rc
+sub        rd, rs1, rd
+
+|*Conditional subtract, if non-zero* +
+`rd = (rc != 0) ? (rs1 - rs2) : rs1`
+|czero.eqz  rd, rs2, rc
+sub        rd, rs1, rd
+
+|*Conditional bitwise-or, if zero* +
+`rd = (rc == 0) ? (rs1 \| rs2) : rs1`
+|czero.nez  rd, rs2, rc
+or         rd, rs1, rd
+
+|*Conditional bitwise-or, if non-zero* +
+`rd = (rc != 0) ? (rs1 \| rs2) : rs1`
+|czero.eqz  rd, rs2, rc
+or         rd, rs1, rd
+
+|*Conditional bitwise-xor, if zero* +
+`rd = (rc == 0) ? (rs1 ^ rs2) : rs1`
+|czero.nez  rd, rs2, rc
+xor        rd, rs1, rd
+
+|*Conditional bitwise-xor, if non-zero* +
+`rd = (rc != 0) ? (rs1 ^ rs2) : rs1`
+|czero.eqz  rd, rs2, rc
+xor        rd, rs1, rd
+
+|*Conditional bitwise-and, if zero* +
+`rd = (rc == 0) ? (rs1 & rs2) : rs1`
+|and        rd, rs1, rs2
+czero.eqz  rtmp, rs1, rc
+or         rd, rd, rtmp
+.4+.^|3 insns +
+(requires 1 temporary)
+
+|*Conditional bitwise-and, if non-zero* +
+`rd = (rc != 0) ? (rs1 & rs2) : rs1`
+|and        rd, rs1, rs2
+czero.nez  rtmp, rs1, rc
+or         rd, rd, rtmp
+
+|*Conditional select, if zero* +
+`rd = (rc == 0) ? rs1 : rs2`
+|czero.nez  rd, rs1, rc
+czero.eqz  rtmp, rs2, rc
+add        rd, rd, rtmp
+
+|*Conditional select, if non-zero* +
+`rd = (rc != 0) ? rs1 : rs2`
+|czero.eqz  rd, rs1, rc
+czero.nez  rtmp, rs2, rc
+add        rd, rd, rtmp
+
+|===
+

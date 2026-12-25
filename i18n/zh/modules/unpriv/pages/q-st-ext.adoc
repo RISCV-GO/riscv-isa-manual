@@ -20,6 +20,14 @@ FLQ 和 FSQ 不会修改被传输的位；特别地，非标准 NaN 的有效载
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header",]
 
+|===
+|_fmt_ field |Mnemonic |Meaning
+|00 |S |32-bit single-precision
+|01 |D |64-bit double-precision
+|10 |H |16-bit half-precision
+|11 |Q |128-bit quad-precision
+|===
+
 include::images/wavedrom/quad-compute.edn[]
 
 四精度浮点数计算指令的定义与其双精度对应指令类似，但它们操作的是四精度操作数，并生成四精度结果。

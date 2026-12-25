@@ -68,6 +68,19 @@ VBITS（虚拟位）：虚拟地址中影响内存寻址的位。这些是地址
 
 [%header, cols="25%,75%", options="header"]
 
+|===
+|Page-based profile|Sv57 on RV64
+|Effective Address |0xABFFFFFF12345678 +
+NVBITS[1010101]  VBITS[11111111111111111111111110001...000]
+|PMLEN|7
+|Mask|0x01FFFFFFFFFFFFFF +
+NVBITS[0000000]  VBITS[11111111111111111111111111111...111]
+|PMLEN+1st bit from the top (i.e., bit XLEN-PMLEN-1)|1
+|Transformed effective address |0xFFFFFFFF12345678 +
+NVBITS[1111111]  VBITS[11111111111111111111111110001...000]
+
+|===
+
 如果地址是物理地址而不是 Sv57 虚拟地址，那么 PMLEN=7 时的转换地址将是 0x1FFFFFF12345678。
 
 ==== 确定 PMLEN 的价值

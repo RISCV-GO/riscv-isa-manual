@@ -83,3 +83,58 @@ RISC-V ISA 的标准扩展使用其他保留字母，例如“Q”表示四倍�
 标准 ISA 扩展名称
 
 [%autowidth,float="center",align="center",cols="<,^,^",options="header",]
+
+|===
+|Subset |Name |Implies
+
+|Base ISA | |
+
+|Integer |I |
+
+|Reduced Integer |E |
+
+3+|*Standard Unprivileged Extensions*
+
+|Integer Multiplication and Division |M |Zmmul
+
+|Atomics |A |
+
+|Single-Precision Floating-Point |F |Zicsr
+
+|Double-Precision Floating-Point |D |F
+
+|General |G |IMAFDZicsr_Zifencei
+
+|Quad-Precision Floating-Point |Q |D
+
+|16-bit Compressed Instructions |C |
+
+|B Extension |B |
+
+|Packed-SIMD Extensions |P |
+
+|Vector Extension |V |D
+
+|Hypervisor Extension |H |
+
+3+|*Additional Standard Unprivileged Extensions*
+
+|Additional Standard unprivileged extensions "abc" |Zabc |
+
+3+|*Standard Supervisor-Level Extensions*
+
+|Supervisor-level extension "def" |Ssdef |
+
+3+|*Standard Hypervisor-Level Extensions*
+
+|Hypervisor-level extension "ghi" |Shghi |
+
+3+|*Standard Machine-Level Extensions*
+
+|Machine-level extension "jkl" |Smjkl |
+
+3+|*Non-Standard Extensions*
+
+|Non-standard extension "mno" |Xmno |
+|===
+

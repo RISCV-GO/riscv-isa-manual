@@ -1,7 +1,5 @@
 === 加密扩展：标量与熵源指令
 
-[cols="1,5"]
-
 [[crypto_scalar_introduction]]
 
 === 介绍
@@ -108,6 +106,21 @@ NIST 和 ShangMi 算法套件被分开，因为它们的有用性在很大程度
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} |          | aes32dsi     | <<insns-aes32dsi>>
+| {check} |          | aes32dsmi    | <<insns-aes32dsmi>>
+|          | {check} | aes64ds      | <<insns-aes64ds>>
+|          | {check} | aes64dsm     | <<insns-aes64dsm>>
+|          | {check} | aes64im      | <<insns-aes64im>>
+|          | {check} | aes64ks1i    | <<insns-aes64ks1i>>
+|          | {check} | aes64ks2     | <<insns-aes64ks2>>
+|===
+
 <<insns-aes64ks1i>> 和 <<insns-aes64ks2>> 指令同时存在于 <<zknd>> 和 <<zkne>> 扩展中。
 
 [[zkne,Zkne]]
@@ -117,6 +130,20 @@ NIST 和 ShangMi 算法套件被分开，因为它们的有用性在很大程度
 用于加速 AES 块密码的加密和密钥调度功能的指令。
 
 [%header,cols="^1,^1,4,8"]
+
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} |          | aes32esi     | <<insns-aes32esi>>
+| {check} |          | aes32esmi    | <<insns-aes32esmi>>
+|          | {check} | aes64es      | <<insns-aes64es>>
+|          | {check} | aes64esm     | <<insns-aes64esm>>
+|          | {check} | aes64ks1i    | <<insns-aes64ks1i>>
+|          | {check} | aes64ks2     | <<insns-aes64ks2>>
+|===
 
 <<insns-aes64ks1i,`aes64ks1i`>> 和 <<insns-aes64ks2,`aes64ks2`>> 指令同时存在于 <<zknd>> 和 <<zkne>> 扩展中。
 
@@ -128,6 +155,28 @@ NIST 和 ShangMi 算法套件被分开，因为它们的有用性在很大程度
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} | {check} | sha256sig0   | <<insns-sha256sig0>>
+| {check} | {check} | sha256sig1   | <<insns-sha256sig1>>
+| {check} | {check} | sha256sum0   | <<insns-sha256sum0>>
+| {check} | {check} | sha256sum1   | <<insns-sha256sum1>>
+| {check} |          | sha512sig0h  | <<insns-sha512sig0h>>
+| {check} |          | sha512sig0l  | <<insns-sha512sig0l>>
+| {check} |          | sha512sig1h  | <<insns-sha512sig1h>>
+| {check} |          | sha512sig1l  | <<insns-sha512sig1l>>
+| {check} |          | sha512sum0r  | <<insns-sha512sum0r>>
+| {check} |          | sha512sum1r  | <<insns-sha512sum1r>>
+|          | {check} | sha512sig0   | <<insns-sha512sig0>>
+|          | {check} | sha512sig1   | <<insns-sha512sig1>>
+|          | {check} | sha512sum0   | <<insns-sha512sum0>>
+|          | {check} | sha512sum1   | <<insns-sha512sum1>>
+|===
+
 [[zksed,Zksed]]
 
 ==== `Zksed` - ShangMi 套件：SM4 块密码指令
@@ -136,6 +185,16 @@ NIST 和 ShangMi 算法套件被分开，因为它们的有用性在很大程度
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} | {check} | sm4ed        | <<insns-sm4ed>>
+| {check} | {check} | sm4ks        | <<insns-sm4ks>>
+|===
+
 [[zksh,Zksh]]
 
 ==== `Zksh` - ShangMi 套件：SM3 哈希函数指令
@@ -143,6 +202,16 @@ NIST 和 ShangMi 算法套件被分开，因为它们的有用性在很大程度
 用于加速 SM3 哈希函数的指令。
 
 [%header,cols="^1,^1,4,8"]
+
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} | {check} | sm3p0        | <<insns-sm3p0>>
+| {check} | {check} | sm3p1        | <<insns-sm3p1>>
+|===
 
 [[zkr,Zkr]]
 
@@ -267,8 +336,33 @@ RV32 的 AES 最终轮解密指令。
 操作::
 
 [source,sail]
+--
+function clause execute (AES32DSI (bs,rs2,rs1,rd)) = {
+  let shamt   : bits( 5) = bs @ 0b000; /* shamt = bs*8 */
+  let si      : bits( 8) = (X(rs2)[31..0] >> shamt)[7..0]; /* SBox Input */
+  let so      : bits(32) = 0x000000 @ aes_sbox_inv(si);
+  let result  : bits(32) = X(rs1)[31..0] ^ rol32(so, unsigned(shamt));
+  X(rd) = EXTS(result); RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknd>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes32dsmi, reftext="AES middle round decrypt (RV32)"]
 
@@ -302,10 +396,36 @@ RV32 的 AES 中间轮解密指令。
 操作::
 
 [source,sail]
+--
+function clause execute (AES32DSMI (bs,rs2,rs1,rd)) = {
+  let shamt   : bits( 5) = bs @ 0b000; /* shamt = bs*8 */
+  let si      : bits( 8) = (X(rs2)[31..0] >> shamt)[7..0]; /* SBox Input */
+  let so      : bits( 8) = aes_sbox_inv(si);
+  let mixed   : bits(32) = aes_mixcolumn_byte_inv(so);
+  let result  : bits(32) = X(rs1)[31..0] ^ rol32(mixed, unsigned(shamt));
+  X(rd) = EXTS(result); RETIRE_SUCCESS
+}
+--
 
 包含于::
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknd>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes32esi, reftext="AES final round encrypt (RV32)"]
 
@@ -332,8 +452,33 @@ RV32 的 AES 最终轮加密指令。
 此指令根据 `bs` 的值，从源寄存器 `rs2` 中选取一个字节。然后，对这个字节应用正向 AES S 盒（SBox）操作，之后将结果与 `rs1` 进行异或运算。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
 [source,sail]
+--
+function clause execute (AES32ESI (bs,rs2,rs1,rd)) = {
+  let shamt   : bits( 5) = bs @ 0b000; /* shamt = bs*8 */
+  let si      : bits( 8) = (X(rs2)[31..0] >> shamt)[7..0]; /* SBox Input */
+  let so      : bits(32) = 0x000000 @ aes_sbox_fwd(si);
+  let result  : bits(32) = X(rs1)[31..0] ^ rol32(so, unsigned(shamt));
+  X(rd) = EXTS(result); RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zkne>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes32esmi, reftext="AES middle round encrypt (RV32)"]
 
@@ -357,8 +502,34 @@ RV32 的 AES 最终轮加密指令。
 此指令根据 `bs` 的值，从源寄存器 `rs2` 中选取一个字节。然后，对这个字节应用正向 AES S 盒（Sbox）操作和部分正向列混淆，之后将结果与 `rs1` 进行异或运算。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所处理的数据。
 
 [source,sail]
+--
+function clause execute (AES32ESMI (bs,rs2,rs1,rd)) = {
+  let shamt   : bits( 5) = bs @ 0b000; /* shamt = bs*8 */
+  let si      : bits( 8) = (X(rs2)[31..0] >> shamt)[7..0]; /* SBox Input */
+  let so      : bits( 8) = aes_sbox_fwd(si);
+  let mixed   : bits(32) = aes_mixcolumn_byte_fwd(so);
+  let result  : bits(32) = X(rs1)[31..0] ^ rol32(mixed, unsigned(shamt));
+  X(rd) = EXTS(result); RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zkne>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64ds, reftext="AES decrypt final round (RV64)"]
 
@@ -394,8 +565,32 @@ RV32 的 AES 最终轮加密指令。
 操作::
 
 [source,sail]
+--
+function clause execute (AES64DS(rs2, rs1, rd)) = {
+  let sr : bits(64) = aes_rv64_shiftrows_inv(X(rs2)[63..0], X(rs1)[63..0]);
+  let wd : bits(64) = sr[63..0];
+  X(rd) = aes_apply_inv_sbox_to_each_byte(wd);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknd>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64dsm, reftext="AES decrypt middle round (RV64)"]
 
@@ -427,8 +622,33 @@ RV32 的 AES 最终轮加密指令。
 ====
 
 [source,sail]
+--
+function clause execute (AES64DSM(rs2, rs1, rd)) = {
+  let sr : bits(64) = aes_rv64_shiftrows_inv(X(rs2)[63..0], X(rs1)[63..0]);
+  let wd : bits(64) = sr[63..0];
+  let sb : bits(64) = aes_apply_inv_sbox_to_each_byte(wd);
+  X(rd)  = aes_mixcolumn_inv(sb[63..32]) @ aes_mixcolumn_inv(sb[31..0]);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknd>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64es, reftext="AES encrypt final round instruction (RV64)"]
 
@@ -464,8 +684,32 @@ RV32 的 AES 最终轮加密指令。
 ====
 
 [source,sail]
+--
+function clause execute (AES64ES(rs2, rs1, rd)) = {
+  let sr : bits(64) = aes_rv64_shiftrows_fwd(X(rs2)[63..0], X(rs1)[63..0]);
+  let wd : bits(64) = sr[63..0];
+  X(rd) = aes_apply_fwd_sbox_to_each_byte(wd);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zkne>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64esm, reftext="AES encrypt middle round instruction (RV64)"]
 
@@ -501,8 +745,33 @@ RV32 的 AES 最终轮加密指令。
 ====
 
 [source,sail]
+--
+function clause execute (AES64ESM(rs2, rs1, rd)) = {
+  let sr : bits(64) = aes_rv64_shiftrows_fwd(X(rs2)[63..0], X(rs1)[63..0]);
+  let wd : bits(64) = sr[63..0];
+  let sb : bits(64) = aes_apply_fwd_sbox_to_each_byte(wd);
+  X(rd)  =  aes_mixcolumn_fwd(sb[63..32]) @ aes_mixcolumn_fwd(sb[31..0]);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zkne>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64im, reftext="AES Decrypt KeySchedule MixColumns (RV64)"]
 
@@ -526,8 +795,32 @@ RV32 的 AES 最终轮加密指令。
 该指令将逆 MixColumns 转换应用于状态数组的两列，并将其打包成一个 64 位寄存器。它用于根据等效的逆密码构造 cite:[nist:fips:197]（第 23 页，第 5.3.5 节）来创建逆密码的密钥调度。该指令必须始终实现，确保其执行延迟不依赖于操作的数据。
 
 [source,sail]
+--
+function clause execute (AES64IM(rs1, rd)) = {
+  let w0 : bits(32) = aes_mixcolumn_inv(X(rs1)[31.. 0]);
+  let w1 : bits(32) = aes_mixcolumn_inv(X(rs1)[63..32]);
+  X(rd)  = w1 @ w0;
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknd>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64ks1i, reftext="AES Key Schedule Instruction 1 (RV64)"]
 
@@ -552,8 +845,42 @@ RV32 的 AES 最终轮加密指令。
 此指令实现 AES 块密码密钥调度的旋转、SubBytes 和轮常数加法步骤。此指令必须始终实现，使其执行延迟不依赖于操作的数据。注意，`rnum` 必须在 `0x0..0xA` 范围内。值 `0xB..0xF` 保留。
 
 [source,sail]
+--
+function clause execute (AES64KS1I(rnum, rs1, rd)) = {
+  if(unsigned(rnum) > 10) then {
+    handle_illegal();  RETIRE_SUCCESS
+  } else {
+    let tmp1 : bits(32) = X(rs1)[63..32];
+    let rc   : bits(32) = aes_decode_rcon(rnum); /* round number -> round constant */
+    let tmp2 : bits(32) = if (rnum ==0xA) then tmp1 else ror32(tmp1, 8);
+    let tmp3 : bits(32) = aes_subword_fwd(tmp2);
+    let result : bits(64) = (tmp3 ^ rc) @ (tmp3 ^ rc);
+    X(rd) = EXTZ(result);
+    RETIRE_SUCCESS
+  }
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zkne>> (RV64)
+| v1.0.0
+| Ratified
+| <<zknd>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-aes64ks2, reftext="AES Key Schedule Instruction 2 (RV64)"]
 
@@ -577,8 +904,35 @@ RV32 的 AES 最终轮加密指令。
 此指令实现 AES 块密码密钥调度中密钥字的附加异或操作。此指令必须始终实现，使其执行延迟不依赖于操作的数据。
 
 [source,sail]
+--
+function clause execute (AES64KS2(rs2, rs1, rd)) = {
+  let w0 : bits(32) = X(rs1)[63..32] ^ X(rs2)[31..0];
+  let w1 : bits(32) = X(rs1)[63..32] ^ X(rs2)[31..0] ^ X(rs2)[63..32];
+  X(rd)  = w1 @ w0;
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zkne>> (RV64)
+| v1.0.0
+| Ratified
+| <<zknd>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-andn-sc,reftext="AND with inverted operand"]
 
@@ -601,8 +955,25 @@ RV32 的 AES 最终轮加密指令。
 此指令对 _rs1_ 和 _rs2_ 的按位反进行按位与操作。
 
 [source,sail]
+--
+X(rd) = X(rs1) & ~X(rs2);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-brev8-sc,reftext="Reverse bits in bytes"]
 
@@ -624,8 +995,25 @@ RV32 的 AES 最终轮加密指令。
 此指令反转寄存器中每个字节的位顺序。
 
 [source,sail]
+--
+result : xlenbits = EXTZ(0b0);
+foreach (i from 0 to sizeof(xlen) by 8) {
+    result[i+7..i] = reverse_bits_in_byte(X(rs1)[i+7..i]);
+};
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-clmul-sc,reftext="Carry-less multiply (low-part)"]
 
@@ -648,8 +1036,35 @@ RV32 的 AES 最终轮加密指令。
 clmul 生成 2·XLEN 无进位乘积的低位部分。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+let output : xlenbits = 0;
+
+foreach (i from 0 to (xlen - 1) by 1) {
+   output = if   ((rs2_val >> i) & 1)
+            then output ^ (rs1_val << i);
+            else output;
+}
+
+X[rd] = output
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbc (xref:b-st-ext.adoc#zbc[Zbc])
+|1.0.0
+|Ratified
+
+|Zbkc (<<#zbkc-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-clmulh-sc,reftext="Carry-less multiply (high-part)"]
 
@@ -672,8 +1087,35 @@ clmul 生成 2·XLEN 无进位乘积的低位部分。
 clmulh 生成 2·XLEN 无进位乘积的高位部分。
 
 [source,sail]
+--
+let rs1_val = X(rs1);
+let rs2_val = X(rs2);
+let output : xlenbits = 0;
+
+foreach (i from 1 to xlen by 1) {
+   output = if   ((rs2_val >> i) & 1)
+            then output ^ (rs1_val >> (xlen - i));
+            else output;
+}
+
+X[rd] = output
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbc (xref:b-st-ext.adoc#zbc[Zbc])
+|1.0.0
+|Ratified
+
+|Zbkc (<<#zbkc-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-orn-sc,reftext="OR with inverted operand"]
 
@@ -696,8 +1138,25 @@ clmulh 生成 2·XLEN 无进位乘积的高位部分。
 此指令对 _rs1_ 和 _rs2_ 的按位反进行按位或操作。
 
 [source,sail]
+--
+X(rd) = X(rs1) | ~X(rs2);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-pack-sc,reftext="Pack low halves of registers"]
 
@@ -720,8 +1179,23 @@ clmulh 生成 2·XLEN 无进位乘积的高位部分。
 pack 指令将 _rs1_ 和 _rs2_ 的 XLEN/2 位低半部分打包到 _rd_ 中，_rs1_ 在低半部分，_rs2_ 在高半部分。
 
 [source,sail]
+--
+let lo_half : bits(xlen/2) = X(rs1)[xlen/2-1..0];
+let hi_half : bits(xlen/2) = X(rs2)[xlen/2-1..0];
+X(rd) = EXTZ(hi_half @ lo_half);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-packh-sc,reftext="Pack low bytes of registers"]
 
@@ -744,8 +1218,23 @@ pack 指令将 _rs1_ 和 _rs2_ 的 XLEN/2 位低半部分打包到 _rd_ 中，_r
 packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个最低有效位中，零扩展 _rd_ 的其余部分。
 
 [source,sail]
+--
+let lo_half : bits(8) = X(rs1)[7..0];
+let hi_half : bits(8) = X(rs2)[7..0];
+X(rd) = EXTZ(hi_half @ lo_half);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-packw-sc,reftext="Pack low 16-bits of registers (RV64)"]
 
@@ -769,8 +1258,23 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令将 _rs1_ 和 _rs2_ 的低 16 位打包到 _rd_ 的 32 个最低有效位中，将 32 位结果符号扩展到 _rd_ 的其余部分。此指令仅存在于基于 RV64 的系统上。
 
 [source,sail]
+--
+let lo_half : bits(16) = X(rs1)[15..0];
+let hi_half : bits(16) = X(rs2)[15..0];
+X(rd) = EXTS(hi_half @ lo_half);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-rev8-sc,reftext="Byte-reverse register"]
 
@@ -804,18 +1308,46 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令反转 _rs_ 中字节的顺序。
 
 [source,sail]
+--
+let input = X(rs);
+let output : xlenbits = 0;
+let j = xlen - 1;
+
+foreach (i from 0 to (xlen - 8) by 8) {
+   output[i..(i + 7)] = input[(j - 7)..j];
+   j = j - 8;
+}
+
+X[rd] = output
+--
 
 [NOTE, caption="A" ]
 
+===============================================================
 *rev8* 助记符在 RV32 和 RV64 中对应不同的指令编码。
 ===============================================================
 
 [NOTE, caption="SH" ]
 
+===============================================================
 字节反转操作仅适用于全寄存器宽度。要模拟字大小和半字大小的字节反转，请先执行 `rev8 rd,rs` 指令，然后执行 `srai rd,rd,K` 指令，其中 K 分别为 XLEN-32 和 XLEN-16。
 ===============================================================
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-rol-sc,reftext="Rotate left (Register)"]
 
@@ -838,8 +1370,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 该指令将 _rs1_ 按 _rs2_ 中最低有效的 log2(XLEN) 位的值执行左旋转操作。
 
 [source,sail]
+--
+let shamt = if   xlen == 32
+            then X(rs2)[4..0]
+            else X(rs2)[5..0];
+let result = (X(rs1) << shamt) | (X(rs1) >> (xlen - shamt));
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-rolw-sc,reftext="Rotate Left Word (Register)"]
 
@@ -862,8 +1416,28 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令对 _rs1_ 的最低有效字进行左旋转，旋转量由 _rs2_ 的最低 5 位决定。结果字值通过将第 31 位复制到所有更高位来进行符号扩展。
 
 [source,sail]
+--
+let rs1 = EXTZ(X(rs1)[31..0])
+let shamt = X(rs2)[4..0];
+let result = (rs1 << shamt) | (rs1 >> (32 - shamt));
+X(rd) = EXTS(result[31..0]);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-ror-sc, reftext="Rotate right (Register)"]
 
@@ -886,8 +1460,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 该指令将 _rs1_ 按 _rs2_ 中最低有效的 log2(XLEN) 位的值执行右旋转操作。
 
 [source,sail]
+--
+let shamt = if   xlen == 32
+            then X(rs2)[4..0]
+            else X(rs2)[5..0];
+let result = (X(rs1) >> shamt) | (X(rs1) << (xlen - shamt));
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-rori-sc,reftext="Rotate right (Immediate)"]
 
@@ -923,8 +1519,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 该指令将 _rs1_ 按 _shamt_ 中最低有效的 log2(XLEN) 位的值执行右旋转操作。对于 RV32，shamt[5] = 1 对应的编码是保留的。
 
 [source,sail]
+--
+let shamt = if   xlen == 32
+            then shamt[4..0]
+            else shamt[5..0];
+let result = (X(rs1) >> shamt) | (X(rs1) << (xlen - shamt));
+
+X(rd) = result;
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-roriw-sc,reftext="Rotate right Word (Immediate)"]
 
@@ -947,8 +1565,27 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 该指令对 _rs1_ 中最低有效字按 _shamt_ 中最低有效的 log2(XLEN) 位的值执行右旋转操作。结果字的值通过将第 31 位复制到所有更高位来进行符号扩展。
 
 [source,sail]
+--
+let rs1_data = EXTZ(X(rs1)[31..0];
+let result = (rs1_data >> shamt) | (rs1_data << (32 - shamt));
+X(rd) = EXTS(result[31..0]);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-rorw-sc,reftext="Rotate right Word (Register)"]
 
@@ -971,8 +1608,28 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 该指令对 _rs1_ 中最低有效字按 _rs2_ 中最低有效的 5 位值执行右旋转操作。结果字被符号扩展，通过将第 31 位复制到所有更高位来实现。
 
 [source,sail]
+--
+let rs1 = EXTZ(X(rs1)[31..0])
+let shamt = X(rs2)[4..0];
+let result = (rs1 >> shamt) | (rs1 << (32 - shamt));
+X(rd) = EXTS(result);
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-sha256sig0, reftext="SHA2-256 Sigma0 instruction"]
 
@@ -996,8 +1653,32 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令同时被 RV32 和 RV64 基础架构所支持。对于 RV32 架构，指令操作的是整个 `XLEN` 源寄存器。对于 RV64 架构，指令操作的是源寄存器的低`32` 位，并将结果符号扩展到 `XLEN` 位。虽然指令名称中包含 SHA2-256，但如 [cite:nist:fips:180:4] 中所述，该指令也适用于 SHA2-224 和 SHA2-256 参数化。此指令必须始终以这样的方式实现，即它的执行延迟不依赖于所操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA256SIG0(rs1,rd)) = {
+  let inb    : bits(32) = X(rs1)[31..0];
+  let result : bits(32) = ror32(inb,  7) ^ ror32(inb, 18) ^ (inb >>  3);
+  X(rd)      = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>>
+| v1.0.0
+| Ratified
+| <<zkn>>
+| v1.0.0
+| Ratified
+| <<zk>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha256sig1, reftext="SHA2-256 Sigma1 instruction"]
 
@@ -1021,8 +1702,32 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV32 和 RV64 基础架构。对于 RV32，整个 `XLEN` 源寄存器都会被操作。对于 RV64，源寄存器的低 `32` 位会被操作，结果会被符号扩展到 `XLEN` 位。虽然命名为 SHA2-256，但该指令适用于 cite:[nist:fips:180:4] 中描述的 SHA2-224 和 SHA2-256 参数化。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA256SIG1(rs1,rd)) = {
+  let inb    : bits(32) = X(rs1)[31..0];
+  let result : bits(32) = ror32(inb, 17) ^ ror32(inb, 19) ^ (inb >> 10);
+  X(rd)      = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>>
+| v1.0.0
+| Ratified
+| <<zkn>>
+| v1.0.0
+| Ratified
+| <<zk>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha256sum0, reftext="SHA2-256 Sum0 instruction"]
 
@@ -1046,8 +1751,32 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV32 和 RV64 基础架构。对于 RV32，整个 `XLEN` 源寄存器都会被操作。对于 RV64，源寄存器的低 `32` 位会被操作，结果会被符号扩展到 `XLEN` 位。虽然命名为 SHA2-256，但该指令适用于 cite:[nist:fips:180:4] 中描述的 SHA2-224 和 SHA2-256 参数化。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA256SUM0(rs1,rd)) = {
+  let inb    : bits(32) = X(rs1)[31..0];
+  let result : bits(32) = ror32(inb,  2) ^ ror32(inb, 13) ^ ror32(inb, 22);
+  X(rd)      = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>>
+| v1.0.0
+| Ratified
+| <<zkn>>
+| v1.0.0
+| Ratified
+| <<zk>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha256sum1, reftext="SHA2-256 Sum1 instruction"]
 
@@ -1071,8 +1800,32 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV32 和 RV64 基本架构。对于 RV32，将对整个 `XLEN` 源寄存器进行操作。对于 RV64，将对源寄存器的低 `32` 位进行操作，并且结果符号扩展为 `XLEN` 位。虽然以 SHA2-256 命名，但该指令适用于 cite:[nist:fips:180:4] 中描述的 SHA2-224 和 SHA2-256 参数化。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA256SUM1(rs1,rd)) = {
+  let inb    : bits(32) = X(rs1)[31..0];
+  let result : bits(32) = ror32(inb,  6) ^ ror32(inb, 11) ^ ror32(inb, 25);
+  X(rd)      = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>>
+| v1.0.0
+| Ratified
+| <<zkn>>
+| v1.0.0
+| Ratified
+| <<zk>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sig0h, reftext="SHA2-512 Sigma0 high (RV32)"]
 
@@ -1104,8 +1857,31 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SHA512SIG0H(rs2, rs1, rd)) = {
+  X(rd) = EXTS((X(rs1) >>  1) ^ (X(rs1) >>  7) ^ (X(rs1) >>  8) ^
+               (X(rs2) << 31)                  ^ (X(rs2) << 24) );
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sig0l, reftext="SHA2-512 Sigma0 low (RV32)"]
 
@@ -1137,8 +1913,31 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SHA512SIG0L(rs2, rs1, rd)) = {
+  X(rd) = EXTS((X(rs1) >>  1) ^ (X(rs1) >>  7) ^ (X(rs1) >>  8) ^
+               (X(rs2) << 31) ^ (X(rs2) << 25) ^ (X(rs2) << 24) );
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sig1h, reftext="SHA2-512 Sigma1 high (RV32)"]
 
@@ -1164,8 +1963,31 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 [NOTE]
 
 [source,sail]
+--
+function clause execute (SHA512SIG1H(rs2, rs1, rd)) = {
+  X(rd) = EXTS((X(rs1) <<  3) ^ (X(rs1) >>  6) ^ (X(rs1) >> 19) ^
+               (X(rs2) >> 29)                  ^ (X(rs2) << 13) );
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sig1l, reftext="SHA2-512 Sigma1 low (RV32)"]
 
@@ -1197,8 +2019,31 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SHA512SIG1L(rs2, rs1, rd)) = {
+  X(rd) = EXTS((X(rs1) <<  3) ^ (X(rs1) >>  6) ^ (X(rs1) >> 19) ^
+               (X(rs2) >> 29) ^ (X(rs2) << 26) ^ (X(rs2) << 13) );
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sum0r, reftext="SHA2-512 Sum0 (RV32)"]
 
@@ -1230,8 +2075,31 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SHA512SUM0R(rs2, rs1, rd)) = {
+  X(rd) = EXTS((X(rs1) << 25) ^ (X(rs1) << 30) ^ (X(rs1) >> 28) ^
+               (X(rs2) >>  7) ^ (X(rs2) >>  2) ^ (X(rs2) <<  4) );
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sum1r, reftext="SHA2-512 Sum1 (RV32)"]
 
@@ -1265,8 +2133,31 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SHA512SUM1R(rs2, rs1, rd)) = {
+  X(rd) = EXTS((X(rs1) << 23) ^ (X(rs1) >> 14) ^ (X(rs1) >> 18) ^
+               (X(rs2) >>  9) ^ (X(rs2) << 18) ^ (X(rs2) << 14) );
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV32)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV32)
+| v1.0.0
+| Ratified
+| <<zk>> (RV32)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sig0, reftext="SHA2-512 Sigma0 instruction (RV64)"]
 
@@ -1290,8 +2181,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sigma0 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA512SIG0(rs1, rd)) = {
+  X(rd) = ror64(X(rs1),  1) ^ ror64(X(rs1),  8) ^ (X(rs1) >> 7);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sig1, reftext="SHA2-512 Sigma1 instruction (RV64)"]
 
@@ -1315,8 +2228,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sigma1 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA512SIG1(rs1, rd)) = {
+  X(rd) = ror64(X(rs1), 19) ^ ror64(X(rs1), 61) ^ (X(rs1) >> 6);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sum0, reftext="SHA2-512 Sum0 instruction (RV64)"]
 
@@ -1340,8 +2275,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sum0 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA512SUM0(rs1, rd)) = {
+  X(rd) = ror64(X(rs1), 28) ^ ror64(X(rs1), 34) ^ ror64(X(rs1) ,39);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sha512sum1, reftext="SHA2-512 Sum1 instruction (RV64)"]
 
@@ -1365,8 +2322,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令支持 RV64 基本架构。它实现了 SHA2-512 哈希函数的 Sum1 变换，参考文献：cite:[nist:fips:180:4]。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SHA512SUM1(rs1, rd)) = {
+  X(rd) = ror64(X(rs1), 14) ^ ror64(X(rs1), 18) ^ ror64(X(rs1) ,41);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zknh>> (RV64)
+| v1.0.0
+| Ratified
+| <<zkn>> (RV64)
+| v1.0.0
+| Ratified
+| <<zk>> (RV64)
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sm3p0, reftext="SM3 P0 transform"]
 
@@ -1396,8 +2375,29 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SM3P0(rs1, rd)) = {
+  let r1     : bits(32) = X(rs1)[31..0];
+  let result : bits(32) =  r1 ^ rol32(r1,  9) ^ rol32(r1, 17);
+  X(rd) = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zksh>>
+| v1.0.0
+| Ratified
+| <<zks>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sm3p1, reftext="SM3 P1 transform"]
 
@@ -1427,8 +2427,29 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 ====
 
 [source,sail]
+--
+function clause execute (SM3P1(rs1, rd)) = {
+  let r1     : bits(32) = X(rs1)[31..0];
+  let result : bits(32) =  r1 ^ rol32(r1, 15) ^ rol32(r1, 23);
+  X(rd) = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zksh>>
+| v1.0.0
+| Ratified
+| <<zks>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sm4ed, reftext="SM4 Encrypt/Decrypt Instruction"]
 
@@ -1452,8 +2473,35 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了硬件 T 表风格的方法，以加速 SM4 轮函数。从 `rs2` 中根据 `bs` 提取一个字节，然后应用 SBox 和线性层变换，之后将结果与 `rs1` 进行异或运算，并将结果写回 `rd`。此指令存在于 RV32 和 RV64 基本架构上。在 RV64 上，`32` 位的结果会进行符号扩展至 XLEN 位。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SM4ED (bs,rs2,rs1,rd)) = {
+  let shamt : bits(5)  = bs @ 0b000; /* shamt = bs*8 */
+  let sb_in : bits(8)  = (X(rs2)[31..0] >> shamt)[7..0];
+  let x     : bits(32) = 0x000000 @ sm4_sbox(sb_in);
+  let y     : bits(32) = x ^ (x               <<  8) ^ ( x               <<  2) ^
+                             (x               << 18) ^ ((x & 0x0000003F) << 26) ^
+                             ((x & 0x000000C0) << 10);
+  let z     : bits(32) = rol32(y, unsigned(shamt));
+  let result: bits(32) = z ^ X(rs1)[31..0];
+  X(rd)                = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zksed>>
+| v1.0.0
+| Ratified
+| <<zks>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-sm4ks, reftext="SM4 Key Schedule Instruction"]
 
@@ -1475,8 +2523,34 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 实现了硬件 T 表风格的方法，以加速 SM4 密钥调度。从 `rs2` 中根据 `bs` 提取一个字节，然后应用 SBox 和线性层变换，之后将结果与 `rs1` 进行异或运算，并将结果写回 `rd`。此指令存在于 RV32 和 RV64 基本架构上。在 RV64 上，`32` 位的结果会进行符号扩展至 XLEN 位。此指令的实现必须始终确保其执行延迟不依赖于正在操作的数据。
 
 [source,sail]
+--
+function clause execute (SM4KS (bs,rs2,rs1,rd)) = {
+  let shamt : bits(5)  = (bs @ 0b000); /* shamt = bs*8 */
+  let sb_in : bits(8)  = (X(rs2)[31..0] >> shamt)[7..0];
+  let x     : bits(32) = 0x000000 @ sm4_sbox(sb_in);
+  let y     : bits(32) = x ^ ((x & 0x00000007) << 29) ^ ((x & 0x000000FE) <<  7) ^
+                             ((x & 0x00000001) << 23) ^ ((x & 0x000000F8) << 13) ;
+  let z     : bits(32) = rol32(y, unsigned(shamt));
+  let result: bits(32) = z ^ X(rs1)[31..0];
+  X(rd) = EXTS(result);
+  RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+| <<zksed>>
+| v1.0.0
+| Ratified
+| <<zks>>
+| v1.0.0
+| Ratified
+|===
 
 [#insns-unzip-sc,reftext="Bit deinterleave"]
 
@@ -1500,13 +2574,30 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令将源字的高半部分和低半部分的位收集到目标字的奇数/偶数位位置中。它是 <<insns-zip,zip>> 指令的逆指令。此指令仅在 RV32 上可用。
 
 [source,sail]
+--
+foreach (i from 0 to xlen/2-1) {
+  X(rd)[i] = X(rs1)[2*i]
+  X(rd)[i+xlen/2] = X(rs1)[2*i+1]
+}
+--
 
 [NOTE, caption="SH" ]
 
+===============================================================
 此指令在 32 位架构上实现 SHA3 密码哈希函数时非常有用，因为它实现了用于直接加速 64 位循环移位的位交错操作。
 ===============================================================
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb-sc>>) (RV32)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-xnor-sc,reftext="Exclusive NOR"]
 
@@ -1527,8 +2618,25 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 此指令对 _rs1_ 和 _rs2_ 执行按位异或非操作。
 
 [source,sail]
+--
+X(rd) = ~(X(rs1) ^ X(rs2));
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbb (xref:b-st-ext.adoc#zbb[Zbb])
+|v1.0.0
+|Ratified
+
+|Zbkb (<<#zbkb-sc>>)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [#insns-xperm8-sc,reftext="Crossbar permutation (bytes)"]
 
@@ -1552,8 +2660,33 @@ packh 指令将 _rs1_ 和 _rs2_ 的最低有效字节打包到 _rd_ 的 16 个�
 xperm8 指令操作的是字节。rs1 寄存器包含一个由 XLEN/8 个 8 位元素组成的向量。rs2 寄存器包含一个由 XLEN/8 个 8 位索引组成的向量。结果是将 rs2 中的每个元素替换为 rs1 中索引对应的元素；如果 rs2 中的索引超出范围，则替换为零。
 
 [source,sail]
+--
+val xperm8_lookup : (bits(8), xlenbits) -> bits(8)
+function xperm8_lookup (idx, lut) = {
+    (lut >> (idx @ 0b000))[7..0]
+}
+
+function clause execute ( XPERM8 (rs2,rs1,rd)) = {
+    result : xlenbits = EXTZ(0b0);
+    foreach(i from 0 to xlen by 8) {
+        result[i+7..i] = xperm8_lookup(X(rs2)[i+7..i], X(rs1));
+    };
+    X(rd) = result;
+    RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkx (xref:b-st-ext.adoc#zbkx[Zbkx])
+|v1.0
+|Ratified
+|===
 
 [#insns-xperm4-sc,reftext="Crossbar permutation (nibbles)"]
 
@@ -1577,8 +2710,33 @@ xperm8 指令操作的是字节。rs1 寄存器包含一个由 XLEN/8 个 8 位�
 xperm4 指令操作的是半字节（nibbles）。rs1 寄存器包含一个由 XLEN/4 个 4 位元素组成的向量。rs2 寄存器包含一个由 XLEN/4 个 4 位索引组成的向量。结果是将 rs2 中的每个元素替换为 rs1 中索引对应的元素；如果 rs2 中的索引超出范围，则替换为零。
 
 [source,sail]
+--
+val xperm4_lookup : (bits(4), xlenbits) -> bits(4)
+function xperm4_lookup (idx, lut) = {
+    (lut >> (idx @ 0b00))[3..0]
+}
+
+function clause execute ( XPERM4 (rs2,rs1,rd)) = {
+    result : xlenbits = EXTZ(0b0);
+    foreach(i from 0 to xlen by 4) {
+        result[i+3..i] = xperm4_lookup(X(rs2)[i+3..i], X(rs1));
+    };
+    X(rd) = result;
+    RETIRE_SUCCESS
+}
+--
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkx (xref:b-st-ext.adoc#zbkx[Zbkx])
+|v1.0
+|Ratified
+|===
 
 [#insns-zip-sc,reftext="Bit interleave"]
 
@@ -1602,13 +2760,30 @@ xperm4 指令操作的是半字节（nibbles）。rs1 寄存器包含一个由 X
 此指令将源字的所有奇数位和偶数位分散到目标字的高半部分和低半部分。它是 <<insns-unzip,unzip>> 指令的反向操作。此指令仅在 RV32 架构上可用。
 
 [source,sail]
+--
+foreach (i from 0 to xlen/2-1) {
+  X(rd)[2*i] = X(rs1)[i]
+  X(rd)[2*i+1] = X(rs1)[i+xlen/2]
+}
+--
 
 [NOTE, caption="SH" ]
 
+===============================================================
 此指令在 32 位架构上实现 SHA3 密码哈希函数时非常有用，因为它实现了用于直接加速 64 位循环移位的位交错操作。
 ===============================================================
 
 [%header,cols="4,2,2"]
+
+|===
+|Extension
+|Minimum version
+|Lifecycle state
+
+|Zbkb (<<#zbkb-sc>>) (RV32)
+|v1.0.0-rc4
+|Ratified
+|===
 
 [[crypto_scalar_es]]
 
@@ -1804,6 +2979,7 @@ Zkt 扩展证明机器具有数据独立的执行时间，用于安全的指令�
 
 遵守 Zkt 的乱序实现仍然可以自由地融合、分解、更改甚至忽略指令序列，只要优化是确定性地应用的，而不是基于操作数数据。指导原则应该是，不应基于执行延迟泄露有关正在操作的数据的任何信息。
 
+====
 [NOTE]
 ====
 
@@ -1832,6 +3008,8 @@ Zkt 的架构测试可以是务实和半正式的；通过有意识地实现（�
 
 审计工具使用的规则相对简单易懂。简而言之；我们称明文、秘密密钥、扩展密钥、随机数和其他此类变量为“秘密”。一个秘密变量（算术上）修改任何其他变量/寄存器也将其变为秘密。如果一个秘密最终影响加载或存储的地址计算，这是一个违规。如果一个秘密影响分支的条件，这也是一个违规。一个秘密变量位置或寄存器通过特定的清零/清理或被声明为密文（或其他不再是秘密的信息）变为非秘密。本质上，秘密在它们是秘密时只能“触及” Zkt 列表中的指令。
 
+====
+
 ==== 特定指令理由
 
 HINT 指令形式（通常是 `rd=x0` 的编码）不受数据独立时间要求的约束。
@@ -1853,21 +3031,99 @@ Zicsr、Zifencei 被排除在外。
 ====
 您不需要实现所有这些指令来实现 `Zkt`。相反，核心实现的每一条这些指令都必须遵守 `Zkt` 的要求。
 
-= RVI（基本指令集）
+====
+
+===== RVI（基本指令集）
 
 仅包括基本算术和 `slt*`（用于进位计算）。数据独立时间要求不适用于这些指令的 HINT 编码形式。
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} | {check} | c.mul       | xref:zc.adoc#insns-c_mul[c.mul]
+| {check} | {check} | c.not       | xref:zc.adoc#insns-c_not[c.not]
+| {check} | {check} | c.zext.b    | xref:zc.adoc#insns-c_zext_b[c.zext.b]
+|===
+
 =====	RVM (Multiply)
 
 [%header,cols="^1,^1,4,8"]
+
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} |          | aes32dsi     | <<insns-aes32dsi>>
+| {check} |          | aes32dsmi    | <<insns-aes32dsmi>>
+| {check} |          | aes32esi     | <<insns-aes32esi>>
+| {check} |          | aes32esmi    | <<insns-aes32esmi>>
+|          | {check} | aes64ds      | <<insns-aes64ds>>
+|          | {check} | aes64dsm     | <<insns-aes64dsm>>
+|          | {check} | aes64es      | <<insns-aes64es>>
+|          | {check} | aes64esm     | <<insns-aes64esm>>
+|          | {check} | aes64im      | <<insns-aes64im>>
+|          | {check} | aes64ks1i    | <<insns-aes64ks1i>>
+|          | {check} | aes64ks2     | <<insns-aes64ks2>>
+| {check} | {check} | sha256sig0   | <<insns-sha256sig0>>
+| {check} | {check} | sha256sig1   | <<insns-sha256sig1>>
+| {check} | {check} | sha256sum0   | <<insns-sha256sum0>>
+| {check} | {check} | sha256sum1   | <<insns-sha256sum1>>
+| {check} |          | sha512sig0h  | <<insns-sha512sig0h>>
+| {check} |          | sha512sig0l  | <<insns-sha512sig0l>>
+| {check} |          | sha512sig1h  | <<insns-sha512sig1h>>
+| {check} |          | sha512sig1l  | <<insns-sha512sig1l>>
+| {check} |          | sha512sum0r  | <<insns-sha512sum0r>>
+| {check} |          | sha512sum1r  | <<insns-sha512sum1r>>
+|          | {check} | sha512sig0   | <<insns-sha512sig0>>
+|          | {check} | sha512sig1   | <<insns-sha512sig1>>
+|          | {check} | sha512sum0   | <<insns-sha512sum0>>
+|          | {check} | sha512sum1   | <<insns-sha512sum1>>
+| {check} | {check} | sm3p0        | <<insns-sm3p0>>
+| {check} | {check} | sm3p1        | <<insns-sm3p1>>
+| {check} | {check} | sm4ed        | <<insns-sm4ed>>
+| {check} | {check} | sm4ks        | <<insns-sm4ks>>
+|===
 
 ===== RVM（乘法）
 
 包括乘法；除法和取余被排除。
 
 [%header,cols="^1,^1,4,8"]
+
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+| {check} | {check} |  clmul       | <<insns-clmul-sc>>
+| {check} | {check} |  clmulh      | <<insns-clmulh-sc>>
+| {check} | {check} |  xperm4      | <<insns-xperm4-sc>>
+| {check} | {check} |  xperm8      | <<insns-xperm8-sc>>
+| {check} | {check} |  ror         | <<insns-ror-sc>>
+| {check} | {check} |  rol         | <<insns-rol-sc>>
+| {check} | {check} |  rori        | <<insns-rori-sc>>
+|          | {check} |  rorw        | <<insns-rorw-sc>>
+|          | {check} |  rolw        | <<insns-rolw-sc>>
+|          | {check} |  roriw       | <<insns-roriw-sc>>
+| {check} | {check} |  andn        | <<insns-andn-sc>>
+| {check} | {check} |  orn         | <<insns-orn-sc>>
+| {check} | {check} |  xnor        | <<insns-xnor-sc>>
+| {check} | {check} |  pack        | <<insns-pack-sc>>
+| {check} | {check} |  packh       | <<insns-packh-sc>>
+|          | {check} |  packw       | <<insns-packw-sc>>
+| {check} | {check} |  brev8       | <<insns-brev8-sc>>
+| {check} | {check} |  rev8        | <<insns-rev8-sc>>
+| {check} |          |  zip         | <<insns-zip-sc>>
+| {check} |          |  unzip       | <<insns-unzip-sc>>
+|===
 
 ===== RVC（压缩）
 
@@ -1934,7 +3190,9 @@ SM3 指令受 SHA2 指令启发，并基于 cite:[MJS:LWSHA:20] 中的开发工�
 
 使用 64 位旋转的算法：SHA512、SHA3。
 
-= 位和字节置换
+====
+
+===== 位和字节置换
 
 标量密码学扩展提供以下指令来操作数据的位和字节字节序。它们都是带立即数的广义反转（`grevi`）指令的参数化。标量密码学扩展仅要求实现上述 `grevi` 实例，可以通过其伪操作调用。
 
@@ -1957,18 +3215,9 @@ grevi` 指令的完整规范见 cite:[riscv:bitmanip:draft]（第 2.2.2 节）�
 ====
 正如那里提到的，无进位乘法的明显密码学用例是 Galois 计数器模式（GCM）分组密码操作。GCM 被 NIST 推荐为分组密码操作模式 cite:[nist:gcm]，并且是 TLS 1.3 协议的唯一必需模式。
 
-= 逻辑与否
-
-有关这些指令的详细信息，请参见 cite:[riscv:bitmanip:draft]（第 2.1.3 节）。这些指令在哈希函数、分组密码中非常有用，并用于实现基于软件的侧信道对策，如掩码。在没有三元位操作 `cmov` 指令的系统中，`andn` 指令对于恒定时间字选择也很有用。
-
-给软件开发人员的注意事项
-
-[NOTE,caption="SH"]
 ====
 
-在密码学上下文中，这些指令有助于：SHA3/Keccak Chi 步骤，位切片函数实现，基于软件的功率/EM 侧信道对策基于掩码。
-
-= 逻辑与否
+===== 逻辑与否
 
 有关这些指令的详细信息，请参见 cite:[riscv:bitmanip:draft]（第 2.1.3 节）。这些指令在哈希函数、分组密码中非常有用，并用于实现基于软件的侧信道对策，如掩码。在没有三元位操作 `cmov` 指令的系统中，`andn` 指令对于恒定时间字选择也很有用。
 
@@ -1977,7 +3226,9 @@ grevi` 指令的完整规范见 cite:[riscv:bitmanip:draft]（第 2.2.2 节）�
 ====
 在密码学上下文中，这些指令有助于：SHA3/Keccak Chi 步骤，位切片函数实现，基于软件的功率/EM 侧信道对策基于掩码。
 
-= 打包
+====
+
+===== 打包
 
 有关这些指令的详细信息，请参见 cite:[riscv:bitmanip:draft]（第 2.1.4 节）。
 
@@ -1986,7 +3237,9 @@ grevi` 指令的完整规范见 cite:[riscv:bitmanip:draft]（第 2.2.2 节）�
 
 `pack*` 指令对于重新排列字中的半字非常有用，并且通常在应用变换之前将数据调整到正确的形状。这对于将输入作为（可能未对齐的）字节字符串传递但可以对这些字节字符串组成的字进行操作的密码学算法特别有用。例如，在将块和密钥（可能未字对齐）加载到寄存器中以执行轮函数时，这在 AES 中发生。
 
-= 交叉开关置换指令
+====
+
+===== 交叉开关置换指令
 
 有关此指令的完整描述，请参见 cite:[riscv:bitmanip:draft]（第 2.2.4 节）。
 

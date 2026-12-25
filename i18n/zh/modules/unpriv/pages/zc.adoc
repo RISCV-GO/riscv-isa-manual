@@ -13,6 +13,43 @@ Zcm* 重用了 _c.fld_、_c.fsd_、_c.fldsp_、_c.fsdsp_ 的编码。
 [width="100%",options=header,cols="3,1,1,1,1,1,1"]
 
 |====================================================================================
+|Instruction    |Zca     |Zcf     |Zcd     |Zcb     |Zcmp    |Zcmt
+7+|*The Zca extension is added as way to refer to instructions in the C extension that do not include the floating-point loads and stores*
+|C excl. c.f*   |yes     |        |        |        |        |
+7+|*The Zcf extension is added as a way to refer to compressed single-precision floating-point load/stores*
+|c.flw          |        |rv32    |        |        |        |
+|c.flwsp        |        |rv32    |        |        |        |
+|c.fsw          |        |rv32    |        |        |        |
+|c.fswsp        |        |rv32    |        |        |        |
+7+|*The Zcd extension is added as a way to refer to compressed double-precision floating-point load/stores*
+|c.fld          |        |        |yes     |        |        |
+|c.fldsp        |        |        |yes     |        |        |
+|c.fsd          |        |        |yes     |        |        |
+|c.fsdsp        |        |        |yes     |        |        |
+7+|*Simple operations for use on all architectures*
+|c.lbu          |        |        |        |yes     |        |
+|c.lh           |        |        |        |yes     |        |
+|c.lhu          |        |        |        |yes     |        |
+|c.sb           |        |        |        |yes     |        |
+|c.sh           |        |        |        |yes     |        |
+|c.zext.b       |        |        |        |yes     |        |
+|c.sext.b       |        |        |        |yes     |        |
+|c.zext.h       |        |        |        |yes     |        |
+|c.sext.h       |        |        |        |yes     |        |
+|c.zext.w       |        |        |        |yes     |        |
+|c.mul          |        |        |        |yes     |        |
+|c.not          |        |        |        |yes     |        |
+7+|*PUSH/POP and double move which overlap with _c.fsdsp_. Complex operations intended for embedded CPUs*
+|cm.push        |        |        |        |        |yes     |
+|cm.pop         |        |        |        |        |yes     |
+|cm.popret      |        |        |        |        |yes     |
+|cm.popretz     |        |        |        |        |yes     |
+|cm.mva01s      |        |        |        |        |yes     |
+|cm.mvsa01      |        |        |        |        |yes     |
+7+|*Table jump which overlaps with _c.fsdsp_. Complex operations intended for embedded CPUs*
+|cm.jt          |        |        |        |        |        |yes
+|cm.jalt        |        |        |        |        |        |yes
+|====================================================================================
 
 [#C]
 
@@ -112,6 +149,74 @@ _c.sext.w_ 是 _c.addiw rd, 0_（RV64）的伪指令
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|yes
+|yes
+|c.lbu _rd'_, uimm(_rs1'_)
+|<<#insns-c_lbu>>
+
+|yes
+|yes
+|c.lhu _rd'_, uimm(_rs1'_)
+|<<#insns-c_lhu>>
+
+|yes
+|yes
+|c.lh _rd'_, uimm(_rs1'_)
+|<<#insns-c_lh>>
+
+|yes
+|yes
+|c.sb _rs2'_, uimm(_rs1'_)
+|<<#insns-c_sb>>
+
+|yes
+|yes
+|c.sh _rs2'_, uimm(_rs1'_)
+|<<#insns-c_sh>>
+
+|yes
+|yes
+|c.zext.b _rsd'_
+|<<#insns-c_zext_b>>
+
+|yes
+|yes
+|c.sext.b _rsd'_
+|<<#insns-c_sext_b>>
+
+|yes
+|yes
+|c.zext.h _rsd'_
+|<<#insns-c_zext_h>>
+
+|yes
+|yes
+|c.sext.h _rsd'_
+|<<#insns-c_sext_h>>
+
+|
+|yes
+|c.zext.w _rsd'_
+|<<#insns-c_zext_w>>
+
+|yes
+|yes
+|c.not _rsd'_
+|<<#insns-c_not>>
+
+|yes
+|yes
+|c.mul _rsd'_, _rs2'_
+|<<#insns-c_mul>>
+
+|===
+
 [#Zcmp]
 
 === Zcmp
@@ -134,6 +239,44 @@ PUSH/POP 汇编语法使用几个变量，其含义如下：
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|yes
+|yes
+|cm.push _\{reg_list}, -stack_adj_
+|<<#insns-cm_push>>
+
+|yes
+|yes
+|cm.pop _\{reg_list}, stack_adj_
+|<<#insns-cm_pop>>
+
+|yes
+|yes
+|cm.popret _\{reg_list}, stack_adj_
+|<<#insns-cm_popret>>
+
+|yes
+|yes
+|cm.popretz _\{reg_list}, stack_adj_
+|<<#insns-cm_popretz>>
+
+|yes
+|yes
+|cm.mva01s _rs1', rs2'_
+|<<#insns-cm_mva01s>>
+
+|yes
+|yes
+|cm.mvsa01 _r1s', r2s'_
+|<<#insns-cm_mvsa01>>
+
+|===
+
 [#Zcmt]
 
 === Zcmt
@@ -148,6 +291,24 @@ Zcmt 扩展依赖于 <<Zca>> 和 Zicsr 扩展。
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|yes
+|yes
+|cm.jt _index_
+|<<#insns-cm_jt>>
+
+|yes
+|yes
+|cm.jalt _index_
+|<<#insns-cm_jalt>>
+
+|===
+
 [#Zc_formats]
 
 === Zc 指令格式
@@ -155,6 +316,18 @@ Zcmt 扩展依赖于 <<Zca>> 和 Zicsr 扩展。
 本规范中的若干指令使用以下新的指令格式。
 
 [%header,cols="2,3,2,1,1,1,1,1,1,1,1,1,1"]
+
+|=====================================================================
+| Format | instructions       | 15:10  | 9  | 8 | 7   | 6 | 5 | 4   | 3 | 2  | 1 | 0
+| CLB    | c.lbu              | funct6 3+| rs1'    2+| uimm    3+| rd'    2+| op
+| CSB    | c.sb               | funct6 3+| rs1'    2+| uimm    3+| rs2'   2+| op
+| CLH    | c.lhu, c.lh        | funct6 3+| rs1'    | funct1 | uimm 3+| rd'  2+| op
+| CSH    | c.sh               | funct6 3+| rs1'    | funct1 | uimm 3+| rs2' 2+| op
+| CU     | c.[sz]ext.*, c.not | funct6 3+| rd'/rs1' 5+| funct5            2+| op
+| CMMV   | cm.mvsa01 cm.mva01s| funct6 3+| r1s'     2+| funct2 3+| r2s'   2+| op
+| CMJT   | cm.jt cm.jalt      | funct6 8+| index                          2+| op
+| CMPP   | cm.push*, cm.pop*  | funct6 2+| funct2 4+| urlist   2+| spimm  2+| op
+|=====================================================================
 
 ====
 c.mul 使用现有的 CA 格式。
@@ -183,6 +356,11 @@ c.mul 使用现有的 CA 格式。
 立即数偏移量的形成方式如下：
 
 [source,sail]
+--
+  uimm[31:2] = 0;
+  uimm[1]    = encoding[5];
+  uimm[0]    = encoding[6];
+--
 
 描述：
 
@@ -228,6 +406,11 @@ _rd'_ 和 _rs1'_ 来自标准的 8-寄存器集 x8-x15。
 ....
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+X(rdc) = EXTZ(mem[X(rs1c)+EXTZ(uimm)][7..0]);
+----
 
 描述：
 
@@ -275,6 +458,11 @@ _rd'_ 和 _rs1'_ 来自标准的 8-寄存器集 x8-x15。
 立即数偏移按照如下规则形成：
 
 [source,sail]
+----
+  uimm[31:2] = 0;
+  uimm[1]    = encoding[5];
+  uimm[0]    = 0;
+----
 
 描述：
 
@@ -323,6 +511,11 @@ _rd'_ 和 _rs1'_ 来自标准的 8-寄存器集 x8-x15。
 立即数偏移按照如下规则形成：
 
 [source,sail]
+--
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+X(rdc) = EXTZ(load_mem[X(rs1c)+EXTZ(uimm)][15..0]);
+--
 
 描述：
 
@@ -339,6 +532,11 @@ _rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 操作：
 
 [source,sail]
+----
+  uimm[31:2] = 0;
+  uimm[1]    = encoding[5];
+  uimm[0]    = 0;
+----
 
 [#insns-c_sh,reftext="Store halfword, 16-bit encoding"]
 
@@ -368,6 +566,11 @@ _rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 立即数偏移按照如下规则形成：
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+X(rdc) = EXTS(load_mem[X(rs1c)+EXTZ(uimm)][15..0]);
+----
 
 描述：
 
@@ -382,6 +585,11 @@ _rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 先决条件：
 
 [source,sail]
+----
+  uimm[31:2] = 0;
+  uimm[1]    = encoding[5];
+  uimm[0]    = encoding[6];
+----
 
 [#insns-c_zext_b,reftext="Zero extend byte, 16-bit encoding"]
 
@@ -422,6 +630,11 @@ _rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
 32 位等效：
 
 [source,sail]
+--
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+mem[X(rs1c)+EXTZ(uimm)][7..0] = X(rs2c)
+--
 
 ====
 SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
@@ -430,6 +643,11 @@ SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
 操作：
 
 [source,sail]
+----
+  uimm[31:2] = 0;
+  uimm[1]    = encoding[5];
+  uimm[0]    = 0;
+----
 
 [#insns-c_sext_b,reftext="Sign extend byte, 16-bit encoding"]
 
@@ -474,6 +692,11 @@ _rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
 SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+mem[X(rs1c)+EXTZ(uimm)][15..0] = X(rs2c)
+----
 
 [#insns-c_zext_h,reftext="Zero extend halfword, 16-bit encoding"]
 
@@ -526,6 +749,9 @@ SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
 操作：
 
 [source,sail]
+----
+X(rsdc) = EXTZ(X(rsdc)[7..0]);
+----
 
 [#insns-c_sext_h,reftext="Sign extend halfword, 16-bit encoding"]
 
@@ -578,6 +804,9 @@ SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
 操作：
 
 [source,sail]
+----
+X(rsdc) = EXTS(X(rsdc)[7..0]);
+----
 
 [#insns-c_zext_w,reftext="Zero extend word, 16-bit encoding"]
 
@@ -620,6 +849,9 @@ _rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
 32 位等效：
 
 [source,sail]
+----
+X(rsdc) = EXTZ(X(rsdc)[15..0]);
+----
 
 ====
 SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
@@ -628,6 +860,9 @@ SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
 操作：
 
 [source,sail]
+----
+X(rsdc) = EXTS(X(rsdc)[15..0]);
+----
 
 [#insns-c_not,reftext="Bitwise not, 16-bit encoding"]
 
@@ -662,12 +897,18 @@ _rd'/rs1'_ 来自标准的 8-寄存器集 x8-x15。
 ====
 
 [source,sail]
+----
+X(rsdc) = EXTZ(X(rsdc)[31..0]);
+----
 
 ====
 SAIL 模块变量 _rd'/rs1'_ 称为 _rsdc_。
 ====
 
 [source,sail]
+----
+X(rsdc) = X(rsdc) XOR -1;
+----
 
 [#insns-c_mul,reftext="Multiply, 16-bit encoding"]
 
@@ -700,6 +941,10 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+let result_wide = to_bits(2 * sizeof(xlen), signed(X(rsdc)) * signed(X(rs2c)));
+X(rsdc) = result_wide[(sizeof(xlen) - 1) .. 0];
+----
 
 [#insns-pushpop,reftext="PUSH/POP Register Instructions"]
 
@@ -710,6 +955,9 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 ==== Example usage
 
 [source,SAIL]
+----
+andi rd'/rs1', rd'/rs1', 0xff
+----
 
 [NOTE]
 
@@ -732,10 +980,41 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+RV32E:
+
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----
 
 ===== Software view of the POP/POPRET sequence
 
 [source,sail]
+----
+RV32I, RV64:
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  case  7: \{reg_list="ra, s0-s2";  xreg_list="x1, x8-x9, x18";}
+  case  8: \{reg_list="ra, s0-s3";  xreg_list="x1, x8-x9, x18-x19";}
+  case  9: \{reg_list="ra, s0-s4";  xreg_list="x1, x8-x9, x18-x20";}
+  case 10: \{reg_list="ra, s0-s5";  xreg_list="x1, x8-x9, x18-x21";}
+  case 11: \{reg_list="ra, s0-s6";  xreg_list="x1, x8-x9, x18-x22";}
+  case 12: \{reg_list="ra, s0-s7";  xreg_list="x1, x8-x9, x18-x23";}
+  case 13: \{reg_list="ra, s0-s8";  xreg_list="x1, x8-x9, x18-x24";}
+  case 14: \{reg_list="ra, s0-s9";  xreg_list="x1, x8-x9, x18-x25";}
+  //note - to include s10, s11 must also be included
+  case 15: \{reg_list="ra, s0-s11"; xreg_list="x1, x8-x9, x18-x27";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----
 
 [[pushpop_non-idem-mem,Non-idempotent memory handling]]
 
@@ -746,22 +1025,93 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 ===== cm.push  {ra, s0-s2}, -64
 
 [source,sail]
+----
+RV32E:
+
+stack_adj_base = 16;
+Valid values:
+stack_adj      = [16|32|48|64];
+----
 
 ===== cm.push {ra, s0-s11}, -112
 
 [source,sail]
+----
+RV32I:
+
+switch (rlist) {
+  case  4.. 7: stack_adj_base = 16;
+  case  8..11: stack_adj_base = 32;
+  case 12..14: stack_adj_base = 48;
+  case     15: stack_adj_base = 64;
+}
+
+Valid values:
+switch (rlist) {
+  case  4.. 7: stack_adj = [16|32|48| 64];
+  case  8..11: stack_adj = [32|48|64| 80];
+  case 12..14: stack_adj = [48|64|80| 96];
+  case     15: stack_adj = [64|80|96|112];
+}
+----
 
 ===== cm.pop   {ra}, 16
 
 [source,sail]
+----
+RV64:
+
+switch (rlist) {
+  case  4.. 5: stack_adj_base =  16;
+  case  6.. 7: stack_adj_base =  32;
+  case  8.. 9: stack_adj_base =  48;
+  case 10..11: stack_adj_base =  64;
+  case 12..13: stack_adj_base =  80;
+  case     14: stack_adj_base =  96;
+  case     15: stack_adj_base = 112;
+}
+
+Valid values:
+switch (rlist) {
+  case  4.. 5: stack_adj = [ 16| 32| 48| 64];
+  case  6.. 7: stack_adj = [ 32| 48| 64| 80];
+  case  8.. 9: stack_adj = [ 48| 64| 80| 96];
+  case 10..11: stack_adj = [ 64| 80| 96|112];
+  case 12..13: stack_adj = [ 80| 96|112|128];
+  case     14: stack_adj = [ 96|112|128|144];
+  case     15: stack_adj = [112|128|144|160];
+}
+----
 
 ===== cm.pop {ra, s0-s3}, 48
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+if (XLEN==32) bytes=4; else bytes=8;
+
+addr=sp-bytes;
+for(i in 27,26,25,24,23,22,21,20,19,18,9,8,1)  {
+  //if register i is in xreg_list
+  if (xreg_list[i]) {
+    switch(bytes) {
+      4:  asm("sw x[i], 0(addr)");
+      8:  asm("sd x[i], 0(addr)");
+    }
+    addr-=bytes;
+  }
+}
+----
 
 ===== cm.pop {ra, s0-s4}, 64
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+sp-=stack_adj;
+----
 
 [#insns-cm_push,reftext="cm.push"]
 
@@ -781,10 +1131,40 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+RV32E:
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----
 
 [NOTE]
 
 [source,sail]
+----
+RV32I, RV64:
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  case  7: \{reg_list="ra, s0-s2";  xreg_list="x1, x8-x9, x18";}
+  case  8: \{reg_list="ra, s0-s3";  xreg_list="x1, x8-x9, x18-x19";}
+  case  9: \{reg_list="ra, s0-s4";  xreg_list="x1, x8-x9, x18-x20";}
+  case 10: \{reg_list="ra, s0-s5";  xreg_list="x1, x8-x9, x18-x21";}
+  case 11: \{reg_list="ra, s0-s6";  xreg_list="x1, x8-x9, x18-x22";}
+  case 12: \{reg_list="ra, s0-s7";  xreg_list="x1, x8-x9, x18-x23";}
+  case 13: \{reg_list="ra, s0-s8";  xreg_list="x1, x8-x9, x18-x24";}
+  case 14: \{reg_list="ra, s0-s9";  xreg_list="x1, x8-x9, x18-x25";}
+  //note - to include s10, s11 must also be included
+  case 15: \{reg_list="ra, s0-s11"; xreg_list="x1, x8-x9, x18-x27";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----
 
 [#insns-cm_pop,reftext="cm.pop"]
 
@@ -804,10 +1184,35 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+RV32E:
+
+stack_adj_base = 16;
+Valid values:
+stack_adj      = [16|32|48|64];
+----
 
 [NOTE]
 
 [source,sail]
+----
+RV32I:
+
+switch (rlist) {
+  case  4.. 7: stack_adj_base = 16;
+  case  8..11: stack_adj_base = 32;
+  case 12..14: stack_adj_base = 48;
+  case     15: stack_adj_base = 64;
+}
+
+Valid values:
+switch (rlist) {
+  case  4.. 7: stack_adj = [16|32|48| 64];
+  case  8..11: stack_adj = [32|48|64| 80];
+  case 12..14: stack_adj = [48|64|80| 96];
+  case     15: stack_adj = [64|80|96|112];
+}
+----
 
 [#insns-cm_popretz,reftext="cm.popretz"]
 
@@ -827,14 +1232,60 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+RV64:
+
+switch (rlist) {
+  case  4.. 5: stack_adj_base =  16;
+  case  6.. 7: stack_adj_base =  32;
+  case  8.. 9: stack_adj_base =  48;
+  case 10..11: stack_adj_base =  64;
+  case 12..13: stack_adj_base =  80;
+  case     14: stack_adj_base =  96;
+  case     15: stack_adj_base = 112;
+}
+
+Valid values:
+switch (rlist) {
+  case  4.. 5: stack_adj = [ 16| 32| 48| 64];
+  case  6.. 7: stack_adj = [ 32| 48| 64| 80];
+  case  8.. 9: stack_adj = [ 48| 64| 80| 96];
+  case 10..11: stack_adj = [ 64| 80| 96|112];
+  case 12..13: stack_adj = [ 80| 96|112|128];
+  case     14: stack_adj = [ 96|112|128|144];
+  case     15: stack_adj = [112|128|144|160];
+}
+----
 
 [NOTE]
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+if (XLEN==32) bytes=4; else bytes=8;
+
+addr=sp+stack_adj-bytes;
+for(i in 27,26,25,24,23,22,21,20,19,18,9,8,1)  {
+  //if register i is in xreg_list
+  if (xreg_list[i]) {
+    switch(bytes) {
+      4:  asm("lw x[i], 0(addr)");
+      8:  asm("ld x[i], 0(addr)");
+    }
+    addr-=bytes;
+  }
+}
+----
 
 [NOTE]
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+sp+=stack_adj;
+----
 
 [#insns-cm_popret,reftext="cm.popret"]
 
@@ -854,10 +1305,24 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+cm.popretz \{reg_list},  stack_adj
+cm.popretz {xreg_list}, stack_adj
+----
 
 [NOTE]
 
 [source,sail]
+----
+RV32E:
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----
 
 [#insns-cm_mvsa01,reftext="Move a0-a1 into two different s0-s7 registers"]
 
@@ -878,10 +1343,38 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+RV32I, RV64:
+
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  case  7: \{reg_list="ra, s0-s2";  xreg_list="x1, x8-x9, x18";}
+  case  8: \{reg_list="ra, s0-s3";  xreg_list="x1, x8-x9, x18-x19";}
+  case  9: \{reg_list="ra, s0-s4";  xreg_list="x1, x8-x9, x18-x20";}
+  case 10: \{reg_list="ra, s0-s5";  xreg_list="x1, x8-x9, x18-x21";}
+  case 11: \{reg_list="ra, s0-s6";  xreg_list="x1, x8-x9, x18-x22";}
+  case 12: \{reg_list="ra, s0-s7";  xreg_list="x1, x8-x9, x18-x23";}
+  case 13: \{reg_list="ra, s0-s8";  xreg_list="x1, x8-x9, x18-x24";}
+  case 14: \{reg_list="ra, s0-s9";  xreg_list="x1, x8-x9, x18-x25";}
+  //note - to include s10, s11 must also be included
+  case 15: \{reg_list="ra, s0-s11"; xreg_list="x1, x8-x9, x18-x27";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----
 
 [NOTE]
 
 [source,sail]
+----
+RV32E:
+
+stack_adj_base = 16;
+Valid values:
+stack_adj      = [16|32|48|64];
+----
 
 [#insns-cm_mva01s,reftext="Move two s0-s7 registers into a0-a1"]
 
@@ -900,10 +1393,52 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 ....
 
 [source,sail]
+----
+RV32I:
+
+switch (rlist) {
+  case  4.. 7: stack_adj_base = 16;
+  case  8..11: stack_adj_base = 32;
+  case 12..14: stack_adj_base = 48;
+  case     15: stack_adj_base = 64;
+}
+
+Valid values:
+switch (rlist) {
+  case  4.. 7: stack_adj = [16|32|48| 64];
+  case  8..11: stack_adj = [32|48|64| 80];
+  case 12..14: stack_adj = [48|64|80| 96];
+  case     15: stack_adj = [64|80|96|112];
+}
+----
 
 [NOTE]
 
 [source,sail]
+----
+RV64:
+
+switch (rlist) {
+  case  4.. 5: stack_adj_base =  16;
+  case  6.. 7: stack_adj_base =  32;
+  case  8.. 9: stack_adj_base =  48;
+  case 10..11: stack_adj_base =  64;
+  case 12..13: stack_adj_base =  80;
+  case     14: stack_adj_base =  96;
+  case     15: stack_adj_base = 112;
+}
+
+Valid values:
+switch (rlist) {
+  case  4.. 5: stack_adj = [ 16| 32| 48| 64];
+  case  6.. 7: stack_adj = [ 32| 48| 64| 80];
+  case  8.. 9: stack_adj = [ 48| 64| 80| 96];
+  case 10..11: stack_adj = [ 64| 80| 96|112];
+  case 12..13: stack_adj = [ 80| 96|112|128];
+  case     14: stack_adj = [ 96|112|128|144];
+  case     15: stack_adj = [112|128|144|160];
+}
+----
 
 [#insns-tablejump,reftext="Table Jump Overview"]
 
@@ -941,6 +1476,10 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [width="60%",options=header]
 
 |=============================================================================================
+| jvt.mode | Comment
+| 000000 | Jump table mode
+| others | *reserved for future standard use*
+|=============================================================================================
 
 [NOTE]
 
@@ -961,10 +1500,34 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+if (XLEN==32) bytes=4; else bytes=8;
+
+addr=sp+stack_adj-bytes;
+for(i in 27,26,25,24,23,22,21,20,19,18,9,8,1)  {
+  //if register i is in xreg_list
+  if (xreg_list[i]) {
+    switch(bytes) {
+      4:  asm("lw x[i], 0(addr)");
+      8:  asm("ld x[i], 0(addr)");
+    }
+    addr-=bytes;
+  }
+}
+----
 
 [#insns-cm_jt-SAIL,reftext="cm.jt SAIL code"]
 
 [source,sail]
+----
+//This is not SAIL, it's pseudocode. The SAIL hasn't been written yet.
+
+asm("li a0, 0");
+sp+=stack_adj;
+asm("ret");
+----
 
 [#insns-cm_jalt,reftext="Jump and link via table"]
 
@@ -983,7 +1546,22 @@ _rd'/rs1'_ 和 _rs2'_ 来自标准的 8-寄存器集 x8-x15。
 [NOTE]
 
 [source,sail]
+----
+cm.popret \{reg_list},  stack_adj
+cm.popret {xreg_list}, stack_adj
+----
 
 [#insns-cm_jalt-SAIL,reftext="cm.jalt SAIL code"]
 
 [source,sail]
+----
+RV32E:
+
+switch (rlist){
+  case  4: \{reg_list="ra";         xreg_list="x1";}
+  case  5: \{reg_list="ra, s0";     xreg_list="x1, x8";}
+  case  6: \{reg_list="ra, s0-s1";  xreg_list="x1, x8-x9";}
+  default: reserved();
+}
+stack_adj      = stack_adj_base + spimm * 16;
+----

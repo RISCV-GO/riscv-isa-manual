@@ -35,6 +35,43 @@ Table 3 .RISC-V 基本非特权整数寄存器状态。
 
 [cols="<,^,>",options="header",width="50%",align="center",grid="rows"]
 
+|===
+<| [.small]#XLEN-1#| >| [.small]#0#
+3+^| [.small]#x0/zero#
+3+^| [.small]#x1#
+3+^| [.small]#x2#
+3+^| [.small]#x3#
+3+^| [.small]#x4#
+3+^| [.small]#x5#
+3+^| [.small]#x6#
+3+^| [.small]#x7#
+3+^| [.small]#x8#
+3+^| [.small]#x9#
+3+^| [.small]#x10#
+3+^| [.small]#x11#
+3+^| [.small]#x12#
+3+^| [.small]#x13#
+3+^| [.small]#x14#
+3+^| [.small]#x15#
+3+^| [.small]#x16#
+3+^| [.small]#x17#
+3+^| [.small]#x18#
+3+^| [.small]#x19#
+3+^| [.small]#x20#
+3+^| [.small]#x21#
+3+^| [.small]#x22#
+3+^| [.small]#x23#
+3+^| [.small]#x24#
+3+^| [.small]#x25#
+3+^| [.small]#x26#
+3+^| [.small]#x27#
+3+^| [.small]#x28#
+3+^| [.small]#x29#
+3+^| [.small]#x30#
+3+^| [.small]#x31#
+3+^| [.small]#pc#
+|===
+
 ====
 基础整数ISA 中没有专用的堆栈指针或子例程返回地址链接寄存器；指令编码允许将任何 x 寄存器用于这些目的。但是，标准软件调用约定使用寄存器 x1 来保存调用的返回地址，寄存器 x5 可用作备用链接寄存器。标准调用约定使用寄存器 x2 作为堆栈指针。
 
@@ -136,10 +173,10 @@ include::images/wavedrom/j-immediate.edn[]
 
 对于一般有符号加法，加法后需要三个附加指令，利用以下观察结果：当且仅当另一个操作数为负时，总和才应小于其中一个操作数。
 
-[source,text]
-
 在 RV64I 中，可以通过比较操作数上的 ADD 和 ADDW 的结果来进一步优化 32 位有符号加法的检查。
-整数寄存器立即数指令
+====
+
+==== 整数寄存器立即数指令
 
 include::images/wavedrom/integer-computational.edn[]
 
@@ -171,7 +208,9 @@ AUIPC（将高位立即数添加到 pc）用于构建 pc 相对地址并使用 U
 AUIPC 指令支持两个指令序列，用于访问来自 PC 的任意偏移量，以进行控制流传输和数据访问。 JALR 中的 AUIPC 和 12 位立即数的组合可以将控制权转移到任何 32 位 PC 相对地址，而常规加载或存储指令中的 AUIPC 加上 12 位立即数偏移量可以访问任何 32 位 PC 相对数据地址。
 
 可以通过将 U 立即数设置为 0 来获取当前 PC。虽然 JAL +4 指令也可用于获取本地 PC（JAL 之后的指令的 PC），但它可能会导致更简单的微架构中的流水线中断或引发更复杂的微架构中的 BTB 结构异常。
-整数寄存器-寄存器操作
+====
+
+==== 整数寄存器-寄存器操作
 
 RV32I 定义了几个算术 R 型操作。所有操作都将 rs1 和 rs2 寄存器读取为源操作数，并将结果写入寄存器 rd。funct7 和 funct3 字段选择操作类型。
 
@@ -281,7 +320,10 @@ include::images/wavedrom/ct-unconditional-2.edn[]
 其他一些指令集架构在其间接跳转指令中添加了显式提示位，以指导返回地址堆栈操作。我们使用与寄存器号和调用约定相关的隐式提示来减少用于这些提示的编码空间。
 
 当两个不同的链路寄存器（“x1”和“x5”）被给出为_rs1_和_rd_，则RAS被弹出和推送以支持协程。如果_rs1_和_rd_是相同的链路寄存器（“x1”或“x5”），RAS仅被按下以启用序列的宏操作融合：
-条件分支
+`lui ra, imm20; jalr ra, imm12(ra)` 和 `auipc ra, imm20; jalr ra, imm12(ra)`
+====
+
+==== 条件分支
 
 所有分支指令都使用 B-type指令格式。12位B-immediate以2字节的倍数对有符号偏移进行编码。偏移量被符号扩展并添加到分支指令的地址中给出目标地址。条件分支范围为&#177;4 KiB。
 
@@ -456,7 +498,14 @@ EBREAK主要被设计为由调试器使用，以使执行停止并回退到调�
 
 EBREAK的另一个用途是支持“半宿主”，其中执行环境包括一个调试器，可以通过围绕EBREAK指令构建的备用系统调用接口提供服务。因为RISC-V基本ISA不提供多个EBREAK指令，所以RISC-V半宿主使用特殊的指令序列来区分半宿主EBREAK和插入的调试器EBREAK。
 
+====
 [source,asm]
+....
+         add t0, t1, t2
+         slti t3, t2, 0
+         slt t4, t0, t1
+         bne t3, t4, overflow
+....
 
 请注意，这三条指令必须是32位宽的指令，它们不能在<<压缩>>中描述的压缩16位指令中。
 
@@ -464,7 +513,6 @@ EBREAK的另一个用途是支持“半宿主”，其中执行环境包括一�
 
 我们注意到，在较新的设计中，ARM处理器也开始使用SVC而不是BKPT进行半主机调用。
 
-====
 === 提示说明
 
 [[rv32i-hints,HINT Instructions]]
@@ -490,6 +538,78 @@ RV32I为HINT指令保留了较大的编码空间，HINT指令通常用于向微�
 
 ====
 [[t-rv32i-hints]]
+
+.RV32I HINT instructions.
+[float="center",align="center",cols="<,<,^,<",options="header"]
+|===
+|Instruction |Constraints |Code Points |Purpose
+
+|LUI |_rd_=`x0` |2^20^ .8+<.^m|_Designated for future standard use_
+
+|AUIPC |_rd_=`x0` |2^20^
+
+|ADDI |_rd_=`x0`, and either _rs1_{ne}``x0`` or _imm_{ne}0 |2^17^−1
+
+|ANDI |_rd_=`x0` |2^17^
+
+|ORI |_rd_=`x0` |2^17^
+
+|XORI |_rd_=`x0` |2^17^
+
+|ADD |_rd_=`x0`, _rs1_{ne}``x0`` |2^10^−32
+
+|ADD |_rd_=`x0`, _rs1_=`x0`, _rs2_{ne}``x2-x5`` | 28
+
+|ADD |_rd_=`x0`, _rs1_=`x0`, _rs2_=`x2-x5` |4|(_rs2_=`x2`) NTL.P1 +
+(_rs2_=`x3`) NTL.PALL +
+(_rs2_=`x4`) NTL.S1 +
+(_rs2_=`x5`) NTL.ALL
+
+|SLLI |_rd_=`x0`, _rs1_=`x0`, _shamt_=31 |1|Semihosting entry marker
+
+|SRAI |_rd_=`x0`, _rs1_=`x0`, _shamt_=7 |1|Semihosting exit marker
+
+|SUB |_rd_=`x0` |2^10^ .11+<.^m|_Designated for future standard use_
+
+|AND |_rd_=`x0` |2^10^
+
+|OR |_rd_=`x0` |2^10^
+
+|XOR |_rd_=`x0` |2^10^
+
+|SLL |_rd_=`x0` |2^10^
+
+|SRL |_rd_=`x0` |2^10^
+
+|SRA |_rd_=`x0` |2^10^
+
+|FENCE |_rd_=`x0`, _rs1_{ne}``x0``, _fm_=0, and either _pred_=0 or _succ_=0| 2^10^−63
+
+|FENCE |_rd_{ne}``x0``, _rs1_=`x0`, _fm_=0, and either _pred_=0 or _succ_=0| 2^10^−63
+
+|FENCE |_rd_=_rs1_=`x0`, _fm_=0, _pred_=0, _succ_{ne}0 |15
+
+|FENCE |_rd_=_rs1_=`x0`, _fm_=0, _pred_{ne}W, _succ_=0 |15
+
+|FENCE |_rd_=_rs1_=`x0`, _fm_=0, _pred_=W, _succ_=0 |1 |PAUSE
+
+4+|
+
+|SLTI |_rd_=`x0` |2^17^ .7+<.^m|_Designated for custom use_
+
+|SLTIU |_rd_=`x0` |2^17^
+
+|SLLI |_rd_=`x0`, and either _rs1_{ne}``x0`` or _shamt_{ne}31 |2^10^−1
+
+|SRLI |_rd_=`x0` |2^10^
+
+|SRAI |_rd_=`x0`, and either _rs1_{ne}``x0`` or _shamt_{ne}7 |2^10^−1
+
+|SLT |_rd_=`x0` |2^10^
+
+|SLTU |_rd_=`x0` |2^10^
+|===
+
 
 [float="center",align="center",cols="<,<,^,<",options="header"]
 

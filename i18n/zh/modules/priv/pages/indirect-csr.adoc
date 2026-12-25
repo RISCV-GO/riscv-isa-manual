@@ -30,6 +30,17 @@ Smcsrind/Sscsrind 是一个 ISA 扩展，它扩展了最初定义为 https://git
 
 [width="100%",cols="15%,12%,12%,15%,46%",options="header",]
 
+|===
+|*Number* |*Privilege* |*Width* |*Name* |*Description*
+|0x350 |MRW |XLEN |`miselect` |Machine indirect register select
+|0x351 |MRW |XLEN |`mireg` |Machine indirect register alias
+|0x352 |MRW |XLEN |`mireg2` |Machine indirect register alias 2
+|0x353 |MRW |XLEN |`mireg3` |Machine indirect register alias 3
+|0x355 |MRW |XLEN |`mireg4` |Machine indirect register alias 4
+|0x356 |MRW |XLEN |`mireg5` |Machine indirect register alias 5
+|0x357 |MRW |XLEN |`mireg6` |Machine indirect register alias 6
+|===
+
 ====
 “mireg*”CSR编号不是连续的，因为miph是CSR编号
 0x354。
@@ -83,6 +94,17 @@ miselect 的最高有效位（bit XLEN - 1）设置为 1 的值仅用于自定�
 
 [width="100%",cols="15%,12%,12%,15%,46%",options="header",]
 
+|===
+|*Number* |*Privilege* |*Width* |*Name* |*Description*
+|0x150 |SRW |XLEN |`siselect` |Supervisor indirect register select
+|0x151 |SRW |XLEN |`sireg` |Supervisor indirect register alias
+|0x152 |SRW |XLEN |`sireg2` |Supervisor indirect register alias 2
+|0x153 |SRW |XLEN |`sireg3` |Supervisor indirect register alias 3
+|0x155 |SRW |XLEN |`sireg4` |Supervisor indirect register alias 4
+|0x156 |SRW |XLEN |`sireg5` |Supervisor indirect register alias 5
+|0x157 |SRW |XLEN |`sireg6` |Supervisor indirect register alias 6
+|===
+
 如果实现了 S 模式，则上表中的 CSR 是必需的。
 
 siselect 寄存器至少需要支持 0..0xFFF 的值范围。未来的扩展可能会定义超出此最小范围的值范围。只有在实现了此类扩展的情况下，siselect 才需要支持更大的值。
@@ -130,6 +152,24 @@ siselect 寄存器至少需要支持 0..0xFFF 的值范围。未来的扩展可�
 === 虚拟监督者级CSR
 
 [width="100%",cols="15%,12%,12%,15%,46%",options="header",]
+
+|===
+|*Number* |*Privilege* |*Width* |*Name* |*Description*
+|0x250 |HRW |XLEN |`vsiselect` |Virtual supervisor indirect register
+select
+
+|0x251 |HRW |XLEN |`vsireg` |Virtual supervisor indirect register alias
+
+|0x252 |HRW |XLEN |`vsireg2` |Virtual supervisor indirect register alias 2
+
+|0x253 |HRW |XLEN |`vsireg3` |Virtual supervisor indirect register alias 3
+
+|0x255 |HRW |XLEN |`vsireg4` |Virtual supervisor indirect register alias 4
+
+|0x256 |HRW |XLEN |`vsireg5` |Virtual supervisor indirect register alias 5
+
+|0x257 |HRW |XLEN |`vsireg6` |Virtual supervisor indirect register alias 6
+|===
 
 如果实现了管理程序扩展（hypervisor extension），则上表中的CSR是必需的。这些VS CSR与监督者CSR（supervisor CSRs）一一对应，并在虚拟机中执行时（在VS模式或VU模式下）替代这些监督者CSR。
 

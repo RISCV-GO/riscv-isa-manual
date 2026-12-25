@@ -32,6 +32,8 @@ PMP重置：一种重置过程，其中hart的所有PMP设置（包括锁定的�
 
 [[proposal]]
 
+====
+
 === 提案
 
 机器安全配置（mseccfg）是一个新的RW机器模式CSR，用于配置hart上存在的各种安全机制，仅机器模式可访问。它在RV64上为64位宽，地址为0x747，在RV32上为0x747（低32位），0x757（高32位）。本提案中定义的所有mseccfg字段都是WARL，其余位保留供未来标准使用，应始终读取为零。mseccfg的复位值是实现特定的，否则如果需要向后兼容，应在硬复位时复位为零。
@@ -75,6 +77,27 @@ pmpcfg.LRWX=1111编码可用于在M模式和S/U模式之间共享数据，其中
 ==== 当 mseccfg.MML 设置时的真值表
 
 [cols="^1,^1,^1,^1,^3,^3",stripes=even,options="header"]
+
+|===
+4+|Bits on _pmpcfg_ register {set:cellbgcolor:green} 2+|Result
+|L|R|W|X|M Mode|S/U Mode
+|{set:cellbgcolor:!} 0|0|0|0 2+|Inaccessible region (Access Exception)
+|0|0|0|1|Access Exception|Execute-only region
+|0|0|1|0 2+|Shared data region: Read/write on M mode, read-only on S/U mode
+|0|0|1|1 2+|Shared data region: Read/write for both M and S/U mode
+|0|1|0|0|Access Exception|Read-only region
+|0|1|0|1|Access Exception|Read/Execute region
+|0|1|1|0|Access Exception|Read/Write region
+|0|1|1|1|Access Exception|Read/Write/Execute region
+|1|0|0|0 2+|Locked inaccessible region* (Access Exception)
+|1|0|0|1|Locked Execute-only region*|Access Exception
+|1|0|1|0 2+|Locked Shared code region: Execute only on both M and S/U mode.*
+|1|0|1|1 2+|Locked Shared code region: Execute only on S/U mode, read/execute on M mode.*
+|1|1|0|0|Locked Read-only region*|Access Exception
+|1|1|0|1|Locked Read/Execute region*|Access Exception
+|1|1|1|0|Locked Read/Write region*|Access Exception
+|1|1|1|1 2+|Locked Shared data region: Read only on both M and S/U mode.*
+|===
 
 ==== 提案的视觉表示
 

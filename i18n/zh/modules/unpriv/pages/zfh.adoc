@@ -30,6 +30,14 @@ include::images/wavedrom/spfloat2-zfh.edn[]
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header",]
 
+|===
+|_fmt_ field |Mnemonic |Meaning
+|00 |S |32-bit single-precision
+|01 |D |64-bit double-precision
+|10 |H |16-bit half-precision
+|11 |Q |128-bit quad-precision
+|===
+
 include::images/wavedrom/half-prec-conv-and-mv.edn[]
 
 半精度浮点计算指令的定义类似于它们的单精度对应指令，但操作的是半精度操作数并产生半精度结果。

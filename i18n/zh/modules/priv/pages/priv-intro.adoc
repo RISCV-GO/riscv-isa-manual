@@ -53,6 +53,26 @@ RISC-V ISA的硬件实现通常需要特权ISA之外的附加功能来支持各�
 
 [%autowidth,float="center",align="center",cols="^,^,^,^",options="header"]
 
+|===
+|Level |Encoding |Name |Abbreviation
+|0 +
+1 +
+2 +
+3
+|`00` +
+`01` +
+`10` +
+`11`
+|User/Application +
+Supervisor +
+_Reserved_ +
+Machine
+|U +
+S +
+{nbsp} +
+M
+|===
+
 特权级别用于提供软件栈中不同组件之间的保护，尝试执行当前特权模式不允许的操作将导致引发异常。这些异常通常会引发陷入底层执行环境的陷阱。
 
 [NOTE]
@@ -70,6 +90,19 @@ RISC-V ISA的硬件实现通常需要特权ISA之外的附加功能来支持各�
 [[privcombs]]
 
 [%autowidth,float="center",align="center",cols="^,<,<",options="header"]
+
+|===
+|Number of levels |Supported Modes |Intended Usage
+|1 +
+2 +
+3
+|M +
+M, U +
+M, S, U
+|Simple embedded systems +
+Secure embedded systems +
+Systems running Unix-like operating systems
+|===
 
 所有硬件实现都必须提供机器模式（M-mode），因为这是唯一能够无限制访问整个机器的模式。最简单的RISC-V实现可能只提供M-mode，尽管这将无法防止不正确或恶意的应用程序代码。
 

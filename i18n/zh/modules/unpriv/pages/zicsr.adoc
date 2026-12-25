@@ -37,6 +37,32 @@ CSRRWI、CSRRSI 和 CSRRCI 变体类似于 CSRRW、CSRRS 和 CSRRC，但它们�
 
 [%autowidth,float="center",align="center",cols="<,^,^,^,^",options="header",]
 
+|===
+5+^|*Register operand*
+|Instruction |_rd_ is `x0` |_rs1_ is `x0` |Reads CSR |Writes CSR
+
+|CSRRW |Yes |- |No |Yes
+
+|CSRRW |No |- |Yes |Yes
+
+|CSRRS/CSRRC |- |Yes |Yes |No
+
+|CSRRS/CSRRC |- |No |Yes |Yes
+
+5+^|*Immediate operand*
+
+|Instruction |_rd_ is `x0` |_uimm_=0 |Reads CSR |Writes
+CSR
+
+|CSRRWI |Yes |- |No |Yes
+
+|CSRRWI |No |- |Yes |Yes
+
+|CSRRSI/CSRRCI |- |Yes |Yes |No
+
+|CSRRSI/CSRRCI |- |No |Yes |Yes
+|===
+
 总结了控制状态寄存器指令在读取和/或写入控制状态寄存器方面的行为。
 
 除了由于读取或写入控制状态寄存器而发生的副作用外，控制状态寄存器中的各个字段在写入时可能会产生副作用。CSRRW[I] 指令对写入的控制状态寄存器中的所有此类字段执行副作用。CSRRS[I] 和 CSRRC[I] 指令仅对 _rs1_ 或 _uimm_ 参数中至少有一个位设置对应字段的字段执行副作用。

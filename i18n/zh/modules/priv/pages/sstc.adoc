@@ -41,6 +41,8 @@ stimecmp / stimecmph的CSR编号为0x14D / 0x15D（位于监管者陷阱设置CS
 
 如果实现了监管者模式，其 mip.STIP 和 mie.STIE 是监管者级别定时器中断的中断挂起和中断使能位。如果未实现 stimecmp 寄存器，STIP 在 mip 中是可写的，M 模式软件可以通过写入它来向 S 模式传递定时器中断。如果实现了 stimecmp（监管者模式定时器比较）寄存器，STIP 在 mip 中是只读的，并反映由 stimecmp 产生的监管者级别定时器中断信号。此定时器中断信号通过将 stimecmp 写入大于当前时间值的值来清除。
 
+====
+
 ==== 监管者中断（sip 和 sie）寄存器
 
 此扩展修改了这些寄存器中 STIP/STIE 位的描述如下：
@@ -74,6 +76,8 @@ vstimecmp / vstimecmph 的 CSR 编号为 0x24D / 0x25D（位于虚拟监管者�
 此扩展修改了 hip/hie 寄存器中 VSTIP/VSTIE 位的描述如下：
 
 hip.VSTIP 和 hie.VSTIE 位是 VS 级别定时器中断的中断挂起和中断使能位。VSTIP 在 hip 中是只读的，并且是 hvip.VSTIP 和由 vstimecmp 产生的定时器中断信号（如果实现了 vstimecmp）的逻辑或。hip.VSTIP 位在响应由 vstimecmp 生成的定时器中断时，通过将 vstimecmp 写入小于或等于当前（time + htimedelta）值的值来设置，并通过写入大于当前（time + htimedelta）值的值来清除。hip.VSTIP 位在 V=0 和 V=1 时均保持定义。
+
+====
 
 ==== 虚拟机监控程序计数器使能（hcounteren）寄存器
 

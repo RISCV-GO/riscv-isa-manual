@@ -28,6 +28,37 @@
 
 [float="center",align="center",cols="~,~,~,~,~"]
 
+|===
+^|Virtualization +
+Mode (V) ^|Nominal Privilege |Abbreviation |Name |Two-Stage Translation
+
+^|0 +
+0 +
+0
+^| U +
+S +
+M
+|U-mode +
+HS-mode +
+M-mode
+|User mode +
+Hypervisor-extended supervisor mode +
+Machine mode
+|Off +
+Off +
+Off
+^|1 +
+1
+^|U +
+S
+|VU-mode +
+VS-mode
+|Virtual user mode +
+Virtual supervisor mode
+|On +
+On
+|===
+
 对于特权模式U和VU，_nominal privilege mode_为U，而对于特权模式HS和VS，其名义特权模式为S。
 
 HS模式比VS模式更有特权，VS模式比VU模式更有特权。在U模式下执行时，VS模式中断被全局禁用。
@@ -179,6 +210,76 @@ include::images/bytefield/hidelegreg.edn[]
 
 [%autowidth,float="center",align="center",cols=">,<,<",options="header"]
 
+|===
+|Bit |Attribute |Corresponding Exception
+|0 +
+1 +
+2 +
+3 +
+4 +
+5 +
+6 +
+7 +
+8 +
+9 +
+10 +
+11 +
+12 +
+13 +
+15 +
+16 +
+18 +
+19 +
+20 +
+21 +
+22 +
+23
+|(See text) +
+Writable +
+Writable +
+Writable +
+Writable +
+Writable +
+Writable +
+Writable +
+Writable +
+Read-only 0 +
+Read-only 0 +
+Read-only 0 +
+Writable +
+Writable +
+Writable +
+Read-only 0 +
+Writable +
+Writable +
+Read-only 0 +
+Read-only 0 +
+Read-only 0 +
+Read-only 0
+|Instruction address misaligned +
+Instruction access fault +
+Illegal instruction +
+Breakpoint +
+Load address misaligned +
+Load access fault +
+Store/AMO address misaligned +
+Store/AMO access fault +
+Environment call from U-mode or VU-mode +
+Environment call from HS-mode +
+Environment call from VS-mode +
+Environment call from M-mode +
+Instruction page fault +
+Load page fault +
+Store/AMO page fault +
+Double trap +
+Software check +
+Hardware error +
+Instruction guest-page fault +
+Load guest-page fault +
+Virtual instruction +
+Store/AMO guest-page fault
+|===
+
 [[hinterruptregs]]
 
 ==== 管理程序中断（“hvip”、“hip”和“hie”）寄存器
@@ -316,6 +417,18 @@ henvcfg CSR 是一个 64 位的读写寄存器，其格式如 <<henvcfg>> 所示
 
 [%autowidth,float="center",align="center",cols="^,<",options="header"]
 
+|===
+|Instruction bit |Meaning when set
+|PI +
+PO
+|Predecessor device input and memory reads (PR implied) +
+Predecessor device output and memory writes (PW implied)
+|SI +
+SO
+|Successor device input and memory reads (SR implied) +
+Successor device output and memory writes (SW implied)
+|===
+
 PBMTE 位控制 Svpbmt 扩展是否可用于 VS 级地址转换。当 PBMTE=1 时，Svpbmt 可用于 VS 级地址转换。当 PBMTE=0 时，实现的行为就像 Svpbmt 未在 VS 级地址转换中实现一样。如果未实现 Svpbmt，则 PBMTE 为只读零。
 
 如果实现了 Svadu 扩展，ADUE 位控制是否在 VS 级地址转换期间启用 PTE A/D 位的硬件更新。当 ADUE=1 时，在 VS 级地址转换期间启用 PTE A/D 位的硬件更新，并且实现的行为就像 Svade 扩展未在 VS 模式地址转换中实现一样。当 ADUE=0 时，实现的行为就像 Svade 在 VS 级地址转换中实现一样。如果未实现 Svadu，则 ADUE 为只读零。
@@ -416,6 +529,8 @@ htinst是一个WARL寄存器，只需要能够保存在陷阱时实现可能自�
 
 [[hgatp]]
 
+====
+
 ==== 管理程序访客地址转换和保护（hgatp）寄存器
 
 hgatp寄存器是一个HSXLEN位的读写寄存器，其格式在HSXLEN=32时如<<rv32hgatp>>所示，在HSXLEN=64时如<<rv64hgatp>>所示，它控制G级地址转换和保护，即客户虚拟地址的两级转换的第二阶段（见<<two-stage-translation>>）。与CSR satp类似，该寄存器保存客户物理根页表的物理页号（PPN）；一个虚拟机标识符（VMID），用于在每虚拟机基础上进行地址转换隔离；以及MODE字段，用于选择客户物理地址的地址转换方案。当mstatus.TVM=1时，在HS模式下执行时尝试读取或写入hgatp将引发非法指令异常。
@@ -441,6 +556,41 @@ include::images/bytefield/rv64hgatp.edn[]
 [[hgatp-mode]]
 
 [%autowidth,float="center",align="center",cols="^,^,<",options="header"]
+
+|===
+3+|HSXLEN=32
+|Value |Name |Description
+|0 +
+1
+|Bare +
+Sv32x4
+|No translation or protection. +
+Page-based 34-bit virtual addressing (2-bit extension of
+Sv32).
+3+s|HSXLEN=64
+|Value |Name |Description
+|0 +
+1-7 +
+8 +
+9 +
+10 +
+11-15
+|Bare +
+— +
+Sv39x4 +
+Sv48x4 +
+Sv57x4 +
+—
+|No translation or protection. +
+_Reserved_ +
+Page-based 41-bit virtual addressing (2-bit extension of
+Sv39). +
+Page-based 50-bit virtual addressing (2-bit extension of
+Sv48). +
+Page-based 59-bit virtual addressing (2-bit extension of
+Sv57). +
+_Reserved_
+|===
 
 当 HSXLEN=64 时，实现不需要支持所有定义的 MODE 设置。
 
@@ -654,6 +804,7 @@ vsatp 寄存器在地址转换算法中被视为 有效，除非 有效特权模
 特别是，错误推测执行的虚拟机加载/存储指令（HLV、HLVX 或 HSV）不得导致 VS 阶段的 A 位（访问位）被设置。
 
 ====
+
 === 管理程序说明
 
 虚拟机扩展增加了虚拟机加载和存储指令以及两条特权隔离指令。
@@ -930,6 +1081,8 @@ G级地址转换使用与常规地址转换相同的PTE格式，甚至包括U位
 
 [[hyp-mm-fences]]
 
+====
+
 ==== 内存管理围栏
 
 SFENCE.VMA指令的行为受当前虚拟化模式V的影响。当V=0时，虚拟地址参数是HS级虚拟地址，ASID参数是HS级ASID。该指令仅对HS级地址转换结构的存储进行排序，并随后进行HS级地址转换。
@@ -957,6 +1110,142 @@ SFENCE.VMA指令的行为受当前虚拟化模式V的影响。当V=0时，虚拟
 [[hcauses]]
 
 [%autowidth,float="center",align="center",cols=">,>,<",options="header"]
+
+|===
+|Interrupt |Exception Code |Description
+|1 +
+1 +
+1 +
+1
+|0 +
+1 +
+2 +
+3
+|_Reserved_ +
+Supervisor software interrupt +
+Virtual supervisor software interrupt +
+Machine software interrupt
+|1 +
+1 +
+1 +
+1
+|4 +
+5 +
+6 +
+7
+|_Reserved_ +
+Supervisor timer interrupt +
+Virtual supervisor timer interrupt +
+Machine timer interrupt
+|1 +
+1 +
+1 +
+1
+|8 +
+9 +
+10 +
+11
+|_Reserved_ +
+Supervisor external interrupt +
+Virtual supervisor external interrupt +
+Machine external interrupt
+|1 +
+1 +
+1 +
+1
+|12 +
+13 +
+14-15 +
+{ge}16
+|Supervisor guest external interrupt +
+Counter-overflow interrupt +
+_Reserved_ +
+_Designated for platform use_
+|0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+0 +
+|0 +
+1 +
+2 +
+3 +
+4 +
+5 +
+6 +
+7 +
+8 +
+9 +
+10 +
+11 +
+12 +
+13 +
+14 +
+15 +
+16 +
+17 +
+18 +
+19 +
+20 +
+21 +
+22 +
+23 +
+24-31 +
+32-47 +
+48-63 +
+{ge}64
+|Instruction address misaligned +
+Instruction access fault  +
+Illegal instruction  +
+Breakpoint  +
+Load address misaligned +
+Load access fault +
+Store/AMO address misaligned +
+Store/AMO access fault +
+Environment call from U-mode or VU-mode +
+Environment call from HS-mode +
+Environment call from VS-mode +
+Environment call from M-mode +
+Instruction page fault +
+Load page fault +
+_Reserved_ +
+Store/AMO page fault +
+Double trap +
+_Reserved_  +
+Software check +
+Hardware error +
+Instruction guest-page fault +
+Load guest-page fault +
+Virtual instruction +
+Store/AMO guest-page fault +
+_Designated for custom use_ +
+_Reserved_ +
+_Designated for custom use_ +
+_Reserved_
+|===
 
 HS模式和VS模式的ECALL使用不同的原因值，以便可以分别委托。
 
@@ -1026,6 +1315,43 @@ RISC-V特权架构的其他扩展可能会增加在V=1时引发虚拟指令异�
 
 [%autowidth,float="center",align="center",cols="<,>,<",options="header"]
 
+|===
+|Priority |Exc.Code |Description
+|_Highest_ |3 |Instruction address breakpoint
+
+| .>|12, 20, 1 |During instruction address translation: +
+{nbsp}{nbsp}{nbsp}First encountered page fault, guest-page fault, or access
+fault
+
+| .>|1 |With physical address for instruction: +
+{nbsp}{nbsp}{nbsp}Instruction access fault
+
+| |2 +
+22 +
+0 +
+8, 9, 10, 11 +
+3 +
+3|Illegal instruction +
+Virtual instruction +
+Instruction address misaligned +
+Environment call +
+Environment break +
+{nbsp}{nbsp}{nbsp}Load/store/AMO address breakpoint
+
+| .>|4,6 |Optionally: +
+{nbsp}{nbsp}{nbsp}Load/store/AMO address misaligned
+
+| .>|13, 15, 21, 23, 5, 7 |During address translation for an explicit memory access: +
+{nbsp}{nbsp}{nbsp}First encountered page fault, guest-page fault,
+or access fault
+
+| .>|5, 7 |With physical address for an explicit memory access: +
+{nbsp}{nbsp}{nbsp}Load/store/AMO access fault
+
+.>|_Lowest_ .>|4, 6 |If not higher priority: +
+{nbsp}{nbsp}{nbsp}Load/store/AMO address misaligned
+|===
+
 如果一条指令可能引发多个同步异常，<<HSyncExcPrio>>中的优先级递减顺序指示了哪个异常会被捕获并报告在mcause或scause中。
 
 ==== 陷阱进入
@@ -1040,17 +1366,51 @@ RISC-V特权架构的其他扩展可能会增加在V=1时引发虚拟指令异�
 
 [%autowidth,float="center",align="center",cols="<,^,^",options="header"]
 
+|===
+|Previous Mode |MPV |MPP
+|U-mode +
+HS-mode +
+M-mode|0 +
+0 +
+0|0 +
+1 +
+3
+|VU-mode +
+VS-mode|1 +
+1|0 +
+1
+|===
+
 当陷阱进入HS模式时，虚拟化模式V被设置为0，并且hstatus.SPV和sstatus.SPP根据<<h-spp>>进行设置。如果陷阱发生前V为1，则hstatus中的字段SPVP设置为与sstatus.SPP相同；否则，SPVP保持不变。进入HS模式的陷阱还会写入hstatus中的字段GVA、sstatus中的字段SPIE和SIE，以及CSR sepc、scause、stval、htval和htinst。
 
 [[h-spp]]
 
 [%autowidth,float="center",align="center",cols="<,^,^",options="header"]
 
+|===
+|Previous Mode |SPV |SPP
+|U-mode +
+HS-mode + |0 +
+0 |0 +
+1
+|VU-mode +
+VS-mode|1 +
+1 |0 +
+1
+|===
+
 当陷阱进入VS模式时，vsstatus.SPP根据<<h-vspp>>进行设置。寄存器hstatus和HS级别的sstatus不会被修改，虚拟化模式V保持为1。进入VS模式的陷阱还会写入vsstatus中的字段SPIE和SIE，并写入CSR vsepc、vscause和vstval。
 
 [[h-vspp]]
 
 [%autowidth,float="center",align="center",cols="<,^",options="header"]
+
+|===
+|Previous Mode |SPP
+|VU-mode +
+VS-mode |0 +
+1
+|===
 
 [[tinst-vals]]
 
@@ -1102,6 +1462,88 @@ RISC-V特权架构的其他扩展可能会增加在V=1时引发虚拟指令异�
 可以自动写入异常陷阱上的陷阱指令（“mtinst”或“htinst”）寄存器的值。
 
 [float="center",align="center",cols="2,^,^,^,^",options="header"]
+
+|===
+<.>|Exception
+^.>|Zero
+|Transformed +
+Standard +
+Instruction
+^.>|Custom Value
+^.>|Pseudoinstruction Value
+|Instruction address misaligned |Yes |No |Yes |No
+|Instruction access fault +
+Illegal instruction +
+Breakpoint +
+Virtual instruction
+|Yes +
+Yes +
+Yes +
+Yes
+|No +
+No +
+No +
+No +
+|No +
+No +
+Yes +
+Yes
+|No +
+No +
+No +
+No
+|Load address misaligned +
+Load access fault +
+Store/AMO address misaligned +
+Store/AMO access fault
+|Yes +
+Yes +
+Yes +
+Yes
+|Yes +
+Yes +
+Yes +
+Yes
+|Yes +
+Yes +
+Yes +
+Yes
+|No +
+No +
+No +
+No
+|Environment call |Yes |No |Yes |No
+|Instruction page fault +
+Load page fault +
+Store/AMO page fault
+|Yes +
+Yes +
+Yes
+|No +
+Yes +
+Yes
+|No +
+Yes +
+Yes
+|No +
+No +
+No
+|Instruction guest-page fault +
+Load guest-page fault +
+Store/AMO guest-page fault
+|Yes +
+Yes +
+Yes
+|No +
+Yes +
+Yes
+|No +
+Yes +
+Yes
+|Yes +
+Yes +
+Yes
+|===
 
 如表中所列，同步异常可能会将陷阱指令的标准转换写入陷阱指令寄存器，仅适用于由显式内存访问（来自加载、存储和AMO指令）引起的异常。因此，目前仅为这些内存访问指令定义了标准转换。如果发生同步陷阱的标准指令未定义转换，则陷阱指令寄存器应写入零（或在某些情况下，写入特殊的伪指令值）。
 
@@ -1163,6 +1605,19 @@ include::images/wavedrom/transformedvmaccessinst.edn[]
 
 [%autowidth,float="center",align="center",cols="<,<",options="header"]
 
+|===
+|Value |Meaning
+|`0x00002000` +
+`0x00002020`
+|32-bit read for VS-stage address translation (RV32) +
+32-bit write for VS-stage address translation (RV32)
+
+|`0x00003000` +
+`0x00003020`
+|64-bit read for VS-stage address translation (RV64) +
+64-bit write for VS-stage address translation (RV64)
+|===
+
 定义的伪指令值设计为与基本加载和存储的编码紧密对应，如<<pseudoinsts-basis>>所示。
 
 [[pseudoinsts-basis]]
@@ -1170,6 +1625,19 @@ include::images/wavedrom/transformedvmaccessinst.edn[]
 与<<伪指令>>的特殊伪指令相对应的标准指令。
 
 [%autowidth,float="center",align="center",cols="<,<",options="header"]
+
+|===
+|Encoding |Instruction
+|`0x00002003` +
+`0x00002023`
+|`lw x0,0(x0)` +
+`sw x0,0(x0)`
+
+|`0x00003003` +
+`0x00003023`
+|`ld x0,0(x0)` +
+`sd x0,0(x0)`
+|===
 
 _写入_伪指令（0x00002020或0x00003020）用于机器尝试自动更新VS级页表中的A和/或D位的情况。所有其他用于VS级地址转换的隐式内存访问将是读取。如果机器从不自动更新VS级页表中的A或D位（将此留给软件），则_写入_情况永远不会发生。伪指令忽略了此类页表更新实际上必须是原子的，而不仅仅是简单写入的事实。
 
@@ -1189,3 +1657,4 @@ SRET指令用于从进入HS模式或VS模式的陷阱返回。其行为取决于
 
 在VS模式下执行时（即V=1），SRET根据<<h-vspp>>设置特权模式，在vsstatus中设置SPP=0、SIE=SPIE和SPIE=1，最后设置pc=vsepc。
 如果实现了Ssdbltrp扩展，当在HS模式下执行SRET时，如果新的特权模式是VU，则SRET指令将vsstatus.SDT设置为0。在VS模式下执行时，vsstatus.SDT被设置为0。
+====

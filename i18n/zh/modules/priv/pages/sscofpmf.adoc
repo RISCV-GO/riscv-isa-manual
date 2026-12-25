@@ -19,9 +19,21 @@
 [cols="^1,^1,^1,^1,^1,^1",stripes=even,options="header"]
 
 |====
+|63 |62 |61 |60 |59 |58 |57 |56
+|OF |MINH |SINH |UINH |VSINH |VUINH |_WPRI_ |_WPRI_
+|====
 
 [cols="15%,85%",options="header"]
-
+|====
+| Field | Description
+| OF | Overflow status and interrupt disable bit that is set when counter overflows
+| MINH | If set, then counting of events in M-mode is inhibited
+| SINH | If set, then counting of events in S/HS-mode is inhibited
+| UINH | If set, then counting of events in U-mode is inhibited
+| VSINH | If set, then counting of events in VS-mode is inhibited
+| VUINH | If set, then counting of events in VU-mode is inhibited
+| _WPRI_ | Reserved
+| _WPRI_ | Reserved
 |====
 
 对于每个 xINH 位，如果未实现相关的特权模式，则该位为只读零。

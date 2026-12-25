@@ -38,6 +38,15 @@ Zilsd 扩展增加以下仅适用于 RV32 的指令：
 
 [#norm:Zilsd_align4_atomic]#若有效地址是 4 的倍数，则每次字访问都必须原子执行。#
 
+[%header]
+|===
+|Alignment |Word accesses guaranteed atomic? |Can cause misaligned trap?
+|8{nbsp}B |yes |no
+|4{nbsp}B not 8{nbsp}B |yes |yes
+|else |no | yes
+|===
+
+
 下表总结了所需行为：
 
 [%header]

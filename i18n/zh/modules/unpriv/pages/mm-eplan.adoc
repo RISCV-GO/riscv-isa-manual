@@ -39,10 +39,29 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 [float="center",align="center",cols="1a,.^1a",frame="none",grid="none",options="noheader"]
 
 |===
+|
 [.left]
-
 [%autowidth,float="center",align="center",cols="^,<,^,<",options="header"]
-
+!===
+2+!Hart 0 2+!Hart 1
+! !{vertical-ellipsis} ! !{vertical-ellipsis}
+! !li t1,1 ! !li t4,4
+!(a) !sw t1,0(s0) !(e) !sw t4,0(s0)
+! !{vertical-ellipsis} ! !{vertical-ellipsis}
+! !li t2,2 ! !
+!(b) !sw t2,0(s0) ! !
+! !{vertical-ellipsis} ! !{vertical-ellipsis}
+!(c) !lw a0,0(s0) ! !
+! !{vertical-ellipsis} ! !{vertical-ellipsis}
+! !li t3,3 ! !li t5,5
+!(d) !sw t3,0(s0) !(f) !sw t5,0(s0)
+! !{vertical-ellipsis} ! !{vertical-ellipsis}
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_sample.txt[]
+a! image::graphviz/litmus_sample.png[]
+!===
 |===
 
 [[litmus-sample, 试纸测试示例]]
@@ -52,10 +71,24 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 .一个简单的试纸测试及一个无效执行 (`a0=1`).
 
 |===
-[.left]
+|Edge |Full Name (and explanation)
+|rf |Reads From (from each store to the loads that return a value
+written by that store)
 
-[%autowidth,float="center",align="center",cols="^,<,^,<",options="header"]
+|co |Coherence (a total order on the stores to each address)
 
+|fr |From-Reads (from each load to co-successors of the store from which
+the load returned a value)
+
+|ppo |Preserved Program Order
+
+|fence |Orderings enforced by a FENCE instruction
+
+|addr |Address Dependency
+
+|ctrl |Control Dependency
+
+|data |Data Dependency
 |===
 
 试纸测试用于分析内存模型在特定情境下的表现。例如，在 <<litmus-sample>> 中，第一硬件线程上 `a0` 的最终值可能为 2、4 或 5，具体取决于每个硬件线程的指令流在运行时的交错情况。然而，在这个例子中，第一硬件线程上 `a0` 的最终值永远不会是 1 或 3；直观地讲，值 1 在加载指令执行时已经不可见，而值 3 在加载指令执行时仍然不可见。接下来，我们将分析该测试以及其他测试。
@@ -63,6 +96,53 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 [[litmus-key]]
 
 [%autowidth,cols="<,<",align="center",float="center",options="header",]
+
+|===
+!Linux Operation !RVWMO Mapping
+
+!`smp_mb()` !`fence rw,rw`
+
+!`smp_rmb()` !`fence r,r`
+
+!`smp_wmb()` !`fence w,w`
+
+!`dma_rmb()` !`fence r,r`
+
+!`dma_wmb()` !`fence w,w`
+
+!`mb()` !`fence iorw,iorw`
+
+!`rmb()` !`fence ri,ri`
+
+!`wmb()` !`fence wo,wo`
+
+!`smp_load_acquire()` !`l{b|h|w|d}; fence r,rw`
+
+!`smp_store_release()` !`fence.tso; s{b|h|w|d}`
+
+!Linux Construct !RVWMO AMO Mapping
+
+!`atomic <op> relaxed` !`amo <op>.{w|d}`
+
+!`atomic <op> acquire` !`amo <op>.{w|d}.aq`
+
+!`atomic <op> release` !`amo <op>.{w|d}.rl`
+
+!`atomic <op>` !`amo <op>.{w|d}.aqrl`
+
+!Linux Construct !RVWMO LR/SC Mapping
+
+!`atomic <op> relaxed` !`loop:lr.{w|d}; <op>; sc.{w|d}; bnez loop`
+
+!`atomic <op> acquire` !`loop:lr.{w|d}.aq; <op>; sc.{w|d}; bnez loop`
+
+!`atomic <op> release` !`loop:lr.{w|d}; <op>; sc.{w|d}.aqrl^*^; bnez loop OR`
+
+! !`fence.tso; loop:lr.{w|d}; <op >; sc.{w|d}^*^; bnez loop`
+
+!`atomic <op>` !`loop:lr.{w|d}.aq;` `<op>; sc.{w|d}.aqrl; bnez loop`
+
+|===
 
 图表位于每个试纸测试的右侧，展示了特定执行候选的可视化表示。这些图表采用在内存模型文献中常见的符号表示法，用于约束可能导致该执行的全局内存顺序集合。该符号表示法也是本手册中 herd 模型的基础，具体符号解释可参见 <<litmus-key>>。在列出的关系中，rf 边缘、co 边缘、fr 边缘和 ppo 边缘直接约束全局内存顺序（fence、addr、data 以及某些 ctrl 边缘也通过 ppo 约束）。其他边缘（如硬件线程内的 rf 边缘）提供信息，但不直接约束全局内存顺序。
 
@@ -119,8 +199,22 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
 
 |===
+|
 [%autowidth,float="center",align="center",cols="^,<,^,<",options="header",align="center"]
-
+!===
+2+^!Hart 0 2+^!Hart 1
+2+^!li t1, 1 2+^!li t1, 1
+2+<!(a) sw t1,0(s0) 2+!(e) sw t1,0(s1)
+2+<!(b) lw a0,0(s0) 2+!(f) lw a2,0(s1)
+2+<!(c) fence r,r 2+!(g) fence r,r
+2+<!(d) lw a1,0(s1) 2+!(h) lw a3,0(s0)
+4+^!Outcome: `a0=1`, `a1=0`, `a2=1`, `a3=0`
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_sb_fwd.txt[]
+a! image::graphviz/litmus_sb_fwd.png[]
+!===
 |===
 
 [[litms_sb_forward]]
@@ -130,8 +224,26 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
 
 |===
-[%autowidth,float="center",align="center",cols="^,<,^,<",options="header",align="center"]
-
+|
+[%autowidth,cols="^,<,^,<",options="header",float="center",align="center"]
+!===
+2+^!Hart 0 2+^!Hart 1
+! !li t1, 1 !!li t1, 1
+!(a) !sw t1,0(s0) !!LOOP:
+!(b) !fence w,w !(d) !lw a0,0(s1)
+!(c) !sw t1,0(s1) !!beqz a0, LOOP
+2+! !(e) !sw t1,0(s2)
+2+! !(f) !lw a1,0(s2)
+2+! ! !xor a2,a1,a1
+2+! ! !add s0,s0,a2
+2+! !(g) !lw a2,0(s0)
+4+!Outcome: `a0=1`, `a1=1`, `a2=0`
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_ppoca.txt[]
+a! image::graphviz/litmus_ppoca.png[]
+!===
 |===
 
 * (a) 执行并进入第一个硬件线程的私有存储缓冲区
@@ -164,10 +276,15 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
 
-|===
-[%autowidth,cols="^,<,^,<",options="header",float="center",align="center"]
+|====
+|(a) lr.d a0, 0(s0) |(a) lr.d a0, 0(s0) |(a) lr.w a0, 0(s0) |(a) lr.w a0, 0(s0)
 
-|===
+|(b) sd t1, 0(s0)  |(b) sw t1, 4(s0)  |(b) sw t1, 4(s0) |(b) sw t1, 4(s0)
+
+|(c) sc.d t3, t2, 0(s0) |(c) sc.d t3, t2, 0(s0) |(c) sc.w t3, t2, 0(s0) |(c) addi s0, s0, 8
+
+||||(d) sc.w t3, t2, 0(s0)
+|====
 
 [[litmus_ppoca]]
 
@@ -178,8 +295,24 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 .用于测试存储缓冲区转发行为的 PPOCA 试纸测试（允许的结果）
 
 |===
+|
 [%autowidth,cols="^,<,^,<",options="header",float="center",align="center"]
-
+!===
+2+!Hart 0 2+^!Hart 1
+!!li t1, 1 !!li t2, 2
+>!(a) !sw t1,0(s0) >!(d) !lw a0,0(s1)
+>!(b) !fence w, w >!(e) !sw t2,0(s1)
+>!(c) !sw t1,0(s1) >!(f) !lw a1,0(s1)
+! ! >!(g) !xor t3,a1,a1
+! ! >!(h) !add s0,s0,t3
+! ! >!(i) !lw a2,0(s0)
+4+^!Outcome: `a0=1`, `a1=2`, `a2=0`
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_mp_fenceww_fri_rfi_addr.txt[]
+a! image::graphviz/litmus_mp_fenceww_fri_rfi_addr.png[]
+!===
 |===
 
 另一个用于测试存储缓冲区行为的测试如 <<litmus_ppoca>> 所示。在这个例子中，由于控制依赖性，(d) 在 (e) 之前排序，由于地址依赖性，(f) 在 (g) 之前排序。然而，(e) 不一定在 (f) 之前排序，即使 (f) 返回 (e) 写入的值。这可能对应于以下事件顺序：
@@ -209,10 +342,6 @@ RISC-V 采用了 RVWMO 内存模型，它是发布一致性的一个变体，位
 RISC-V 架构将原子性概念与排序概念分离。与 TSO 等架构不同，RISC-V 原子操作在 RVWMO 下默认不强制任何排序要求。排序语义仅由适用的 PPO 规则保证。
 
 RISC-V 包含两种类型的原子操作：AMO 和 LR/SC 对。这两者在概念上表现不同。LR/SC 表现为旧值被带到核心，修改，然后写回内存，同时对该内存位置保持保留。AMO 则表现为直接在内存中执行。因此，AMO 本质上是原子的，而 LR/SC 对在原子性方面略有不同，即在原硬件线程保持保留期间，内存位置不会被其他硬件线程修改。
-
-[frame=none]
-
-|====
 
 [[litmus_lrsdsc]]
 
@@ -266,13 +395,6 @@ RISC-V 包含两种类型的原子操作：AMO 和 LR/SC 对。这两者在概�
 
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
 
-|===
-[%autowidth,cols="^,<,^,<",options="header",float="center",align="center"]
-
-|===
-
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
 .试纸测试 MP+fence.w.w+fre-rfi-addr（允许结果）
 
 |===
@@ -288,6 +410,7 @@ RISC-V 包含两种类型的原子操作：AMO 和 LR/SC 对。这两者在概�
 |
 !===
 //a! graphviz::images/graphviz/litmus_mp_fenceww_fri_rfi_addr.txt[]
+a! image::graphviz/litmus_mp_fenceww_fri_rfi_addr.png[]
 !===
 |===
 
@@ -312,17 +435,26 @@ RISC-V 包含两种类型的原子操作：AMO 和 LR/SC 对。这两者在概�
 .试纸测试 RSW（允许结果）
 
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
 |===
+|
 [%autowidth,cols="^,<,^,<",options="header",float="center",align="center"]
-
-|===
-
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
-|===
-[%autowidth,cols="^,<,^,<",options="header",float="center",align="center"]
-
+!===
+2+!Hart 0 2+^!Hart 1
+2+!li t1, 1 >!(d) <!lw  a0,0(s1)
+>!(a) <!sw t1,0(s0) >!(e) !xor t2,a0,a0
+>!(b) <!fence w, w >!(f) !add s4,s2,t2
+>!(c) <!sw t1,0(s1) >!(g) !lw  a1,0(s4)
+! ! >!(h) !lw  a2,0(s2)
+! ! >!(i) !xor t3,a2,a2
+! ! >!(j) !add s0,s0,t3
+! ! >!(k) !lw  a3,0(s0)
+4+!Outcome: `a0=1`, `a1=v`, `a2=v`, `a3=0`
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_rsw.txt[]
+a! image::graphviz/litmus_rsw.png[]
+!===
 |===
 
 考虑 <<litmus-rsw>> 的试纸测试。
@@ -379,6 +511,20 @@ FENCE 编码目前有九种非平凡组合的四个位 PR、PW、SR 和 SW，加
 [[spinlock_atomics]]
 
 [source%linenums,asm]
+....
+          sd           x1, (a1)     # Arbitrary unrelated store
+          ld           x2, (a2)     # Arbitrary unrelated load
+          li           t0, 1        # Initialize swap value.
+      again:
+          amoswap.w.aq t0, t0, (a0) # Attempt to acquire lock.
+          bnez         t0, again    # Retry if held.
+          # ...
+          # Critical section.
+          # ...
+          amoswap.w.rl x0, x0, (a0) # Release lock by storing 0.
+          sd           x3, (a3)     # Arbitrary unrelated store
+          ld           x4, (a4)     # Arbitrary unrelated load
+....
 
 [[spinlock_atomics]]
 
@@ -406,6 +552,22 @@ sd           x1, (a1)     # 任意无关存储
 [[spinlock_fences]]
 
 [source%linenums,asm]
+....
+          sd           x1, (a1)     # Arbitrary unrelated store
+          ld           x2, (a2)     # Arbitrary unrelated load
+          li           t0, 1        # Initialize swap value.
+      again:
+          amoswap.w    t0, t0, (a0) # Attempt to acquire lock.
+          fence        r, rw        # Enforce "acquire" memory ordering
+          bnez         t0, again    # Retry if held.
+          # ...
+          # Critical section.
+          # ...
+          fence        rw, w        # Enforce "release" memory ordering
+          amoswap.w    x0, x0, (a0) # Release lock by storing 0.
+          sd           x3, (a3)     # Arbitrary unrelated store
+          ld           x4, (a4)     # Arbitrary unrelated load
+....
 
 [[spinlock_fences]]
 
@@ -517,13 +679,6 @@ RVWMO 内存模型遵循加载到同一硬件线程后续内存操作之间的�
 
 [[litmus_lb_lrsc]]
 
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
-|===
-[%autowidth,cols="^,<,^,<",float="center",align="center"]
-
-|===
-
 [[litmus_lb_lrsc]]
 
 .LB 试纸测试的一个变体（结果禁止）
@@ -545,6 +700,7 @@ RVWMO 内存模型遵循加载到同一硬件线程后续内存操作之间的�
 |
 !===
 //a! graphviz::images/graphviz/litmus_lb_lrsc.txt[]
+a! image::graphviz/litmus_lb_lrsc.png[]
 !===
 |===
 
@@ -570,13 +726,6 @@ RVWMO 内存模型遵循加载到同一硬件线程后续内存操作之间的�
 
 [[litmus_datarfi]]
 
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
-|===
-[%autowidth,float="center",align="center",cols="^,<,^,<",options="header",]
-
-|===
-
 [[litmus_datarfi]]
 
 .由于 PPO <<overlapping-ordering, Rule 12>> 和 (d) 到 (e) 的数据依赖，(d) 也必须在全局内存顺序中先于 (f)（结果禁止）
@@ -595,6 +744,7 @@ RVWMO 内存模型遵循加载到同一硬件线程后续内存操作之间的�
 |
 !===
 //a! graphviz::images/graphviz/litmus_datarfi.txt[]
+a! image::graphviz/litmus_datarfi.png[]
 !===
 |===
 
@@ -603,17 +753,26 @@ PPO 规则 <<overlapping-ordering, 12>> 和 <<overlapping-ordering, 13>> 反映�
 .由于 (e) 和 (g) 之间的额外存储，(d) 不再需要先于 (g)（结果允许）
 
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
 |===
-[%autowidth,cols="^,<,^,<",float="center",align="center",options="header",]
-
-|===
-
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
-|===
-[%autowidth,cols="^,<,^,<",float="center",align="center",options="header",]
-
+|
+[%autowidth,float="center",align="center",cols="^,<,^,<",options="header",]
+!===
+2+!Hart 0 2+!Hart 1
+2+!li t1, 1 2+^!li t1, 1
+!(a) !sw t1,0(s0) !(d) !lw a0, 0(s1)
+!(b) !fence w, w !(e) !sw a0, 0(s2)
+!(c) !sw t1,0(s1) !(f) !sw t1, 0(s2)
+! ! !(g) !lw a1, 0(s2)
+! ! ! !xor a2,a1,a1
+! ! ! !add s0,s0,a2
+! ! !(h) !lw a3,0(s0)
+4+!Outcome: `a0=1`, `a3=0`
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_datacoirfi.txt[]
+a! image::graphviz/litmus_datacoirfi.png[]
+!===
 |===
 
 如果在 (e) 和 (f) 之间有另一个对相同地址的存储，如 <<litmus:addrdatarfi_no>> 中所示，那么 (f) 将不再依赖于 (e) 的数据解析，因此 (f) 对 (d) 的依赖将被打破，(d) 生成 (e) 的数据。
@@ -621,13 +780,6 @@ PPO 规则 <<overlapping-ordering, 12>> 和 <<overlapping-ordering, 13>> 反映�
 规则 <<overlapping-ordering, 13>> 对前一规则做了类似的观察：存储不能在内存中执行，直到所有可能访问相同地址的先前加载都已执行。这样的加载必须在存储之前执行，但如果存储在加载有机会读取旧值之前覆盖了内存中的值，则加载不能这样做。同样，存储通常不能执行，直到知道前面的指令不会因地址解析失败而导致异常，从这个意义上说，规则 13 可以看作是规则 <<overlapping-ordering, 11>> 的一个特例。
 
 [[litmus:addrdatarfi_no]]
-
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
-|===
-[%autowidth,cols="^,<,^,<"float="center",align="center",options="header"]
-
-|===
 
 [[litmus:addrdatarfi_no]]
 
@@ -647,6 +799,7 @@ PPO 规则 <<overlapping-ordering, 12>> 和 <<overlapping-ordering, 13>> 反映�
 |
 !===
 //a! graphviz::images/graphviz/litmus_addrpo.txt[]
+a! image:graphviz/litmus_addrpo.png[]
 !===
 |===
 
@@ -766,6 +919,70 @@ RISC-V 特权 ISA 定义了物理内存属性（PMA），其中指定了地址�
 
 [%autowidth,float="center",align="center",cols="<,<",options="header",separator=!]
 
+|===
+
+!C/C++ Construct ! RVWMO Mapping
+
+!Non-atomic load ! `l{b|h|w|d}`
+
+!`atomic_load(memory_order_relaxed)` !`l{b|h|w|d}`
+
+!`atomic_load(memory_order_acquire)` !`l{b|h|w|d}; fence r,rw`
+
+!`atomic_load(memory_order_seq_cst)` !`fence rw,rw; l{b|h|w|d}; fence r,rw`
+
+!Non-atomic store !`s{b|h|w|d}`
+
+!`atomic_store(memory_order_relaxed)` !`s{b|h|w|d}`
+
+!`atomic_store(memory_order_release)` !`fence rw,w; s{b|h|w|d}`
+
+!`atomic_store(memory_order_seq_cst)` !`fence rw,w; s{b|h|w|d}`
+
+!`atomic_thread_fence(memory_order_acquire)` !`fence r,rw`
+
+!`atomic_thread_fence(memory_order_release)` !`fence rw,w`
+
+!`atomic_thread_fence(memory_order_acq_rel)` !`fence.tso`
+
+!`atomic_thread_fence(memory_order_seq_cst)` !`fence rw,rw`
+
+!C/C++ Construct !RVWMO AMO Mapping
+
+!`atomic_<op>(memory_order_relaxed)` !`amo<op>.{w|d}`
+
+!`atomic_<op>(memory_order_acquire)` !`amo<op>.{w|d}.aq`
+
+!`atomic_<op>(memory_order_release)` !`amo<op>.{w|d}.rl`
+
+!`atomic_<op>(memory_order_acq_rel)` !`amo<op>.{w|d}.aqrl`
+
+!`atomic_<op>(memory_order_seq_cst)` !`amo<op>.{w|d}.aqrl`
+
+!C/C++ Construct !RVWMO LR/SC Mapping
+
+!`atomic_<op>(memory_order_relaxed)` !`loop:lr.{w|d}; <op>; sc.{w|d};`
+
+! !`bnez loop`
+
+!`atomic_<op>(memory_order_acquire)` !`loop:lr.{w|d}.aq; <op>; sc.{w|d};`
+
+! !`bnez loop`
+
+!`atomic_<op>(memory_order_release)` !`loop:lr.{w|d}; <op>; sc.{w|d}.rl;`
+
+! !`bnez loop`
+
+!`atomic_<op>(memory_order_acq_rel)` !`loop:lr.{w|d}.aq; <op>; sc.{w|d}.rl;`
+
+! !`bnez loop`
+
+!`atomic_<op>(memory_order_seq_cst)` !`loop:lr.{w|d}.aqrl; <op>;`
+
+! !`sc.{w|d}.rl; bnez loop`
+
+|===
+
 关于<<linuxmappings>>，其他构造（如自旋锁）应相应遵循。具有非一致性DMA的平台或设备可能需要额外的同步（如缓存刷新或失效机制）；目前，任何此类额外的同步措施是设备特定的。
 
 <<linuxmappings>> 提供了将 Linux 内存排序宏映射到 RISC-V 内存指令的映射方案。在支持一致性 DMA 的平台上，Linux 的 `dma_rmb()` 和 `dma_wmb()` 将分别映射为 FENCE R,R 和 FENCE W,W，这是因为 RISC-V Unix 平台要求一致性 DMA。然而，对于具有非一致性 DMA 的平台，这些宏将映射为 FENCE RI,RI 和 FENCE WO,WO。在这类平台上，还可能需要机制来刷新或失效缓存行，这些机制通常是设备特定的，且可能在未来的 ISA 扩展中得到标准化。
@@ -783,6 +1000,27 @@ RVWMO 映射: (a) lw a0, 0(s0) (b) fence.tso // vs. fence rw,w (c) sd x0,0(s1) .
 [[lkmm_ll]]
 
 [source%linenums,asm]
+----
+Linux Code:
+(a) int r0 = *x;
+       (bc) spin_unlock(y, 0);
+....
+....
+(d) spin_lock(y);
+(e) int r1 = *z;
+
+RVWMO Mapping:
+(a) lw a0, 0(s0)
+(b) fence.tso // vs. fence rw,w
+(c) sd x0,0(s1)
+....
+loop:
+(d) lr.d.aq a1,(s1)
+bnez a1,loop
+sc.d a1,t1,(s1)
+bnez a1,loop
+(e) lw a2,0(s2)
+----
 
 <<c11mappings>> 提供了 C11/C++11 原子操作到 RISC-V 内存指令的映射。如果引入带有 _aq_ 和 _rl_ 修饰符的加载和存储操作码，那么<<c11mappings_hypothetical>>中的映射将足够。然而请注意，只有当 `atomic_<op>(memory_order_seq_cst)` 使用同时设置了 _aq_ 和 _rl_ 的LR进行映射时，这两种映射才能正确互操作。
 更重要的是，<<c11mappings>>中的顺序一致存储，后跟<<c11mappings_hypothetical>>中的顺序一致加载，除非通过添加第二个 fence 或将存储映射到 `amoswap.rl` 来加强<<c11mappings>>中的存储映射，否则可以重新排序。
@@ -790,6 +1028,60 @@ RVWMO 映射: (a) lw a0, 0(s0) (b) fence.tso // vs. fence rw,w (c) sd x0,0(s1) .
 [[c11mappings]]
 
 [%autowidth,float="center",align="center",cols="<,<",options="header",separator=!]
+
+|===
+!C/C++ Construct !RVWMO Mapping
+
+!Non-atomic load !`l{b|h|w|d}`
+
+!`atomic_load(memory_order_relaxed)` !`l{b|h|w|d}`
+
+!`atomic_load(memory_order_acquire)` !`l{b|h|w|d}.aq`
+
+!`atomic_load(memory_order_seq_cst)` !`l{b|h|w|d}.aq`
+
+!Non-atomic store !`s{b|h|w|d}`
+
+!`atomic_store(memory_order_relaxed)` !`s{b|h|w|d}`
+
+!`atomic_store(memory_order_release)` !`s{b|h|w|d}.rl`
+
+!`atomic_store(memory_order_seq_cst)` !`s{b|h|w|d}.rl`
+
+!`atomic_thread_fence(memory_order_acquire)` !`fence r,rw`
+
+!`atomic_thread_fence(memory_order_release)` !`fence rw,w`
+
+!`atomic_thread_fence(memory_order_acq_rel)` !`fence.tso`
+
+!`atomic_thread_fence(memory_order_seq_cst)` !`fence rw,rw`
+
+!C/C++ Construct !RVWMO AMO Mapping
+
+!`atomic_<op>(memory_order_relaxed)` !`amo<op>.{w|d}`
+
+!`atomic_<op>(memory_order_acquire)` !`amo<op>.{w|d}.aq`
+
+!`atomic_<op>(memory_order_release)` !`amo<op>.{w|d}.rl`
+
+!`atomic_<op>(memory_order_acq_rel)` !`amo<op>.{w|d}.aqrl`
+
+!`atomic_<op>(memory_order_seq_cst)` !`amo<op>.{w|d}.aqrl`
+
+!C/C++ Construct !RVWMO LR/SC Mapping
+
+!`atomic_<op>(memory_order_relaxed)` !`lr.{w|d}; <op>; sc.{w|d}`
+
+!`atomic_<op>(memory_order_acquire)` !`lr.{w|d}.aq; <op>; sc.{w|d}`
+
+!`atomic_<op>(memory_order_release)` !`lr.{w|d}; <op>; sc.{w|d}.rl`
+
+!`atomic_<op>(memory_order_acq_rel)` !`lr.{w|d}.aq; <op>; sc.{w|d}.rl`
+
+!`atomic_<op>(memory_order_seq_cst)` !`lr.{w|d}.aq^*^ <op>; sc.{w|d}.rl`
+
+2+!^*^ must be `lr.{w|d}.aqrl` in order to interoperate with code mapped per <<c11mappings>>
+|===
 
 [[c11mappings_hypothetical]]
 
@@ -850,20 +1142,25 @@ RVWMO 和 RVTSO 都实现了多副本原子性（或类似的多副本原子性�
 
 可以通过以下示例理解写入替代的问题：
 
-[float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
-|===
-[%autowidth,float="center",align="center",cols="^,<,^,<",options="header",]
-
-|===
-
 .写入替代试验，允许的执行
 
 [float="center",align="center",cols=".^1a,.^1a",frame="none",grid="none",options="noheader"]
-
 |===
+|
 [%autowidth,float="center",align="center",cols="^,<,^,<",options="header",]
-
+!===
+2+!Hart 0 2+^!Hart 1
+2+!li t1, 3 2+^!li t3, 2
+! !li t2, 1 ! !
+!(a) !sw t1,0(s0) !(d) !lw a0,0(s1)
+!(b) !fence w, w !(e) !sw a0,0(s0)
+!(c) !sw t2,0(s1) !(f) !sw t3,0(s0)
+!===
+|
+!===
+//a! graphviz::images/graphviz/litmus_subsumption.txt[]
+a! image::graphviz/litmus_subsumption.png[]
+!===
 |===
 
 如所写，如果加载(d)读取值_1_，则(a)必须在全局内存顺序中先于(f)：

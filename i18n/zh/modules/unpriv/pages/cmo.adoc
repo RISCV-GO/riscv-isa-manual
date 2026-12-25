@@ -182,6 +182,8 @@ _上述规则确保了程序顺序中的后续加载操作在全局内存顺序�
 
 执行某些 CMO 指令可能会由于控制状态寄存器的状态（在 <<#csr_state>> 部分中描述）或由于地址转换和保护机制而触发陷阱。CMO 指令的陷阱行为在以下部分描述。
 
+====
+
 ===== 非法指令和虚拟指令异常
 
 缓存块管理指令和缓存块清零指令可能会根据当前特权模式和 <<#csr_state>> 部分中描述的 CMO 控制寄存器的状态引发非法指令异常或虚拟指令异常。
@@ -229,7 +231,9 @@ Zicboz 扩展引入了一个额外的支持访问类型物理内存属性，用�
 
 本规范预计实现将像处理存储/AMO 指令一样处理缓存块管理指令，因此，无论所需的权限如何，存储/AMO异常适用于这些指令。
 
-= 地址未对齐异常
+====
+
+===== 地址未对齐异常
 
 CMO 指令不会生成地址未对齐异常。
 
@@ -276,7 +280,9 @@ CMO 指令不会生成地址未对齐异常。
 
 本规范还建议，Zicboz 扩展的触发模块行为应在调试架构规范的 1.0 版本中定义。Zicbom 和 Zicbop 扩展的触发模块行为预计将在未来的扩展中定义。
 
-= 虚拟机管理程序扩展
+====
+
+===== 虚拟机管理程序扩展
 
 为了在陷阱时写入 `mtinst` 或 `htinst` 寄存器，定义了以下标准转换用于缓存块管理指令和缓存块清零指令：
 
@@ -303,6 +309,7 @@ CMO 指令不会生成地址未对齐异常。
 
 * 其他硬件线程对 _H_ 的受约束 LR/SC 循环中的 LR 指令的预留集执行缓存块管理指令或缓存块清零指令。
 
+====
 [NOTE]
 
 ====
@@ -320,6 +327,8 @@ CMO 指令不会生成地址未对齐异常。
 探测机制中还可以指定其他一般缓存特性。
 
 [#csr_state,reftext="Control and Status Register State"]
+
+====
 
 === 控制状态寄存器状态
 
@@ -344,6 +353,38 @@ x{csrname} 寄存器根据当前特权模式和适当的控制状态寄存器状
 `CBO.INVAL` 指令根据 `x{csrname}.CBIE` 字段的状态执行或引发非法指令异常或虚拟指令异常：
 
 [source,sail,subs="attributes+"]
+--
+
+// illegal-instruction exceptions
+if (((priv_mode != M) && (m{csrname}.CBIE == 00)) ||
+    ((priv_mode == U) && (s{csrname}.CBIE == 00)))
+{
+  <raise illegal-instruction exception>
+}
+// virtual-instruction exceptions
+else if (((priv_mode == VS) && (h{csrname}.CBIE == 00)) ||
+         ((priv_mode == VU) && ((h{csrname}.CBIE == 00) || (s{csrname}.CBIE == 00))))
+{
+  <raise virtual-instruction exception>
+}
+// execute instruction
+else
+{
+  if (((priv_mode != M) && (m{csrname}.CBIE == 01)) ||
+      ((priv_mode == U) && (s{csrname}.CBIE == 01)) ||
+      ((priv_mode == VS) && (h{csrname}.CBIE == 01)) ||
+      ((priv_mode == VU) && ((h{csrname}.CBIE == 01) || (s{csrname}.CBIE == 01))))
+  {
+    <execute CBO.INVAL and perform flush operation>
+  }
+  else
+  {
+    <execute CBO.INVAL and perform invalidate operation>
+  }
+}
+
+
+--
 ====
 
 在修改后的缓存块更新内存之前，如果控制状态寄存器被编程为执行使无效操作，则 `CBO.INVAL` 指令可能会在内存中暴露过时的数据值。如果较低特权级别的软件执行使无效操作并访问内存中的敏感信息，这种行为可能会导致安全漏洞。
@@ -354,10 +395,52 @@ x{csrname} 寄存器根据当前特权模式和适当的控制状态寄存器状
 `CBO.CLEAN` 或 `CBO.FLUSH` 指令根据 `x{csrname}.CBCFE` 位的状态决定是否能够成功执行或是引发非法指令异常或是引发虚拟指令异常：
 
 [source,sail,subs="attributes+"]
+--
+
+// illegal-instruction exceptions
+if (((priv_mode != M) && !m{csrname}.CBCFE) ||
+    ((priv_mode == U) && !s{csrname}.CBCFE))
+{
+  <raise illegal-instruction exception>
+}
+// virtual-instruction exceptions
+else if (((priv_mode == VS) && !h{csrname}.CBCFE) ||
+         ((priv_mode == VU) && !(h{csrname}.CBCFE && s{csrname}.CBCFE)))
+{
+  <raise virtual-instruction exception>
+}
+// execute instruction
+else
+{
+  <execute CBO.CLEAN or CBO.FLUSH>
+}
+
+--
 
 最后，`CBO.ZERO` 指令根据 `x{csrname}.CBZE` 位的状态决定是否能够成功执行或是引发非法指令异常或是引发虚拟指令异常：
 
 [source,sail,subs="attributes+"]
+--
+
+// illegal-instruction exceptions
+if (((priv_mode != M) && !m{csrname}.CBZE) ||
+    ((priv_mode == U) && !s{csrname}.CBZE))
+{
+  <raise illegal-instruction exception>
+}
+// virtual-instruction exceptions
+else if (((priv_mode == VS) && !h{csrname}.CBZE) ||
+         ((priv_mode == VU) && !(h{csrname}.CBZE && s{csrname}.CBZE)))
+{
+  <raise virtual-instruction exception>
+}
+// execute instruction
+else
+{
+  <execute CBO.ZERO>
+}
+
+--
 
 每个 `x{csrname}` 寄存器都是 WARL（Write Any, Read Legal） 的；然而，软件应从执行环境发现机制来确定合法值。
 
@@ -399,6 +482,29 @@ Zicbom 扩展不禁止超出上述架构定义的代理；然而，软件不能�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|cbo.clean _base_
+|<<#insns-cbo_clean>>
+
+|{check}
+|{check}
+|cbo.flush _base_
+|<<#insns-cbo_flush>>
+
+|{check}
+|{check}
+|cbo.inval _base_
+|<<#insns-cbo_inval>>
+
+|===
+
 [#Zicboz,reftext="Cache-Block Zero Instructions"]
 
 ==== 缓存块归零指令
@@ -419,6 +525,19 @@ Zicbom 扩展不禁止超出上述架构定义的代理；然而，软件不能�
 
 [%header,cols="^1,^1,4,8"]
 
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|cbo.zero _base_
+|<<#insns-cbo_zero>>
+
+|===
+
 [#Zicbop,reftext="Cache-Block Prefetch Instructions"]
 
 ==== 缓存块预取指令
@@ -436,6 +555,29 @@ Zicbom 扩展不禁止超出上述架构定义的代理；然而，软件不能�
 
 ====
 [%header,cols="^1,^1,4,8"]
+
+|===
+|RV32
+|RV64
+|Mnemonic
+|Instruction
+
+|{check}
+|{check}
+|prefetch.i _offset_(_base_)
+|<<#insns-prefetch_i>>
+
+|{check}
+|{check}
+|prefetch.r _offset_(_base_)
+|<<#insns-prefetch_r>>
+
+|{check}
+|{check}
+|prefetch.w _offset_(_base_)
+|<<#insns-prefetch_w>>
+
+|===
 
 [#insns,reftext="Instructions"]
 

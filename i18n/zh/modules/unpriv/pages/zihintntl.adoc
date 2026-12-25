@@ -65,6 +65,28 @@ NTL 指令可以影响 Zicbom 扩展之外的缓存管理操作。例如，NTL.P
 
 [%autowidth,float="center",align="center",cols="<,^,^,^,^,^,^,^,^",options="header"]
 
+|===
+| Memory hierarchy 4+| Recommended mapping of NTL +
+variant to actual cache level 4+| Recommended NTL variant for +
+explicit cache management
+|
+|P1 |PALL |S1 |ALL
+|L1 |L2 |L3 |L4/L5
+ 9+^| Common Scenarios
+| No caches 4+|--- 4+|none
+|Private L1 only |L1 |L1 |L1 |L1| ALL |--- |--- |---
+|Private L1; shared L2 |L1  |L1  |L2  |L2 |P1|ALL|---|---
+|Private L1; shared L2/L3 |L1 | L1 | L2 | L3 |P1  |S1   |ALL |---
+|Private L1/L2 |L1  |L2  |L2  |L2 | P1  |ALL  |--- |---
+|Private L1/L2; shared L3 |L1 | L2 | L3 | L3 | P1 | PALL| ALL |---
+|Private L1/L2; shared L3/L4 | L1 | L2|  L3 | L4 | P1 | PALL | S1 | ALL
+ 9+^| Uncommon Scenarios
+|Private L1/L2/L3; shared L4 | L1 | L3 |L4 |L4 |P1 |P1 |PALL |ALL
+|Private L1; shared L2/L3/L4 |L1 | L1 |L2 |L4 |P1 |S1 |ALL |ALL
+|Private L1/L2; shared L3/L4/L5  |L1 | L2 | L3 | L5 |P1 | PALL |S1 |ALL
+|Private L1/L2/L3; shared L4/L5  |L1 |L3 |L4 |L5 |P1 |P1 |PALL |ALL
+|===
+
 当 NTL 指令被应用于 Zicbop 扩展的预取提示时，它所指示的是，应该将缓存行预取到相对于 NTL 所指定级别更外部的缓存层级中。
 
 [NOTE]
