@@ -3037,8 +3037,95 @@ Zicsr、Zifencei 被排除在外。
 
 仅包括基本算术和 `slt*`（用于进位计算）。数据独立时间要求不适用于这些指令的 HINT 编码形式。
 
-[%header,cols="^1,^1,4,8"]
+[%header,cols="^1,^1,4"]
+|===
+|RV32
+|RV64
+|Mnemonic
 
+| {check} | {check} | lui   _rd_, _imm_
+| {check} | {check} | auipc _rd_, _imm_
+| {check} | {check} | addi  _rd_, _rs1_, _imm_
+| {check} | {check} | slti  _rd_, _rs1_, _imm_
+| {check} | {check} | sltiu _rd_, _rs1_, _imm_
+| {check} | {check} | xori  _rd_, _rs1_, _imm_
+| {check} | {check} | ori   _rd_, _rs1_, _imm_
+| {check} | {check} | andi  _rd_, _rs1_, _imm_
+| {check} | {check} | slli  _rd_, _rs1_, _imm_
+| {check} | {check} | srli  _rd_, _rs1_, _imm_
+| {check} | {check} | srai  _rd_, _rs1_, _imm_
+| {check} | {check} | add   _rd_, _rs1_, _rs2_
+| {check} | {check} | sub   _rd_, _rs1_, _rs2_
+| {check} | {check} | sll   _rd_, _rs1_, _rs2_
+| {check} | {check} | slt   _rd_, _rs1_, _rs2_
+| {check} | {check} | sltu  _rd_, _rs1_, _rs2_
+| {check} | {check} | xor   _rd_, _rs1_, _rs2_
+| {check} | {check} | srl   _rd_, _rs1_, _rs2_
+| {check} | {check} | sra   _rd_, _rs1_, _rs2_
+| {check} | {check} | or    _rd_, _rs1_, _rs2_
+| {check} | {check} | and   _rd_, _rs1_, _rs2_
+|          | {check} | addiw _rd_, _rs1_, _imm_
+|          | {check} | slliw _rd_, _rs1_, _imm_
+|          | {check} | srliw _rd_, _rs1_, _imm_
+|          | {check} | sraiw _rd_, _rs1_, _imm_
+|          | {check} | addw  _rd_, _rs1_, _rs2_
+|          | {check} | subw  _rd_, _rs1_, _rs2_
+|          | {check} | sllw  _rd_, _rs1_, _rs2_
+|          | {check} | srlw  _rd_, _rs1_, _rs2_
+|          | {check} | sraw  _rd_, _rs1_, _rs2_
+|===
+
+=====	RVM (Multiply)
+
+包括乘法；除法和取余被排除。
+
+[%header,cols="^1,^1,4"]
+|===
+|RV32
+|RV64
+|Mnemonic
+
+| {check} | {check} | mul    _rd_, _rs1_, _rs2_
+| {check} | {check} | mulh   _rd_, _rs1_, _rs2_
+| {check} | {check} | mulhsu _rd_, _rs1_, _rs2_
+| {check} | {check} | mulhu  _rd_, _rs1_, _rs2_
+|          | {check} | mulw   _rd_, _rs1_, _rs2_
+|===
+
+===== RVC（压缩）
+
+与 RVI 中的标准相同。按象限组织。
+
+[%header,cols="^1,^1,4"]
+|===
+|RV32
+|RV64
+|Mnemonic
+
+| {check} | {check} | c.nop
+| {check} | {check} | c.addi
+|          | {check} | c.addiw
+| {check} | {check} | c.lui
+| {check} | {check} | c.srli
+| {check} | {check} | c.srai
+| {check} | {check} | c.andi
+| {check} | {check} | c.sub
+| {check} | {check} | c.xor
+| {check} | {check} | c.or
+| {check} | {check} | c.and
+|          | {check} | c.subw
+|          | {check} | c.addw
+| {check} | {check} | c.slli
+| {check} | {check} | c.mv
+| {check} | {check} | c.add
+|===
+
+===== Zcb Extension
+
+These instructions are compressed versions of I and M instructions that are
+included in Zkt.
+
+[%header,cols="^1,^1,4,8"]
 |===
 |RV32
 |RV64
@@ -3050,10 +3137,14 @@ Zicsr、Zifencei 被排除在外。
 | {check} | {check} | c.zext.b    | xref:zc.adoc#insns-c_zext_b[c.zext.b]
 |===
 
-=====	RVM (Multiply)
+===== RVK (Scalar Cryptography)
+
+All K-specific instructions are included.
+Additionally, `seed` CSR latency should be independent of `ES16` state output
+`entropy` bits, as that is a sensitive security parameter.
+See <<crypto_scalar_appx_es_access>>.
 
 [%header,cols="^1,^1,4,8"]
-
 |===
 |RV32
 |RV64
@@ -3091,12 +3182,20 @@ Zicsr、Zifencei 被排除在外。
 | {check} | {check} | sm4ks        | <<insns-sm4ks>>
 |===
 
-===== RVM（乘法）
+=====	RVB (Bitmanip)
 
-包括乘法；除法和取余被排除。
+包括 <<zbkb>>、<<zbkc>> 和 <<zbkx>> 扩展的全部内容。
+
+给实现者的注意事项
+
+[NOTE,caption="SH"]
+====
+
+请记住，`rev`、`zip` 和 `unzip` 是分别表示 `grevi`、`shfli` 和 `unshfli` 的伪指令。
+
+====
 
 [%header,cols="^1,^1,4,8"]
-
 |===
 |RV32
 |RV64
@@ -3124,26 +3223,6 @@ Zicsr、Zifencei 被排除在外。
 | {check} |          |  zip         | <<insns-zip-sc>>
 | {check} |          |  unzip       | <<insns-unzip-sc>>
 |===
-
-===== RVC（压缩）
-
-与 RVI 中的标准相同。按象限组织。
-
-[%header,cols="^1,^1,4,8"]
-
-=====	RVB (Bitmanip)
-
-包括 <<zbkb>>、<<zbkc>> 和 <<zbkx>> 扩展的全部内容。
-
-给实现者的注意事项
-
-[NOTE,caption="SH"]
-====
-
-请记住，`rev`、`zip` 和 `unzip` 是分别表示 `grevi`、`shfli` 和 `unshfli` 的伪指令。
-
-====
-[%header,cols="^1,^1,4,8"]
 
 [[crypto_scalar_appx_rationale]]
 

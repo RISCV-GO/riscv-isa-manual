@@ -402,6 +402,22 @@ PMP重置值现在由平台定义。
 *Ratified*
 |===
 
+[.big]*_Preface to Version 1.11_*
+
+[%autowidth,float="center",align="center",cols="^,<,^",options="header",]
+|===
+|Module |Version |Status
+|*Machine ISA* +
+*Supervisor ISA* +
+_Hypervisor ISA_
+|*1.11* +
+*1.11* +
+_0.3_
+|*Ratified* +
+*Ratified* +
+_Draft_
+|===
+
 从版本1.10开始的变化包括：
 
 将机器和监管者规范移至已批准状态。

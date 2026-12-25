@@ -540,6 +540,118 @@ FS 的此定义不禁止由于错误推测而将 FS 设置为脏（Dirty）。�
 Action |Off |Initial |Clean |Dirty
 |===
 
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|At context save in privileged code
+
+|Save state? +
+Next state
+|No +
+Off
+|No +
+Initial
+|No +
+Clean
+|Yes +
+Clean
+|===
+
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|At context restore in privileged code
+
+|Restore state? +
+Next state
+|No +
+Off
+|Yes, to initial +
+Initial
+|Yes, from memory +
+Clean
+|N/A +
+N/A
+|===
+
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|Execute instruction to read state
+
+|Action? +
+Next state
+|Exception +
+Off
+|Execute +
+Initial
+|Execute +
+Clean
+|Execute +
+Dirty
+|===
+
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|Execute instruction that possibly modifies state, including configuration
+
+|Action? +
+Next state
+|Exception +
+Off
+|Execute +
+Dirty
+|Execute +
+Dirty
+|Execute +
+Dirty
+|===
+
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|Execute instruction to unconfigure unit
+
+|Action? +
+Next state
+|Exception +
+Off
+|Execute +
+Initial
+|Execute +
+Initial
+|Execute +
+Initial
+|===
+
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|Execute instruction to disable unit
+
+|Action? +
+Next state
+|Execute +
+Off
+|Execute +
+Off
+|Execute +
+Off
+|Execute +
+Off
+|===
+
+[width=75,align=center,float=center,cols="<,<,<,<,<"]
+|===
+5+^|Execute instruction to enable unit
+
+|Action? +
+Next state
+|Execute +
+Initial
+|Execute +
+Initial
+|Execute +
+Initial
+|Execute +
+Initial
+|===
+
 标准的特权指令用于初始化、保存和恢复扩展状态，通过将状态视为不透明对象来隔离特权代码与附加扩展状态的细节。
 
 [NOTE]
@@ -1157,6 +1269,17 @@ CBCFE 和 CBIE 字段的定义由 Zicbom 扩展提供。
 
 PMM 字段的定义由 Smnpm 扩展提供。
 
+[[norm:menvcfg_pmm_enc]]
+[%header, cols="25%,75%", options="header"]
+.Legal values of `PMM` WARL field
+|===
+|Value|Description
+|00|Pointer masking is disabled (PMLEN = 0)
+|01|Reserved
+|10|Pointer masking is enabled with PMLEN = XLEN - 57 (PMLEN = 7 on RV64)
+|11|Pointer masking is enabled with PMLEN = XLEN - 48 (PMLEN = 16 on RV64)
+|===
+
 Zicfilp 扩展在 menvcfg 中添加了 LPE 字段。当 LPE 字段设置为 1 且实现了 S 模式时，Zicfilp 扩展在 S 模式下启用。如果 LPE 字段设置为 1 且未实现 S 模式，则 Zicfilp 扩展在 U 模式下启用。当 LPE 字段为 0 时，Zicfilp 扩展在 S 模式下未启用，并且以下规则适用于 S 模式。如果 LPE 字段为 0 且未实现 S 模式，则相同的规则适用于 U 模式。
 
 硬件线程（hart）不会更新 ELP 状态；它保持为 NO_LP_EXPECTED。
@@ -1187,9 +1310,45 @@ include::images/wavedrom/mseccfg.edn[]
 
 SSEED 和 USEED 字段的定义将由即将推出的熵源扩展 Zkr 提供。在 Zkr 扩展批准之前，它们在 mseccfg 中的分配可能会发生变化。
 
+[[norm:mseccfg_sseed_useed_op_tbl]]
+[cols="1,1,1,7",options="header",]
+.Entropy Source Access Control.
+|=======================================================================
+|Mode   | `SSEED` | `USEED` | Description
+| M     |  -      |  -      | The `seed` CSR is always available in machine
+                              mode as normal (with a CSR read-write
+                              instruction.) Attempted read without a write
+                              raises an illegal-instruction exception
+                              regardless of mode and access control bits.
+| U     |  -      | `0`     | Any `seed` CSR access raises an
+                              illegal-instruction exception.
+| U     |  -      | `1`     | The `seed` CSR is accessible as normal. No
+                              exception is raised for read-write.
+| S/HS  | `0`     |  -      | Any `seed` CSR access raises an
+                              illegal-instruction exception.
+| S/HS  | `1`     |  -      | The `seed` CSR is accessible as normal. No
+                              exception is raised for read-write.
+| VS/VU | `0`     |  -      | Any `seed` CSR access raises an
+                              illegal-instruction exception.
+| VS/VU | `1`     |  -      | A read-write `seed` access raises a
+                              virtual-instruction exception, while other access
+                              conditions raise an illegal-instruction exception.
+|=======================================================================
+
 RLB、MMWP 和 MML 字段的定义将由即将推出的 PMP 增强扩展 Smepmp 提供。在 Smepmp 扩展批准之前，它们在 mseccfg 中的分配可能会发生变化。
 
 PMM 字段的定义将由即将推出的 Smmpm 扩展提供。在 Smmpm 扩展批准之前，它在 mseccfg 中的分配可能会发生变化。
+
+[[norm:mseccfg_pmm_enc]]
+[%header, cols="25%,75%", options="header"]
+.Legal values of `PMM` WARL field
+|===
+|Value|Description
+|00|Pointer masking is disabled (PMLEN = 0)
+|01|Reserved
+|10|Pointer masking is enabled with PMLEN = XLEN - 57 (PMLEN = 7 on RV64)
+|11|Pointer masking is enabled with PMLEN = XLEN - 48 (PMLEN = 16 on RV64)
+|===
 
 Zicfilp 扩展在 mseccfg 中添加了 MLPE 字段。当 MLPE 字段为 1 时，Zicfilp 扩展在 M 模式下启用。当 MLPE 字段为 0 时，Zicfilp 扩展在 M 模式下未启用，并且以下规则适用于 M 模式：
 

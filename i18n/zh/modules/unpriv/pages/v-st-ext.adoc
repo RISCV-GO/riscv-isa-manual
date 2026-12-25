@@ -485,6 +485,16 @@ roundoff_signed(v, d) = (signed(v) >> d) + r
 
 下表展示了在包含混合宽度操作的循环中，每种可能的固定 SEW/LMUL 操作点。每一列代表一个固定的 SEW/LMUL 操作点。表中的条目是 LMUL 值，这些 LMUL 值使该行的数据宽度对应于该列的 SEW/LMUL 值。在同一列中，某个数据宽度的 LMUL 设置表明它可以与该列中其他具有 LMUL 设置的数据宽度对齐，从而确保它们都具有相同的 VLMAX。
 
+|===
+|       7+^|            SEW/LMUL
+|          | 1 |  2 |  4 |  8 | 16  | 32  |  64
+
+| SEW=   8 | 8 |  4 |  2 |  1 | 1/2 | 1/4 |  1/8
+| SEW=  16 |   |  8 |  4 |  2 |  1  | 1/2 |  1/4
+| SEW=  32 |   |    |  8 |  4 |  2  |  1  |  1/2
+| SEW=  64 |   |    |    |  8 |  4  |  2  |   1
+|===
+
 较大的 LMUL 设置还可以用于简单地增加向量长度，以减少指令获取和调度开销，适用于需要较少向量寄存器组的情况。
 
 [[sec-mask-register-layout]]
@@ -827,6 +837,17 @@ include::images/wavedrom/vcfg-format.edn[]
 | 1 | 1 | indexed-ordered   | VLOXEI<EEW>
 |===
 
+.encoding for stores
+[cols="1,1,7,6"]
+|===
+2+| mop [1:0] | Description | Opcodes
+
+| 0 | 0 | unit-stride       | VSE<EEW>
+| 0 | 1 | indexed-unordered | VSUXEI<EEW>
+| 1 | 0 | constant-stride   | VSSE<EEW>
+| 1 | 1 | indexed-ordered   | VSOXEI<EEW>
+|===
+
 向量单位步长和常量步长的内存访问不保证各个元素访问的顺序。向量索引加载和存储指令提供两种形式：有序和无序。索引有序指令在内存访问时会保留元素的顺序。
 
 对于无序指令（mop[1:0] ≠ 11），元素访问的顺序不受保证。如果访问的是强序的 IO 区域，元素访问可以以任意顺序发起。
@@ -846,6 +867,17 @@ include::images/wavedrom/vcfg-format.edn[]
 | 0 | 1 | 0 | 0 | 0 | unit-stride, whole register load
 | 0 | 1 | 0 | 1 | 1 | unit-stride, mask load, EEW=8
 | 1 | 0 | 0 | 0 | 0 | unit-stride fault-only-first
+| x | x | x | x | x | other encodings reserved
+|===
+
+.sumop
+[cols="1,1,1,1,1,11"]
+|===
+5+| sumop[4:0] | Description
+
+| 0 | 0 | 0 | 0 | 0 | unit-stride store
+| 0 | 1 | 0 | 0 | 0 | unit-stride, whole register store
+| 0 | 1 | 0 | 1 | 1 | unit-stride, mask store, EEW=8
 | x | x | x | x | x | other encodings reserved
 |===
 
@@ -2485,6 +2517,28 @@ SEW 宽度的元素归约的执行方式与单宽度归约相同，`vs2` 中的�
 
 | 0 | 0 | 1 | 1 | src1
 | 0 | 1 | 0 | 1 | src2
+|===
+
+[cols="1,1,1,1,6,6"]
+|===
+4+| output  | instruction | pseudoinstruction
+
+| 0 | 0 | 0 | 0 | vmxor.mm vd, vd, vd         | vmclr.m vd
+| 1 | 0 | 0 | 0 | vmnor.mm vd, src1, src2     |
+| 0 | 1 | 0 | 0 | vmandn.mm vd, src2, src1    |
+| 1 | 1 | 0 | 0 | vmnand.mm vd, src1, src1    | vmnot.m vd, src1
+| 0 | 0 | 1 | 0 | vmandn.mm vd, src1, src2    |
+| 1 | 0 | 1 | 0 | vmnand.mm vd, src2, src2    | vmnot.m vd, src2
+| 0 | 1 | 1 | 0 | vmxor.mm vd, src1, src2     |
+| 1 | 1 | 1 | 0 | vmnand.mm vd, src1, src2    |
+| 0 | 0 | 0 | 1 | vmand.mm vd, src1, src2     |
+| 1 | 0 | 0 | 1 | vmxnor.mm vd, src1, src2    |
+| 0 | 1 | 0 | 1 | vmand.mm vd, src2, src2     | vmmv.m vd, src2
+| 1 | 1 | 0 | 1 | vmorn.mm vd, src2, src1     |
+| 0 | 0 | 1 | 1 | vmand.mm vd, src1, src1     | vmmv.m vd, src1
+| 1 | 0 | 1 | 1 | vmorn.mm vd, src1, src2     |
+| 0 | 1 | 1 | 1 | vmor.mm vd, src1, src2      |
+| 1 | 1 | 1 | 1 | vmxnor.mm vd, vd, vd        | vmset.m vd
 |===
 
 向量掩码逻辑指令旨在与后续的掩码向量操作轻松融合，从而通过在使用之前将值移入 `v0` 来有效扩展谓词寄存器的数量。

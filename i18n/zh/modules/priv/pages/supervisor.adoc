@@ -545,6 +545,18 @@ CBCFE 和 CBIE 字段的定义将由即将推出的 Zicbom 扩展提供。在该
 
 PMM 字段的定义由 Ssnpm 扩展提供。
 
+[[senvcfg-pmm-values]]
+
+[%header, cols="25%,75%", options="header"]
+.Legal values of `PMM` WARL field
+|===
+|Value|Description
+|00|Pointer masking is disabled (PMLEN = 0)
+|01|Reserved
+|10|Pointer masking is enabled with PMLEN = XLEN - 57 (PMLEN = 7 on RV64)
+|11|Pointer masking is enabled with PMLEN = XLEN - 48 (PMLEN = 16 on RV64)
+|===
+
 Zicfilp 扩展在 Senvcfg 中增加了 LPE 字段。当 LPE 字段设置为 1 时，Zicfilp 扩展将在 VU/U 模式下启用。当 LPE 字段为 0 时，在 VU/U 模式下不启用 Zicfilp 扩展，以下规则适用于 VU/U 模式：
 
 hart 不会更新 ELP 状态，而是保持 NO_LP_EXPECTED。

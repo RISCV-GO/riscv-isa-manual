@@ -441,6 +441,18 @@ CBCFE和CBIE字段的定义由Zicbom扩展提供。
 
 PMM字段的定义由Ssnpm扩展提供。
 
+[[henvcfg-pmm-values]]
+
+[%header, cols="25%,75%", options="header"]
+.Legal values of `PMM` WARL field
+|===
+|Value|Description
+|00|Pointer masking is disabled (PMLEN = 0)
+|01|Reserved
+|10|Pointer masking is enabled with PMLEN = XLEN - 57 (PMLEN = 7 on RV64)
+|11|Pointer masking is enabled with PMLEN = XLEN - 48 (PMLEN = 16 on RV64)
+|===
+
 Zicfilp 扩展在 henvcfg 中添加了 LPE 字段。当 LPE 字段设置为 1 时，Zicfilp 扩展在 VS 模式下启用。当 LPE 字段为 0 时，Zicfilp 扩展在 VS 模式下未启用，并且以下规则适用于 VS 模式：
 
 硬件线程（hart）不会更新 ELP 状态；它保持为 NO_LP_EXPECTED
